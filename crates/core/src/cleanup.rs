@@ -112,12 +112,12 @@ pub fn select_merge_candidates(prs: &[PrData]) -> Vec<&PrData> {
 
 /// Check if a branch name matches common protected branch patterns.
 ///
-/// Protected branches include: `main`, `master`, `develop`, and `release/*`.
+/// Protected branches include: `main`, `master`, `dev`, `develop`, and `release/*`.
 ///
 /// This is a local check — Phase 2 may add remote branch protection queries.
 #[must_use]
 pub fn is_protected_branch(branch: &str) -> bool {
-    matches!(branch, "main" | "master" | "develop") || branch.starts_with("release/")
+    matches!(branch, "main" | "master" | "dev" | "develop") || branch.starts_with("release/")
 }
 
 /// Perform safety checks before cleaning up a PR.
@@ -516,6 +516,7 @@ mod tests {
     #[test]
     fn test_should_identify_develop_as_protected() {
         assert!(is_protected_branch("develop"));
+        assert!(is_protected_branch("dev"));
     }
 
     #[test]
