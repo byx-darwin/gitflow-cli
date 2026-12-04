@@ -48,18 +48,20 @@ Validates branch state, collects title/description, invokes `rgf pr create`, ret
 command -v rgf && rgf auth status
 git rev-parse --is-inside-work-tree
 git branch --show-current
-git rev-parse --abbrev-ref @{u}
-git merge-base --is-ancestor origin/main HEAD
-rgf pr create -t "<title>" -b "<body>" -H <head> -B <base> [--draft]
+git rev-parse --abbrev-ref '@{u}'
+# Set base_remote and base to the confirmed target repository remote and branch.
+git fetch "$base_remote" "refs/heads/$base"
+git merge-base --is-ancestor FETCH_HEAD HEAD
+rgf pr create --title "<title>" --body "<body>" --head <head> --base <base> [--draft]
 ```
 
 ## Quick Reference
 
 | Goal | Command |
 |------|---------|
-| Create | `rgf pr create -t "<t>" -b "<b>" -H <head> -B <base> [--draft]` |
+| Create | `rgf pr create --title "<t>" --body "<b>" --head <head> --base <base> [--draft]` |
 | Push upstream | `git push -u origin <branch>` |
-| Rebase | `git rebase origin/<base>` |
+| Rebase | `git rebase FETCH_HEAD` |
 
 ## Implementation
 
