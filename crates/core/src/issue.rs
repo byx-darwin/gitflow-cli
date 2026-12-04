@@ -301,7 +301,7 @@ mod tests {
     fn test_list_issue_args_default_is_empty() {
         let args = ListIssueArgs::default();
         assert!(args.state.is_none());
-        assert!(args.labels.is_empty());
+        assert_eq!(args.labels, [] as [std::string::String; 0]);
         assert!(args.search.is_none());
         assert!(args.limit.is_none());
     }

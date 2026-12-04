@@ -978,7 +978,7 @@ mod tests {
         assert!(!release.prerelease);
         assert!(release.author.is_none());
         assert!(release.published_at.is_none());
-        assert!(release.url.is_empty());
+        assert_eq!(release.url, "");
         assert!(
             release.created_at.is_none(),
             "missing created_at must stay None, not fall back to Utc::now()"

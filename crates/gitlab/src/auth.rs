@@ -631,7 +631,7 @@ mod tests {
         let status = result.unwrap();
         assert!(status.logged_in);
         assert_eq!(status.user, Some("testuser".to_string()));
-        assert!(status.scopes.is_empty());
+        assert_eq!(status.scopes, [] as [std::string::String; 0]);
         assert_eq!(status.hosts.len(), 1);
         assert_eq!(status.hosts[0].host, "gitlab.com");
     }

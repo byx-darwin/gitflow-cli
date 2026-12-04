@@ -13,12 +13,23 @@ use std::{fs, path::Path, process::Command};
 
 use serde_json::json;
 
+fn fixture_command(program: &str, root: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.current_dir(root);
+    for var in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_CEILING_DIRECTORIES",
+    ] {
+        command.env_remove(var);
+    }
+    command
+}
+
 fn git(root: &Path, args: &[&str]) {
-    let output = Command::new("git")
-        .args(args)
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let output = fixture_command("git", root).args(args).output().unwrap();
     assert!(
         output.status.success(),
         "git failed: {}",
@@ -27,9 +38,8 @@ fn git(root: &Path, args: &[&str]) {
 }
 
 fn gf(root: &Path, args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_gf"))
+    fixture_command(env!("CARGO_BIN_EXE_gf"), root)
         .args(args)
-        .current_dir(root)
         .output()
         .unwrap()
 }
@@ -65,7 +75,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         json!({"schemaVersion":1,"requiredIds":["item_0","item_1"]}).to_string(),
     )
     .unwrap();
-    git(root, &["init", "-q"]);
+    git(root, &["init", "-q", "--template="]);
     git(root, &["config", "user.name", "Context Test"]);
     git(root, &["config", "user.email", "context@example.invalid"]);
     git(root, &["add", "."]);

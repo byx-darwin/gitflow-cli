@@ -150,7 +150,7 @@ mod tests {
 
         assert!(!status.logged_in);
         assert!(status.user.is_none());
-        assert!(status.scopes.is_empty());
+        assert_eq!(status.scopes, [] as [std::string::String; 0]);
     }
 
     #[test]
@@ -203,7 +203,7 @@ mod tests {
     fn test_should_default_empty_scopes() {
         let json = r#"{"loggedIn":true,"user":"u"}"#;
         let status: AuthStatus = serde_json::from_str(json).expect("deserialize");
-        assert!(status.scopes.is_empty());
+        assert_eq!(status.scopes, [] as [std::string::String; 0]);
     }
 
     #[test]

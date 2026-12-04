@@ -254,7 +254,7 @@ mod tests {
             .expect("should succeed");
         assert!(output.status.success());
         assert_eq!(output.stdout, b"hello");
-        assert!(output.stderr.is_empty());
+        assert_eq!(output.stderr, [] as [u8; 0]);
     }
 
     #[tokio::test]
@@ -265,7 +265,7 @@ mod tests {
             .await
             .expect("should succeed");
         assert!(!output.status.success());
-        assert!(output.stdout.is_empty());
+        assert_eq!(output.stdout, [] as [u8; 0]);
         assert_eq!(output.stderr, b"not found");
     }
 

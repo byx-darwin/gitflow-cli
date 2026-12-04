@@ -1696,13 +1696,13 @@ mod tests {
     fn test_should_return_empty_when_no_label_not_found_in_stderr() {
         let stderr = b"gh: Not logged in. Please run `gh auth login`";
         let missing = extract_missing_labels_from_error(stderr);
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     #[test]
     fn test_should_return_empty_for_empty_stderr() {
         let missing = extract_missing_labels_from_error(b"");
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     #[test]
@@ -2124,7 +2124,7 @@ mod contract_tests {
         assert_eq!(issues.len(), 1);
         let issue = &issues[0];
         assert_eq!(issue.number, 42);
-        assert!(!issue.title.is_empty());
+        assert_ne!(issue.title, "");
         assert_eq!(issue.state, gitflow_core::types::State::Open);
         assert_eq!(issue.author.login, "test-user");
     }
@@ -2157,7 +2157,7 @@ mod contract_tests {
         // human-authored issue: id present, extra `name` field ignored
         assert_eq!(issues[1].number, 117);
         assert_eq!(issues[1].author.login, "byx-darwin");
-        assert!(!issues[1].author.id.is_empty());
+        assert_ne!(issues[1].author.id, "");
     }
 
     /// 契约测试：验证 gh v2.97 `issue view` 对 bot-authored issue 的输出可反序列化。

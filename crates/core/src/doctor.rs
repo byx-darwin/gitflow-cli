@@ -203,7 +203,7 @@ mod tests {
         assert_eq!(report.summary.total, 2);
         assert_eq!(report.summary.passed, 1);
         assert_eq!(report.summary.failed, 1);
-        assert!(!report.timestamp.is_empty());
+        assert_ne!(report.timestamp, "");
     }
 
     #[test]

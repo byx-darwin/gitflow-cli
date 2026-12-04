@@ -1845,7 +1845,7 @@ mod tests {
     fn test_should_return_empty_when_no_label_not_found_in_glab_stderr() {
         let stderr = b"glab: Not logged in";
         let missing = extract_missing_labels_from_error(stderr);
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     // --- add_labels: auto-create missing labels ---
@@ -2235,7 +2235,7 @@ mod contract_tests {
         assert_eq!(issues.len(), 1);
         let issue = &issues[0];
         assert_eq!(issue.number, 10);
-        assert!(!issue.title.is_empty());
+        assert_ne!(issue.title, "");
         assert_eq!(issue.state, gitflow_core::types::State::Open);
     }
 }

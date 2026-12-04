@@ -386,6 +386,6 @@ mod tests {
         }"#;
         let report: PipelineReport = serde_json::from_str(json).expect("deserialize");
         assert_eq!(report.total_runs, 10);
-        assert!(report.top_failures.is_empty());
+        assert_eq!(report.top_failures, [] as [std::string::String; 0]);
     }
 }

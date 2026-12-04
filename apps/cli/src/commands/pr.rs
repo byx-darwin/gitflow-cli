@@ -1302,7 +1302,7 @@ mod tests {
             .expect("parse");
         match cli.command {
             crate::Commands::Pr(PrCommand::Create { closes, .. }) => {
-                assert!(closes.is_empty());
+                assert_eq!(closes, [] as [u64; 0]);
             }
             _ => panic!("Expected PrCommand::Create"),
         }

@@ -1301,7 +1301,7 @@ mod tests {
     #[test]
     fn test_detect_empty_home_finds_nothing() {
         let tmp = tempfile::tempdir().expect("temp dir");
-        assert!(detect_skill_sources(tmp.path()).is_empty());
+        assert_eq!(detect_skill_sources(tmp.path()), [] as [SkillSourceKind; 0]);
     }
 
     #[test]
@@ -1403,7 +1403,7 @@ mod tests {
         assert_eq!(result.installed, 0);
         assert_eq!(result.overwritten, 1);
         assert_eq!(result.skipped, 0);
-        assert!(result.failures.is_empty());
+        assert_eq!(result.failures, [] as [String; 0]);
 
         let content = std::fs::read_to_string(tmp.path().join("target/gf-alpha/SKILL.md"))
             .expect("read updated");
@@ -1420,7 +1420,7 @@ mod tests {
             .expect("copy");
         assert_eq!(result.installed, 1, "gf-beta must be newly installed");
         assert_eq!(result.overwritten, 1);
-        assert!(result.failures.is_empty());
+        assert_eq!(result.failures, [] as [String; 0]);
         assert!(tmp.path().join("target/gf-beta/SKILL.md").exists());
     }
 

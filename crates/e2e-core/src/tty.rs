@@ -48,9 +48,7 @@ pub struct CommandOutput {
 /// # Errors
 ///
 /// Returns [`TtyError::Io`] when the current executable cannot be located, or
-/// when no `gf` sits beside it. The latter means the harness was not launched
-/// through `cargo test` / `cargo nextest run`, which build the binary first;
-/// falling back to a `PATH` lookup is deliberately not done.
+/// when the test profile directory does not contain `gf`.
 pub fn gf_binary() -> Result<PathBuf, TtyError> {
     let test_exe = std::env::current_exe()?;
 
@@ -58,16 +56,11 @@ pub fn gf_binary() -> Result<PathBuf, TtyError> {
         TtyError::Io(std::io::Error::new(
             std::io::ErrorKind::NotFound,
             format!(
-                "e2e harness: no `gf{suffix}` next to {parent}. e2e tests run the binary built \
-                 from this workspace, so they must be launched through `cargo test` / `cargo \
-                 nextest run`, which build it first. Falling back to a PATH lookup is \
-                 deliberately not done — see Issue #358.",
+                "e2e harness: no `gf{suffix}` in the Cargo profile for {test_exe}. Run `cargo \
+                 build --bin gf` with the same profile and target directory as the tests — see \
+                 Issue #358.",
                 suffix = std::env::consts::EXE_SUFFIX,
-                parent = test_exe
-                    .parent()
-                    .and_then(Path::parent)
-                    .unwrap_or(&test_exe)
-                    .display(),
+                test_exe = test_exe.display(),
             ),
         ))
     })
@@ -75,12 +68,18 @@ pub fn gf_binary() -> Result<PathBuf, TtyError> {
 
 /// Derive the built `gf` path from the location of a test executable.
 ///
-/// Cargo places integration-test executables in `<target>/<profile>/deps/` and
-/// binaries in `<target>/<profile>/`, so the binary sits one level above the
-/// test executable's own directory. Returns `None` when nothing usable is
-/// there — callers must not silently fall back to `PATH`.
+/// Cargo 1.100 moved test executables from `<profile>/deps/` to
+/// `<profile>/build/<package>/<hash>/out/`. The workspace binary is in the
+/// profile directory in both layouts.
 fn gf_binary_from_test_exe(test_exe: &Path) -> Option<PathBuf> {
-    let profile_dir = test_exe.parent()?.parent()?;
+    let test_dir = test_exe.parent()?;
+    let mut profile_dir = test_dir.parent()?;
+    if test_dir.ends_with("out") {
+        let build_dir = profile_dir.parent()?.parent()?;
+        if build_dir.ends_with("build") {
+            profile_dir = build_dir.parent()?;
+        }
+    }
     let candidate = profile_dir.join(format!("gf{}", std::env::consts::EXE_SUFFIX));
     candidate.is_file().then_some(candidate)
 }
@@ -148,6 +147,9 @@ impl TtyRunner {
         let mut cmd = Command::new(gf_binary()?);
         cmd.args(args);
         cmd.current_dir(&self.working_dir);
+        for var in crate::scratch::GIT_ENV_VARS_TO_CLEAR {
+            cmd.env_remove(var);
+        }
 
         // 两种模式都使用 stdin 重定向，区别在于是否分配 TTY
         // 简化实现：统一使用 stdin: null
@@ -199,6 +201,19 @@ mod binary_resolution_tests {
             Some(expected),
             "the binary under test lives one level above the deps directory"
         );
+    }
+
+    #[test]
+    fn test_should_resolve_gf_from_cargo_build_directory_layout() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let profile_dir = root.path().join("debug");
+        let test_dir = profile_dir.join("build/e2e-gitcode/0123456789abcdef/out");
+        fs::create_dir_all(&test_dir).expect("create test output directory");
+        let expected = profile_dir.join(bin_name());
+        fs::write(&expected, b"").expect("write gf");
+
+        let test_exe = test_dir.join("noauth-0123456789abcdef");
+        assert_eq!(gf_binary_from_test_exe(&test_exe), Some(expected));
     }
 
     #[test]

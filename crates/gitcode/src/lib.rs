@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn test_should_return_non_empty_binary_name() {
         let binary = gitcode_binary();
-        assert!(!binary.is_empty());
+        assert_ne!(binary, "");
     }
 
     #[test]

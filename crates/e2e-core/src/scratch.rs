@@ -11,10 +11,11 @@ use crate::fixture::FixtureError;
 /// 时,git 会为 hook 进程设置 `GIT_DIR`/`GIT_WORK_TREE` 指向被 push 的仓库),会让
 /// `git init`/`git remote add` 忽略 `current_dir()`,转而操作被继承的那个仓库——
 /// 这正是本模块存在的意义(隔离出一个"干净"的仓库)要防止的情况。
-const GIT_ENV_VARS_TO_CLEAR: [&str; 4] = [
+pub(crate) const GIT_ENV_VARS_TO_CLEAR: [&str; 5] = [
     "GIT_DIR",
     "GIT_WORK_TREE",
     "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
     "GIT_CEILING_DIRECTORIES",
 ];
 
