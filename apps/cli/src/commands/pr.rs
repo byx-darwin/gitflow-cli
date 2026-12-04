@@ -544,14 +544,14 @@ pub async fn handle(
                 let meta = cleanup_pagination_meta(truncated, limit, results.len());
                 let output =
                     gitflow_core::CliOutput::success_paged(results, meta, platform, "pr cleanup");
-                print_output(&output, &output_format)?;
+                print_cleanup_results(output, &output_format)?;
             } else {
                 let results = gitflow_core::cleanup::CleanupService::cleanup(&*provider, &args)
                     .await
                     .map_err(|e| miette::miette!("Failed to cleanup PRs: {e}"))?;
 
                 let output = CliOutput::success(results, platform, "pr cleanup");
-                print_output(&output, &output_format)?;
+                print_cleanup_results(output, &output_format)?;
             }
         }
     }
@@ -576,6 +576,31 @@ pub fn cleanup_pagination_meta(
         returned,
         limit,
     }
+}
+
+fn print_cleanup_results(
+    mut output: CliOutput<Vec<gitflow_core::cleanup::CleanupResult>>,
+    format: &OutputFormat,
+) -> miette::Result<()> {
+    let failed = output
+        .data
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.error.is_some())
+        .count();
+    if failed > 0 {
+        output.success = false;
+        output.error = Some(gitflow_core::output::CliError::new(
+            "CLEANUP_FAILED",
+            format!("{failed} cleanup operations failed"),
+        ));
+    }
+    print_output(&output, format)?;
+    if failed > 0 {
+        return Err(miette::miette!("{failed} cleanup operations failed"));
+    }
+    Ok(())
 }
 
 /// 构造批量清理（`--merged`/`--closed`）的确认提示文案。
