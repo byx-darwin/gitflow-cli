@@ -5,7 +5,10 @@
 //! Phase 1 仅支持 JSON 输出。
 
 use clap::Subcommand;
-use gitflow_core::{CliOutput, pipeline::PipelineProvider};
+use gitflow_core::{
+    CliOutput,
+    pipeline::{PipelineId, PipelineProvider},
+};
 use gitflow_gitcode::GitCodePipelineProvider;
 use gitflow_github::GitHubPipelineProvider;
 use gitflow_gitlab::GitLabPipelineProvider;
@@ -40,14 +43,14 @@ pub enum PipelineCommand {
     Logs {
         /// 流水线 ID。
         #[arg(long)]
-        pipeline_id: u64,
+        pipeline_id: String,
     },
 
     /// 列出指定流水线包含的任务。
     Jobs {
         /// 流水线 ID。
         #[arg(long)]
-        pipeline_id: u64,
+        pipeline_id: String,
     },
 
     /// 生成流水线健康报告。
@@ -120,7 +123,8 @@ pub async fn handle(
             print_output(&output, &output_format)?;
         }
         PipelineCommand::Logs { pipeline_id } => {
-            let result = provider.logs(pipeline_id).await.map_err(|e| {
+            let pipeline_id = parse_pipeline_id(platform, pipeline_id)?;
+            let result = provider.logs(&pipeline_id).await.map_err(|e| {
                 miette::miette!("Failed to get logs for pipeline {pipeline_id}: {e}")
             })?;
             let result_value = serde_json::json!({
@@ -131,7 +135,8 @@ pub async fn handle(
             print_output(&output, &output_format)?;
         }
         PipelineCommand::Jobs { pipeline_id } => {
-            let result = provider.jobs(pipeline_id).await.map_err(|e| {
+            let pipeline_id = parse_pipeline_id(platform, pipeline_id)?;
+            let result = provider.jobs(&pipeline_id).await.map_err(|e| {
                 miette::miette!("Failed to get jobs for pipeline {pipeline_id}: {e}")
             })?;
             let output = CliOutput::success(result, platform, "pipeline jobs");
@@ -147,6 +152,16 @@ pub async fn handle(
     }
 
     Ok(())
+}
+
+fn parse_pipeline_id(platform: &str, id: String) -> miette::Result<PipelineId> {
+    if platform == "gitcode" && !id.trim().is_empty() {
+        return Ok(PipelineId::Text(id));
+    }
+
+    id.parse()
+        .map(PipelineId::Numeric)
+        .map_err(|_| miette::miette!("Invalid pipeline ID '{id}' for {platform}"))
 }
 
 /// 根据输出格式打印结果。
@@ -252,7 +267,7 @@ mod tests {
                 .expect("parse");
         match cli.command {
             crate::Commands::Pipeline(PipelineCommand::Logs { pipeline_id }) => {
-                assert_eq!(pipeline_id, 12_345);
+                assert_eq!(pipeline_id, "12345");
             }
             _ => panic!("Expected PipelineCommand::Logs"),
         }
@@ -266,7 +281,7 @@ mod tests {
                 .expect("parse");
         match cli.command {
             crate::Commands::Pipeline(PipelineCommand::Jobs { pipeline_id }) => {
-                assert_eq!(pipeline_id, 99);
+                assert_eq!(pipeline_id, "99");
             }
             _ => panic!("Expected PipelineCommand::Jobs"),
         }

@@ -43,6 +43,25 @@ impl PipelineStatusEnum {
     }
 }
 
+/// Native identifier of a pipeline or job.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PipelineId {
+    /// Numeric identifier used by GitHub and GitLab.
+    Numeric(u64),
+    /// String identifier used by `GitCode` Actions.
+    Text(String),
+}
+
+impl std::fmt::Display for PipelineId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Numeric(id) => id.fmt(f),
+            Self::Text(id) => id.fmt(f),
+        }
+    }
+}
+
 /// 流水线状态数据。
 ///
 /// 由平台实现填充并返回给上层命令。字段命名与平台 API 输出
@@ -51,7 +70,7 @@ impl PipelineStatusEnum {
 #[serde(rename_all = "camelCase")]
 pub struct PipelineStatus {
     /// 流水线编号（平台内唯一）。
-    pub id: u64,
+    pub id: PipelineId,
     /// 触发流水线的分支或标签名。
     pub ref_name: String,
     /// 流水线当前状态。
@@ -76,7 +95,7 @@ pub struct PipelineStatus {
 #[serde(rename_all = "camelCase")]
 pub struct JobData {
     /// 任务编号（平台内唯一）。
-    pub id: u64,
+    pub id: PipelineId,
     /// 任务名称。
     pub name: String,
     /// 任务当前状态（字符串，由平台定义）。
@@ -136,14 +155,14 @@ pub trait PipelineProvider: std::fmt::Debug + Send + Sync {
     /// # Errors
     ///
     /// 当流水线不存在、日志不可访问或平台 API 调用失败时返回错误。
-    async fn logs(&self, pipeline_id: u64) -> Result<String>;
+    async fn logs(&self, pipeline_id: &PipelineId) -> Result<String>;
 
     /// 获取指定流水线包含的任务列表。
     ///
     /// # Errors
     ///
     /// 当流水线不存在或平台 API 调用失败时返回错误。
-    async fn jobs(&self, pipeline_id: u64) -> Result<Vec<JobData>>;
+    async fn jobs(&self, pipeline_id: &PipelineId) -> Result<Vec<JobData>>;
 
     /// 生成指定分支在指定天数内的流水线分析报告。
     ///
@@ -248,7 +267,7 @@ mod tests {
         let json = sample_pipeline_status_json();
         let status: PipelineStatus = serde_json::from_str(json).expect("valid PipelineStatus JSON");
 
-        assert_eq!(status.id, 12345);
+        assert_eq!(status.id, PipelineId::Numeric(12345));
         assert_eq!(status.ref_name, "main");
         assert_eq!(status.status, PipelineStatusEnum::Success);
         assert_eq!(status.conclusion.as_deref(), Some("all checks passed"));
@@ -301,7 +320,7 @@ mod tests {
         let json = sample_job_json();
         let job: JobData = serde_json::from_str(json).expect("valid JobData JSON");
 
-        assert_eq!(job.id, 98765);
+        assert_eq!(job.id, PipelineId::Numeric(98765));
         assert_eq!(job.name, "build");
         assert_eq!(job.status, "completed");
         assert_eq!(job.conclusion.as_deref(), Some("success"));

@@ -89,6 +89,11 @@ flowchart TD
 | Jobs | `rgf pipeline jobs --pipeline-id <ID>` |
 | Logs | `rgf pipeline logs --pipeline-id <ID>` |
 
+For GitCode Actions, use AtomGit CLI 0.19.0 and pass the string run ID from
+`rgf pipeline status` unchanged to `jobs` and `logs`. Logs include downloadable
+step logs from completed jobs. For PR bot comments and openLiBing task logs, use
+the official [GitCode pipeline analyzer](https://gitcode.com/atomgit-cli/skills/blob/main/gitcode-pipeline-analyzer/SKILL.md).
+
 ## Optional Jev failure classification
 
 After collecting jobs and logs, select at most 12 failed job/step excerpts
