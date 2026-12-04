@@ -49,7 +49,7 @@ impl PipelineStatusEnum {
 pub enum PipelineId {
     /// Numeric identifier used by GitHub and GitLab.
     Numeric(u64),
-    /// String identifier used by GitCode Actions.
+    /// String identifier used by `GitCode` Actions.
     Text(String),
 }
 

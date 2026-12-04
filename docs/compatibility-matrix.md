@@ -10,3 +10,14 @@
 | GitCode | `gitcode` | ≥ 0.6.0 | 0.6.1, 0.8.0, 0.10.3, 0.11.1, 0.19.0 | auth ✅ issue ✅ label ✅ milestone ✅ pipeline ✅ pr ✅ release ✅ review ✅ |
 
 GitCode Actions 的状态、报告、任务与日志已用 AtomGit CLI 0.19.0 验证。旧版 CLI 的基础命令仍以矩阵所列最低版本为准。
+
+### GitCode 真实接口验收
+
+GitHub Actions 的认证场景读取 `E2E_GITCODE_TOKEN` secret 和
+`E2E_TEST_REPO_GITCODE` 仓库变量。以 NexaTrade 为验收仓库时，默认读取 PR
+#4 和 Release `v0.1.0-test-issue368`。其他仓库可通过
+`E2E_GITCODE_SMOKE_PR` 和 `E2E_GITCODE_SMOKE_RELEASE` 设置等效样本。
+Actions 使用 `atomgit-cli/cli` 中已有的成功运行验证任务和日志。CI 只读取资源，
+缺少认证配置时会在运行摘要中显示跳过。
+
+GitCode 适配器提供普通 PR 合并。排队合并、清除 Issue 里程碑目前没有对应的 GitCode CLI 入口。

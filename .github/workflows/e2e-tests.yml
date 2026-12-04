@@ -164,7 +164,7 @@ jobs:
         uses: taiki-e/install-action@cargo-nextest
 
       - name: Install gitcode CLI
-        run: pip install gitcode-cli
+        run: pip install gitcode-cli==0.19.0
 
       - name: Build release binary
         run: cargo build --release
@@ -175,24 +175,30 @@ jobs:
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH
 
-      - name: Run E2E tests
-        env:
-          E2E_GITCODE_TOKEN: ${{ secrets.E2E_GITCODE_TOKEN }}
-          E2E_TEST_REPO_GITCODE: ${{ secrets.E2E_TEST_REPO_GITCODE }}
-          RUST_LOG: info
+      - name: Run GitCode harness and unauthenticated checks
         run: |
-          cargo nextest run -p e2e-core -p e2e-gitcode --all-features
+          cargo nextest run -p e2e-core --all-features
+          cargo nextest run -p e2e-gitcode --test noauth --all-features
 
-      - name: Report run mode
-        if: always()
+      - name: Run GitCode tests against real services
         env:
           E2E_GITCODE_TOKEN: ${{ secrets.E2E_GITCODE_TOKEN }}
+          E2E_TEST_REPO_GITCODE: ${{ vars.E2E_TEST_REPO_GITCODE || secrets.E2E_TEST_REPO_GITCODE }}
+          E2E_GITCODE_SMOKE_PR: ${{ vars.E2E_GITCODE_SMOKE_PR }}
+          E2E_GITCODE_SMOKE_RELEASE: ${{ vars.E2E_GITCODE_SMOKE_RELEASE }}
         run: |
-          if [ -n "$E2E_GITCODE_TOKEN" ]; then
-            echo "E2E mode: authenticated (real-credential scenarios executed)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "E2E mode: unauthenticated (error paths + harness self-tests only)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$E2E_GITCODE_TOKEN" ] || [ -z "$E2E_TEST_REPO_GITCODE" ]; then
+            message="GitCode authenticated tests skipped; E2E_GITCODE_TOKEN and E2E_TEST_REPO_GITCODE are required."
+            echo "::notice::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+
+          echo "GitCode authenticated tests started." >> "$GITHUB_STEP_SUMMARY"
+          cargo nextest run -p e2e-gitcode --test auth --test issue --test pr --test authenticated --all-features
+          # Pagination needs a fixture with more than one page of issues.
+          env -u E2E_TEST_REPO_GITCODE cargo nextest run -p e2e-gitcode --test pagination --all-features
+          echo "GitCode authenticated tests passed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
         if: always()
