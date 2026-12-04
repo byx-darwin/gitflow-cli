@@ -33,7 +33,7 @@
 - [Superpowers Integration Guide](./integration-guide.md) — how rgf skills integrate with Superpowers SDD workflow.
 - [Read-only Skill permissions](./skill-read-only-permissions.md) — Claude Code tool limits and validator behavior for analysis-only skills (Issue #343).
 - [Gitflow Workflow Guide](./gf-workflow-guide.md) — complete four-phase gated workflow (clarify → plan → execute → deliver) with examples.
-- [rgf-workflow-batch Skill](../skills/rgf-workflow-batch/SKILL.md) — serial outer driver batch-processing multiple open Issues through rgf-workflow (Issue #280).
+- [多 Issue 修复与恢复](../skills/rgf-workflow/references/issue-queue.md) — 指定 Issue 集合，按依赖与优先级串行修复，恢复每项独立的合同。
 - [rgf-walkthrough Skill](../skills/rgf-walkthrough/SKILL.md) — produces an offline delivery walkthrough (narrative, diff summary, evidence graded `Measured`/`Inferred`/`Unverified`, review-gate blast radius) anchored on a `<base>...<head>` diff; issues no verdict (Issue #329). Example: [walkthrough-feat-329-gf-walkthrough-2026-09-16.md](./walkthrough-feat-329-gf-walkthrough-2026-09-16.md) — the skill's own dogfooding pass on the change that built it.
 - [rgf-issue-decompose Skill](../skills/rgf-issue-decompose/SKILL.md) — decomposes a requirement document into vertically sliced tickets with falsifiable, red-at-base acceptance criteria and explicit `Blocked by` edges, created in dependency order (Issue #330).
 - [TDD Guide](./tdd.md) — test-driven development workflow with `make test-watch`.
@@ -60,7 +60,7 @@
 - [覆盖率度量口径统一设计](./superpowers/specs/2026-09-17-coverage-metric-unification-design.md) — Issues #340/#348/#354（milestone #2）：覆盖率工具统一到 `cargo-llvm-cov`、Gate 3 口径由「增量」改为总行覆盖 80%、空变更判 N/A、补写 `references/ruby.md`、去除 auto-fix 冲突、新增 skill 链接校验脚本。实测推翻 tarpaulin 37.55% 基线（llvm-cov 同口径 85.78%）。实施计划见 [plans/2026-09-17-coverage-metric-unification.md](./superpowers/plans/2026-09-17-coverage-metric-unification.md)。
 - [EnvSource 注入消除测试级进程环境竞态设计](./superpowers/specs/2026-09-17-envsource-injection-design.md) — Issue #359：`temp_env` 写进程级环境变量与 `cargo test` 多线程并行竞态致恒红。在 `gitflow-cli-adapter-utils` 新增 `EnvSource`/`RealEnv` 抽象，三个 adapter provider 增加带默认值的 env 泛型参数，测试改为注入假 env，并移除 `temp-env`（含 `apps/cli` 的死依赖）。
 - [gitcode 列表命令分页修复设计](./superpowers/specs/2026-09-18-gitcode-pagination-fix-design.md) — Issue #365：#360 在 gitcode 上未真正生效（阈值从 30 挪到 100，仍报 `truncated: false`）。首次获得 gitcode CLI 实测后，`issue`/`pr`/`label`/`milestone` 五处 list 改 `Paged` + `--per-page`/`--page`，`release list` 因实测无分页旗标改走 `gitcode api`，移除 `GITCODE_DEFAULT_LIST_LIMIT`，并新增 argv 回归护栏与公开仓库只读 e2e。实施计划见 [plans/2026-09-18-gitcode-pagination-fix.md](./superpowers/plans/2026-09-18-gitcode-pagination-fix.md)。
-- [rgf-workflow-batch 按依赖边拓扑排序取票设计](./superpowers/specs/2026-09-19-gf-workflow-batch-topo-order-design.md) — Issue #337：Pending Derivation 新增依赖解析阶段，扫描全部 open Issue 的 `Blocked by: #N` 声明，用 `rgf issue view` 的 `state == closed` 判定前置是否完成，三色 DFS 检测成环（发现即报错终止、不派发任何 Issue），就绪集合内部保持原有编号升序。纯 prompt/伪代码改动，不涉及 Rust 代码。
+- [历史批处理拓扑排序设计](./superpowers/specs/2026-09-19-gf-workflow-batch-topo-order-design.md) — 原独立入口的设计记录；当前用法见上方多 Issue 修复指南。
 
 ## 官网与 GEO
 

@@ -377,6 +377,17 @@ install_skills() {
 
     echo ""
     info "Skills 安装完成: 新增 ${installed} 个，跳过 ${skipped} 个（冲突）"
+    local retired="${SKILLS_TARGET_DIR}/rgf-workflow-batch"
+    if [[ -d "$retired" ]]; then
+        if [[ -f "${SKILLS_TARGET_DIR}/rgf-workflow/scripts/issue_queue.py" ]]; then
+            local backup
+            backup="$(mktemp -d "${SKILLS_TARGET_DIR}/../.rgf-retired-XXXXXXXX")"
+            mv "$retired" "$backup/"
+            info "旧批处理入口已迁出: ${backup}"
+        else
+            warn "运行 rgf skills update --path '$SKILLS_TARGET_DIR' 升级已有 workflow 并清理旧批处理入口"
+        fi
+    fi
 }
 
 # ---------------------------------------------------------------------------

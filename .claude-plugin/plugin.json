@@ -35,7 +35,6 @@
     "./skills/rgf-security-check",
     "./skills/rgf-smell",
     "./skills/rgf-walkthrough",
-    "./skills/rgf-workflow",
-    "./skills/rgf-workflow-batch"
+    "./skills/rgf-workflow"
   ]
 }

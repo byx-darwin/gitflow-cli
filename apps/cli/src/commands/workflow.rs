@@ -364,6 +364,9 @@ pub enum WorkflowCommand {
         /// 初始化 1.1 合同的技能来源。省略时创建待选择来源的 1.0 合同。
         #[arg(long, value_enum)]
         skill_source: Option<WorkflowSource>,
+        /// Verified tracker URL to bind this contract to one issue at creation.
+        #[arg(long)]
+        issue_url: Option<String>,
     },
     /// 列出当前 active workflows。
     List,
@@ -415,7 +418,8 @@ pub async fn handle(command: WorkflowCommand) -> miette::Result<()> {
             title,
             mode,
             skill_source,
-        } => create_workflow(&title, mode, skill_source),
+            issue_url,
+        } => create_workflow(&title, mode, skill_source, issue_url.as_deref()),
         WorkflowCommand::List => list_workflows(),
         WorkflowCommand::Status { workflow_id } => show_status(&workflow_id),
         WorkflowCommand::Archive { workflow_id } => archive_workflow(&workflow_id),
@@ -531,9 +535,10 @@ fn create_workflow(
     title: &str,
     mode: WorkflowMode,
     skill_source: Option<WorkflowSource>,
+    issue_url: Option<&str>,
 ) -> miette::Result<()> {
     let dir = workflow_dir();
-    let id = create_workflow_at(&dir, &archive_dir(), title, mode, skill_source)?;
+    let id = create_workflow_at(&dir, &archive_dir(), title, mode, skill_source, issue_url)?;
     println!("✅ Workflow 已创建: {id}");
     println!("   合同: {}", dir.join(format!("{id}.json")).display());
     Ok(())
@@ -544,7 +549,7 @@ fn create_workflow(
 /// ID 生成规则（Issue #142）：
 /// - 扫描 `active/` **与** `archive/` 的所有月份目录，取当日日期已占用的最大序号，
 ///   再取下一个空位——归档后的序号不会被复用
-/// - 使用 `create_new`（`O_EXCL` 语义）原子写入；若目标已被并发创建占用，
+/// - 通过临时文件和 `persist_noclobber` 发布完整合同；若目标已被并发创建占用，
 ///   自动顺延到下一个序号重试，保证同日不产生同名合同
 ///
 /// # Errors
@@ -556,6 +561,7 @@ fn create_workflow_at(
     title: &str,
     mode: WorkflowMode,
     skill_source: Option<WorkflowSource>,
+    issue_url: Option<&str>,
 ) -> miette::Result<String> {
     if title.trim().is_empty() {
         return Err(miette::miette!("title 不能为空"));
@@ -572,20 +578,20 @@ fn create_workflow_at(
         std::fs::create_dir_all(active_dir)
             .map_err(|e| miette::miette!("创建 active 目录失败: {e}"))?;
         let path = active_dir.join(format!("{id}.json"));
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(mut file) => {
-                let contract = new_contract(&id, title, mode, skill_source);
-                let json = serde_json::to_string_pretty(&contract)
-                    .map_err(|e| miette::miette!("序列化合同失败: {e}"))?;
-                file.write_all(json.as_bytes())
-                    .map_err(|e| miette::miette!("写入合同失败: {e}"))?;
-                return Ok(id);
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+        let mut contract = new_contract(&id, title, mode, skill_source);
+        if let Some(phase) = contract.phases.get_mut("1") {
+            phase.evidence.issue_url = issue_url.map(str::to_owned);
+        }
+        let mut staged = tempfile::NamedTempFile::new_in(active_dir)
+            .map_err(|e| miette::miette!("创建临时合同失败: {e}"))?;
+        serde_json::to_writer_pretty(staged.as_file_mut(), &contract)
+            .map_err(|e| miette::miette!("写入合同失败: {e}"))?;
+        staged
+            .flush()
+            .map_err(|e| miette::miette!("写入合同失败: {e}"))?;
+        match staged.persist_noclobber(path) {
+            Ok(_) => return Ok(id),
+            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
                 seq = seq.saturating_add(1);
             }
             Err(e) => return Err(miette::miette!("创建合同文件失败: {e}")),
@@ -1264,8 +1270,15 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("temp dir");
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
-        let id = create_workflow_at(&active, &archive, "feat: test", WorkflowMode::Full, None)
-            .expect("create should succeed");
+        let id = create_workflow_at(
+            &active,
+            &archive,
+            "feat: test",
+            WorkflowMode::Full,
+            None,
+            None,
+        )
+        .expect("create should succeed");
         assert_eq!(id, format!("wf-{}-001", today()));
         assert!(active.join(format!("{id}.json")).exists());
     }
@@ -1277,8 +1290,15 @@ mod tests {
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
         seed_archived(&archive, 1);
-        let id = create_workflow_at(&active, &archive, "feat: second", WorkflowMode::Full, None)
-            .expect("create should succeed");
+        let id = create_workflow_at(
+            &active,
+            &archive,
+            "feat: second",
+            WorkflowMode::Full,
+            None,
+            None,
+        )
+        .expect("create should succeed");
         assert_eq!(
             id,
             format!("wf-{}-002", today()),
@@ -1293,8 +1313,15 @@ mod tests {
         let archive = tmp.path().join("archive");
         seed_active(&active, 2);
         seed_archived(&archive, 3);
-        let id = create_workflow_at(&active, &archive, "feat: fourth", WorkflowMode::Fast, None)
-            .expect("create should succeed");
+        let id = create_workflow_at(
+            &active,
+            &archive,
+            "feat: fourth",
+            WorkflowMode::Fast,
+            None,
+            None,
+        )
+        .expect("create should succeed");
         assert_eq!(id, format!("wf-{}-004", today()));
     }
 
@@ -1303,9 +1330,9 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("temp dir");
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
-        let id1 = create_workflow_at(&active, &archive, "feat: a", WorkflowMode::Full, None)
+        let id1 = create_workflow_at(&active, &archive, "feat: a", WorkflowMode::Full, None, None)
             .expect("first");
-        let id2 = create_workflow_at(&active, &archive, "feat: b", WorkflowMode::Full, None)
+        let id2 = create_workflow_at(&active, &archive, "feat: b", WorkflowMode::Full, None, None)
             .expect("second");
         assert_ne!(id1, id2, "repeated creates must never share an ID");
         assert!(active.join(format!("{id1}.json")).exists());
@@ -1323,6 +1350,7 @@ mod tests {
             "feat: shape",
             WorkflowMode::Fast,
             Some(WorkflowSource::Inline),
+            Some("https://example.org/team/repo/issues/42"),
         )
         .expect("create should succeed");
         let content =
@@ -1331,6 +1359,13 @@ mod tests {
         assert_eq!(contract.workflow_id, id);
         assert_eq!(contract.title, "feat: shape");
         assert_eq!(contract.version, ContractVersion::Current);
+        assert_eq!(
+            contract
+                .phases
+                .get("1")
+                .and_then(|phase| phase.evidence.issue_url.as_deref()),
+            Some("https://example.org/team/repo/issues/42")
+        );
         assert_eq!(contract.skill_source, Some(WorkflowSource::Inline));
         assert_eq!(contract.current_phase, 1);
         assert!(matches!(contract.mode, WorkflowMode::Fast));
@@ -1351,7 +1386,7 @@ mod tests {
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
         assert!(
-            create_workflow_at(&active, &archive, "   ", WorkflowMode::Full, None).is_err(),
+            create_workflow_at(&active, &archive, "   ", WorkflowMode::Full, None, None).is_err(),
             "blank title must be rejected"
         );
     }
