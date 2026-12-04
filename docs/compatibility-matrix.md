@@ -21,3 +21,4 @@ Actions 使用 `atomgit-cli/cli` 中已有的成功运行验证任务和日志�
 缺少认证配置时会在运行摘要中显示跳过。
 
 GitCode 适配器提供普通 PR 合并。排队合并、清除 Issue 里程碑目前没有对应的 GitCode CLI 入口。
+GitCode API 当前可能以 HTTP 405 拒绝删除 Release。遇到此限制时，rgf 会提供仓库 Release 网页地址。

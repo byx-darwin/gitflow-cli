@@ -24,10 +24,6 @@ use crate::{
     runner::{CommandRunner, RealCommandRunner},
 };
 
-/// `gc release` 请求的 JSON 字段列表。
-const RELEASE_FIELDS: &str =
-    "id,tagName,name,body,isDraft,isPrerelease,author,createdAt,publishedAt,url";
-
 // ── 中间 API 响应类型 ──────────────────────────────────────────────
 
 /// 反序列化「u64 / 字符串 / `null`」三种形态为 `Option<String>`。
@@ -259,7 +255,6 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
             "-R",
             &self.repo,
             "--json",
-            RELEASE_FIELDS,
         ];
 
         if let Some(ref name) = args.name {
@@ -303,9 +298,9 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
 
         // If JSON parsing fails, the release was still created successfully
         // Try to fetch it via view
-        match serde_json::from_slice::<ReleaseData>(&output.stdout) {
-            Ok(release) => Ok(release),
-            Err(_) => self.view(&args.tag_name).await,
+        match serde_json::from_slice::<ReleaseApiResponse>(&output.stdout) {
+            Ok(release) if release.tag_name.is_some() => Ok(release.into()),
+            _ => self.view(&args.tag_name).await,
         }
     }
 
@@ -379,15 +374,7 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
 
     async fn edit(&self, tag_name: &str, args: CreateReleaseArgs) -> Result<ReleaseData> {
         let binary = crate::gitcode_binary();
-        let mut cmd_args: Vec<&str> = vec![
-            "release",
-            "edit",
-            tag_name,
-            "-R",
-            &self.repo,
-            "--json",
-            RELEASE_FIELDS,
-        ];
+        let mut cmd_args: Vec<&str> = vec!["release", "edit", tag_name, "-R", &self.repo, "--json"];
 
         if let Some(ref name) = args.name {
             cmd_args.push("--title");
@@ -424,9 +411,9 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
         }
 
         // If JSON parsing fails, try to fetch the edited release
-        match serde_json::from_slice::<ReleaseData>(&output.stdout) {
-            Ok(release) => Ok(release),
-            Err(_) => self.view(tag_name).await,
+        match serde_json::from_slice::<ReleaseApiResponse>(&output.stdout) {
+            Ok(release) if release.tag_name.is_some() => Ok(release.into()),
+            _ => self.view(tag_name).await,
         }
     }
 
@@ -436,11 +423,23 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
 
         let output = self
             .runner
-            .run(&binary, &["release", "delete", tag_name, "-R", &self.repo])
+            .run(
+                &binary,
+                &["release", "delete", tag_name, "-R", &self.repo, "--yes"],
+            )
             .await
             .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode: {e}")))?;
 
         if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if stderr.contains("does not support deleting releases through the API")
+                || stderr.contains("tag-based endpoint unavailable and GitCode omits release IDs")
+            {
+                return Err(CoreError::Platform(format!(
+                    "GitCode API 无法删除 Release。请在 Web 页面删除 https://gitcode.com/{}/releases",
+                    self.repo
+                )));
+            }
             return Err(parse_gitcode_error(&output.stderr).into());
         }
 
@@ -487,22 +486,14 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
             "spawning `gc release download`"
         );
 
+        let mut args = vec!["release", "download", tag_name];
+        if asset_name != "*" {
+            args.push(asset_name);
+        }
+        args.extend(["-R", &self.repo, "--output", output_path]);
         let output = self
             .runner
-            .run(
-                &binary,
-                &[
-                    "release",
-                    "download",
-                    tag_name,
-                    "-R",
-                    &self.repo,
-                    "--asset",
-                    asset_name,
-                    "--output",
-                    output_path,
-                ],
-            )
+            .run(&binary, &args)
             .await
             .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode: {e}")))?;
 
@@ -1224,33 +1215,98 @@ mod tests {
     #[tokio::test]
     async fn test_should_create_release_successfully() {
         let runner = MockCommandRunner::success(valid_release_json());
-        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner);
+        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner.clone());
 
         let release = provider
             .create(sample_release_args())
             .await
             .expect("create should succeed");
         assert_eq!(release.tag_name, "v1.0.0");
+        assert!(
+            runner.recorded_calls()[0]
+                .1
+                .windows(2)
+                .all(|pair| { pair[0] != "--json" || pair[1].starts_with("--") })
+        );
     }
 
     #[tokio::test]
     async fn test_should_edit_release_successfully() {
         let runner = MockCommandRunner::success(valid_release_json());
-        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner);
+        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner.clone());
 
         let release = provider
             .edit("v1.0.0", sample_release_args())
             .await
             .expect("edit should succeed");
         assert_eq!(release.tag_name, "v1.0.0");
+        assert!(
+            runner.recorded_calls()[0]
+                .1
+                .windows(2)
+                .all(|pair| { pair[0] != "--json" || pair[1].starts_with("--") })
+        );
     }
 
     #[tokio::test]
     async fn test_should_delete_release_successfully() {
         let runner = MockCommandRunner::success("");
-        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner);
+        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner.clone());
 
         assert!(provider.delete("v1.0.0").await.is_ok());
+        assert_eq!(
+            runner.recorded_calls()[0].1,
+            ["release", "delete", "v1.0.0", "-R", "owner/repo", "--yes"]
+        );
+    }
+
+    #[tokio::test]
+    async fn test_should_direct_users_to_web_when_gitcode_refuses_api_deletion() {
+        let runner = MockCommandRunner::failure(
+            "GitCode does not support deleting releases through the API (HTTP 405).",
+            256,
+        );
+        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner);
+
+        let error = provider.delete("v1.0.0").await.unwrap_err().to_string();
+        assert!(error.contains("https://gitcode.com/owner/repo/releases"));
+    }
+
+    #[tokio::test]
+    async fn test_should_download_named_asset_to_directory() {
+        let runner = MockCommandRunner::success("");
+        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner.clone());
+        provider
+            .download_asset("v1.0.0", "asset.zip", "out")
+            .await
+            .unwrap();
+        provider.download_asset("v1.0.0", "*", "out").await.unwrap();
+        let calls = runner.recorded_calls();
+        assert_eq!(
+            calls[0].1,
+            [
+                "release",
+                "download",
+                "v1.0.0",
+                "asset.zip",
+                "-R",
+                "owner/repo",
+                "--output",
+                "out"
+            ]
+        );
+        assert_eq!(
+            calls[1].1,
+            [
+                "release",
+                "download",
+                "v1.0.0",
+                "-R",
+                "owner/repo",
+                "--output",
+                "out"
+            ]
+        );
     }
 
     #[tokio::test]
