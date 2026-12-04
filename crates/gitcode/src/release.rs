@@ -12,7 +12,7 @@
 use async_trait::async_trait;
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
-    release::{CreateReleaseArgs, ReleaseData, ReleaseProvider},
+    release::{CreateReleaseArgs, ReleaseAsset, ReleaseData, ReleaseProvider},
     types::{UserSummary, deserialize_u64_or_string_to_string},
 };
 use jiff::Timestamp;
@@ -142,21 +142,21 @@ struct ReleaseApiResponse {
         deserialize_with = "deserialize_u64_or_string_or_null_to_string"
     )]
     id: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "tagName")]
     tag_name: Option<String>,
     #[serde(default)]
     name: Option<String>,
     #[serde(default)]
     body: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "isDraft")]
     draft: Option<bool>,
-    #[serde(default)]
+    #[serde(default, alias = "isPrerelease")]
     prerelease: Option<bool>,
     #[serde(default)]
     author: Option<ReleaseUserApi>,
-    #[serde(default)]
+    #[serde(default, alias = "createdAt")]
     created_at: Option<Timestamp>,
-    #[serde(default)]
+    #[serde(default, alias = "publishedAt")]
     published_at: Option<Timestamp>,
     /// 可浏览的网页地址。gitcode 沿用 GitHub 的切分：`url` 是 API self-link，
     /// `html_url` 才是网页地址。`release view`（CLI 路径）返回的是网页地址，
@@ -165,6 +165,8 @@ struct ReleaseApiResponse {
     html_url: Option<String>,
     #[serde(default)]
     url: Option<String>,
+    #[serde(default)]
+    assets: Option<Vec<ReleaseAsset>>,
 }
 
 impl From<ReleaseApiResponse> for ReleaseData {
@@ -180,6 +182,7 @@ impl From<ReleaseApiResponse> for ReleaseData {
             created_at: api.created_at,
             published_at: api.published_at,
             url: api.html_url.or(api.url).unwrap_or_default(),
+            assets: api.assets.unwrap_or_default(),
         }
     }
 }
@@ -369,10 +372,9 @@ impl<R: CommandRunner + 'static> ReleaseProvider for GitCodeReleaseProvider<R> {
             return Err(parse_gitcode_error(&output.stderr).into());
         }
 
-        let release: ReleaseData =
+        let release: ReleaseApiResponse =
             serde_json::from_slice(&output.stdout).map_err(CoreError::Serialization)?;
-
-        Ok(release)
+        Ok(release.into())
     }
 
     async fn edit(&self, tag_name: &str, args: CreateReleaseArgs) -> Result<ReleaseData> {
@@ -823,6 +825,41 @@ mod tests {
         assert_eq!(release.tag_name, "v1.0.0");
         assert_eq!(release.name.as_deref(), Some("Release 1.0.0"));
         assert_eq!(release.id, 1);
+    }
+
+    #[tokio::test]
+    async fn test_should_view_release_with_null_id_and_assets() {
+        let runner = MockCommandRunner::success(
+            r#"{
+                "id": null,
+                "tag_name": "v0.1.0",
+                "author": {"id": "abcd", "login": "dev"},
+                "created_at": "2026-09-21T13:56:12+08:00",
+                "published_at": null,
+                "html_url": "https://gitcode.com/owner/repo/releases/tag/v0.1.0",
+                "assets": [{
+                    "name": "sample.zip",
+                    "browser_download_url": "https://gitcode.com/download/sample.zip",
+                    "size": 1024
+                }]
+            }"#,
+        );
+        let provider = GitCodeReleaseProvider::with_runner("owner/repo", runner);
+
+        let release = provider.view("v0.1.0").await.expect("view should succeed");
+        assert_eq!(release.tag_name, "v0.1.0");
+        assert!(release.created_at.is_some());
+        assert!(release.published_at.is_none());
+        assert_eq!(
+            release.url,
+            "https://gitcode.com/owner/repo/releases/tag/v0.1.0"
+        );
+        assert_eq!(release.assets.len(), 1);
+        assert_eq!(release.assets[0].name, "sample.zip");
+        assert_eq!(
+            release.assets[0].browser_download_url.as_deref(),
+            Some("https://gitcode.com/download/sample.zip")
+        );
     }
 
     #[tokio::test]

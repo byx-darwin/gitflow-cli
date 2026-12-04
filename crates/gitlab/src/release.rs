@@ -178,6 +178,7 @@ impl From<ReleaseApiResponse> for ReleaseData {
             created_at: api.created_at,
             published_at: api.released_at,
             url: api.url.unwrap_or_default(),
+            assets: Vec::new(),
         }
     }
 }

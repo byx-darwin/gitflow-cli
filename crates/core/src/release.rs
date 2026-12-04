@@ -46,6 +46,27 @@ pub struct ReleaseData {
     /// Release 的 Web URL（list 命令可能不包含此字段）。
     #[serde(default)]
     pub url: String,
+    /// Assets returned by the platform for this release.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<ReleaseAsset>,
+}
+
+/// Downloadable file attached to a release.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReleaseAsset {
+    /// Filename displayed by the platform.
+    pub name: String,
+    /// URL for downloading this asset, when exposed by the platform.
+    #[serde(
+        default,
+        alias = "browser_download_url",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub browser_download_url: Option<String>,
+    /// File size in bytes, when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
 }
 
 /// 创建 Release 所需参数。
