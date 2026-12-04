@@ -186,6 +186,8 @@ jobs:
           E2E_TEST_REPO_GITCODE: ${{ vars.E2E_TEST_REPO_GITCODE || secrets.E2E_TEST_REPO_GITCODE }}
           E2E_GITCODE_SMOKE_PR: ${{ vars.E2E_GITCODE_SMOKE_PR }}
           E2E_GITCODE_SMOKE_RELEASE: ${{ vars.E2E_GITCODE_SMOKE_RELEASE }}
+          E2E_GITCODE_ACTIONS_BRANCH: ${{ vars.E2E_GITCODE_ACTIONS_BRANCH }}
+          E2E_GITCODE_PAGINATION_REPO: ${{ vars.E2E_GITCODE_PAGINATION_REPO }}
         run: |
           if [ -z "$E2E_GITCODE_TOKEN" ] || [ -z "$E2E_TEST_REPO_GITCODE" ]; then
             message="GitCode authenticated tests skipped; E2E_GITCODE_TOKEN and E2E_TEST_REPO_GITCODE are required."
@@ -195,9 +197,8 @@ jobs:
           fi
 
           echo "GitCode authenticated tests started." >> "$GITHUB_STEP_SUMMARY"
-          cargo nextest run -p e2e-gitcode --test auth --test issue --test pr --test authenticated --all-features
-          # Pagination needs a fixture with more than one page of issues.
-          env -u E2E_TEST_REPO_GITCODE cargo nextest run -p e2e-gitcode --test pagination --all-features
+          cargo nextest run -p e2e-gitcode --all-features --no-fail-fast \
+            --test auth --test issue --test pr --test authenticated --test pagination
           echo "GitCode authenticated tests passed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results

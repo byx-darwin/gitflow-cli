@@ -70,15 +70,16 @@ async fn test_should_read_pr_changes_and_release_assets() {
 #[tokio::test]
 async fn test_should_read_actions_jobs_and_logs_by_native_id() {
     let config = TestConfig::from_env_lenient();
-    if config.gitcode_test_repo.is_none() {
+    let Some(repo) = config.gitcode_test_repo.as_deref() else {
         return;
-    }
+    };
+    let branch = fixture("E2E_GITCODE_ACTIONS_BRANCH", "main");
 
-    let scratch = scratch_repo_dir("https://gitcode.com/atomgit-cli/cli.git")
+    let scratch = scratch_repo_dir(&format!("https://gitcode.com/{repo}.git"))
         .await
         .expect("scratch repo");
     let runner = runner(&config, scratch.path());
-    let runs = read(&runner, &["pipeline", "status", "--branch", "main"]).await;
+    let runs = read(&runner, &["pipeline", "status", "--branch", &branch]).await;
     let id = runs
         .as_array()
         .expect("run list")
