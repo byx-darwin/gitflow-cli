@@ -84,7 +84,9 @@ Run `view`, `diff`, or `patch`. Output. Stop.
 2. Draft body. Show to user.
 3. STOP. Await explicit confirmation.
 4. POST via `rgf commit comment`.
-5. Output URL.
+5. Read `--output json` and report the returned `data.sha`, `data.path`, `data.line` and `data.commented`. The response contains the requested coordinates and a success flag. Obtain any permalink or verified line from the platform's commit page.
+
+   GitLab includes the file and line in the note text. GitHub and GitCode adapters currently also send a fixed diff position of 1. For an exact line anchor, check it on the commit page or use that page to publish at the required location. For an inline PR discussion use `/rgf-pr-inline-review`.
 
 ### Error Handling
 
