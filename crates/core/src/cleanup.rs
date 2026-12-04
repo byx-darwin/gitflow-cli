@@ -102,20 +102,12 @@ pub struct CleanupResult {
 
 /// Select the PRs that `--merged` is allowed to clean up.
 ///
-/// [`State`] collapses `MERGED` into `Closed`, so `state == Closed` cannot tell a
-/// merged PR from one closed **without** merging; filtering on it made `--merged`
-/// delete branches still holding unmerged work. `merged_at` is the real signal, but
-/// a `None` is ambiguous — platforms that never populate the field also report
-/// `None` for genuinely merged PRs. So the field is trusted only once at least one
-/// row carries it, otherwise this falls back to the previous looser behaviour
-/// instead of silently matching nothing.
+/// Only a recorded merge qualifies a closed pull request for automatic cleanup.
 #[must_use]
 pub fn select_merge_candidates(prs: &[PrData]) -> Vec<&PrData> {
-    if prs.iter().any(|pr| pr.merged_at.is_some()) {
-        prs.iter().filter(|pr| pr.merged_at.is_some()).collect()
-    } else {
-        prs.iter().filter(|pr| pr.state == State::Closed).collect()
-    }
+    prs.iter()
+        .filter(|pr| pr.state == State::Closed && pr.merged_at.is_some())
+        .collect()
 }
 
 /// Check if a branch name matches common protected branch patterns.
@@ -194,6 +186,11 @@ impl CleanupService {
 
         // 3. Safety checks
         check_safety(&pr, &current_branch, args.force)?;
+        if args.merged && pr.merged_at.is_none() {
+            return Err(crate::CoreError::App(format!(
+                "PR #{pr_number} has no verified merge"
+            )));
+        }
 
         // 4. Delete remote branch (if requested and not dry-run)
         let mut remote_deleted = false;
@@ -309,7 +306,11 @@ impl CleanupService {
     ) -> crate::Result<CleanupPlan> {
         let paged = provider
             .list(crate::pr::ListPrArgs {
-                state: Some(State::Closed),
+                state: Some(if require_merged {
+                    State::All
+                } else {
+                    State::Closed
+                }),
                 limit: None,
             })
             .await?;
@@ -685,14 +686,12 @@ mod tests {
     }
 
     #[test]
-    fn test_should_fall_back_to_closed_state_when_merged_at_never_reported() {
-        // A platform that omits merged_at yields None even for merged PRs, so
-        // trusting None here would silently clean nothing.
+    fn test_should_require_positive_merge_evidence() {
         let prs = vec![
             pr_fixture(300, State::Closed, false),
             pr_fixture(301, State::Closed, false),
         ];
-        assert_eq!(picked(&select_merge_candidates(&prs)), vec![300, 301]);
+        assert!(select_merge_candidates(&prs).is_empty());
     }
 
     #[test]
