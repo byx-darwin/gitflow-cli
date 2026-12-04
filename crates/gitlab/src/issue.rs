@@ -1063,20 +1063,20 @@ mod tests {
     fn test_should_deserialize_issue_with_milestone() {
         // Real shape captured from `glab issue view --output json` against
         // http://192.168.230.23/iproost/iproost-docs issue #10 (milestone iid 2,
-        // title "gf-357-test-milestone") on 2026-09-21. Trimmed to the fields
+        // title "rgf-357-test-milestone") on 2026-09-21. Trimmed to the fields
         // this module reads; GitLab's full milestone object also has
         // `group_id`, `project_id`, `start_date`, `due_date`, `web_url`,
         // `updated_at`, `created_at`, `expired`, all ignored here.
         let json = r#"{
             "iid": 10,
-            "title": "gf-357 milestone test issue",
+            "title": "rgf-357 milestone test issue",
             "description": "temp test issue for milestone shape investigation",
             "state": "opened",
             "labels": [],
             "milestone": {
                 "id": 2,
                 "iid": 2,
-                "title": "gf-357-test-milestone",
+                "title": "rgf-357-test-milestone",
                 "state": "active"
             },
             "web_url": "http://192.168.230.23/iproost/iproost-docs/-/work_items/10"
@@ -1087,7 +1087,7 @@ mod tests {
             issue.milestone,
             Some(gitflow_core::types::MilestoneRef {
                 number: 2,
-                title: "gf-357-test-milestone".into(),
+                title: "rgf-357-test-milestone".into(),
             })
         );
     }

@@ -20,7 +20,7 @@ include = [
 ]
 
 [[bin]]
-name = "gf"
+name = "rgf"
 path = "src/main.rs"
 
 [dependencies]
@@ -54,7 +54,7 @@ built = "0.7"
 [features]
 default = []
 ## 跳过 release binary 签名校验（开发/自建 release 用）。
-## 启用后不会编译进公钥常量，`gf update` 不会验证 `.sig` 文件。
+## 启用后不会编译进公钥常量，`rgf update` 不会验证 `.sig` 文件。
 skip-verify = []
 gitflow-jev = ["dep:gitflow-jev"]
 

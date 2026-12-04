@@ -1,15 +1,15 @@
 # Optional pipeline failure analysis (#385)
 
-`gf pipeline analyze-failures` adds read-only classification and root-cause
-grouping suggestions to the existing `gf-pipeline-analyzer` workflow. The
-existing `gf pipeline report` remains the source of run statistics and keeps
+`rgf pipeline analyze-failures` adds read-only classification and root-cause
+grouping suggestions to the existing `rgf-pipeline-analyzer` workflow. The
+existing `rgf pipeline report` remains the source of run statistics and keeps
 working if Jev is unavailable. This command never retries or cancels a run,
 edits CI configuration, or publishes a report.
 
 ## Prepare an input
 
-Use `gf pipeline jobs --pipeline-id <ID>` and
-`gf pipeline logs --pipeline-id <ID>` to select failed jobs. Create a reviewed
+Use `rgf pipeline jobs --pipeline-id <ID>` and
+`rgf pipeline logs --pipeline-id <ID>` to select failed jobs. Create a reviewed
 JSON file containing only short log excerpts. Do not pass a complete platform
 response or complete CI log.
 
@@ -35,7 +35,7 @@ response or complete CI log.
 }
 ```
 
-Run `gf pipeline analyze-failures --input <file> --output json` to inspect
+Run `rgf pipeline analyze-failures --input <file> --output json` to inspect
 deterministic telemetry without a provider. Add `--live` for an explicit Jev
 call, with the `gitflow-jev` build feature, `GF_DECISION_PROVIDER=jev`, and
 a TypeSafe key from `TYPESAFE_API_KEY` or the macOS `ai.typesafe.api-key`
@@ -87,7 +87,7 @@ not semantic accuracy.
 
 No automatic remediation threshold is deployed. A live pilot requires a
 reviewed, redacted dataset and a TypeSafe credential visible to the running
-`gf` process. Keep saved responses outside the repository unless reviewed
+`rgf` process. Keep saved responses outside the repository unless reviewed
 for sensitive content.
 
 One synthetic live smoke check using the macOS Keychain credential returned

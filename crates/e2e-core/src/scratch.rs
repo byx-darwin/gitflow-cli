@@ -32,7 +32,7 @@ fn git_command(dir: &std::path::Path) -> tokio::process::Command {
 /// 创建一个临时 git 仓库,`origin` 指向 `remote_url`。
 ///
 /// 用于让 [`crate::TtyRunner`] 在一个"remote 指向目标平台仓库"的工作目录中执行
-/// `gf`,绕过 `gf` 仅从 `git remote get-url origin` 解析仓库路径、`list` 类命令
+/// `rgf`,绕过 `rgf` 仅从 `git remote get-url origin` 解析仓库路径、`list` 类命令
 /// 无 `--repo` 覆盖的限制(详见设计文档
 /// `docs/superpowers/specs/2026-09-03-e2e-gitlab-gitcode-coverage-design.md`)。
 ///

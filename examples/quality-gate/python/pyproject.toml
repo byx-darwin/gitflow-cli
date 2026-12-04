@@ -1,5 +1,5 @@
 [project]
-name = "gf-quality-python-example"
+name = "rgf-quality-python-example"
 version = "0.1.0"
 requires-python = ">=3.10"
 

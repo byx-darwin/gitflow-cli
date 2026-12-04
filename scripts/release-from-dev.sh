@@ -5,7 +5,7 @@ set -euo pipefail
 # Usage: ./scripts/release-from-dev.sh
 # This will merge dev into main and start the interactive release process
 
-echo "🚀 gf-workflow Release Script"
+echo "🚀 rgf-workflow Release Script"
 echo "================================"
 echo ""
 

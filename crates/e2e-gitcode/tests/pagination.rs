@@ -2,11 +2,11 @@
 //!
 //! 默认打公开仓库 `openharmony/docs`（issue 数 >200，已实测），可用
 //! `E2E_TEST_REPO_GITCODE` 覆盖。本测试只读，不需要 `E2E_GITCODE_TOKEN`——
-//! gate 是一次真实的 `gf auth status --platform gitcode` 探测：本机通过
-//! `~/.config/gc/auth.json` 登录后，子进程 `gf` 会继承环境中的该登录态。
+//! gate 是一次真实的 `rgf auth status --platform gitcode` 探测：本机通过
+//! `~/.config/gc/auth.json` 登录后，子进程 `rgf` 会继承环境中的该登录态。
 //! 探测失败（未装 gitcode CLI 或未登录）时自动 skip。
 //!
-//! **本测试在 Issue #365 修复前必然失败**：彼时 `gf issue list --limit 150`
+//! **本测试在 Issue #365 修复前必然失败**：彼时 `rgf issue list --limit 150`
 //! 返回 100 条却报告 `truncated: false`。
 //!
 //! **覆盖 `E2E_TEST_REPO_GITCODE` 时的陷阱**：把它指向一个 issue 数 ≤100 的仓库

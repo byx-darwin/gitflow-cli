@@ -7,11 +7,11 @@ mkdir -p .cache
 TEST_DIR="$(mktemp -d .cache/smoke-script-test.XXXXXX)"
 trap 'rm -rf "$TEST_DIR"' EXIT
 
-FAKE_GF="$TEST_DIR/gf"
+FAKE_GF="$TEST_DIR/rgf"
 cat > "$FAKE_GF" <<'EOF'
 #!/usr/bin/env bash
 if [[ "${1:-}" == "--version" ]]; then
-    echo "gf test"
+    echo "rgf test"
     exit 0
 fi
 for arg in "$@"; do

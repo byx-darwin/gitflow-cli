@@ -1,4 +1,4 @@
-//! Shared utilities for gf platform adapter crates.
+//! Shared utilities for rgf platform adapter crates.
 //!
 //! Provides the [`CommandRunner`] trait and [`RealCommandRunner`] implementation
 //! for spawning CLI processes, along with the [`CommandOutput`] type for

@@ -1,4 +1,4 @@
-//! Provider-neutral, read-only routing to known gf skills.
+//! Provider-neutral, read-only routing to known rgf skills.
 
 use std::collections::BTreeMap;
 
@@ -15,7 +15,7 @@ const MAX_QUERY_BYTES: usize = 1_024;
 const MIN_ACCEPT_CONFIDENCE: f64 = 0.85;
 const NO_MATCH: &str = "none";
 
-/// One known, locally bundled gf skill.
+/// One known, locally bundled rgf skill.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SkillCatalogEntry {
@@ -112,7 +112,7 @@ pub struct SkillRouter {
 }
 
 impl SkillRouter {
-    /// Validate a bounded catalog of known gf skills.
+    /// Validate a bounded catalog of known rgf skills.
     ///
     /// # Errors
     ///
@@ -123,7 +123,7 @@ impl SkillRouter {
         }
         let mut catalog = BTreeMap::new();
         for entry in entries {
-            if !entry.skill_id.starts_with("gf-")
+            if !entry.skill_id.starts_with("rgf-")
                 || entry.skill_id.len() > 64
                 || !entry
                     .skill_id
@@ -228,7 +228,7 @@ impl SkillRouter {
             suggestion.confidence = Some(*confidence);
             suggestion.alternatives = top_alternatives(probabilities, choice);
             if choice == NO_MATCH {
-                suggestion.reason = "No local gf skill matches this intent".to_string();
+                suggestion.reason = "No local rgf skill matches this intent".to_string();
                 suggestion.decision_status = SuggestionStatus::NeedsReview;
             } else {
                 let description = self
@@ -334,7 +334,7 @@ mod tests {
             &self,
             request: &DecisionRequest,
         ) -> Result<DecisionResponse, DecisionError> {
-            let options = ["gf-issue", "gf-pr-review", "none"];
+            let options = ["rgf-issue", "rgf-pr-review", "none"];
             let mut answers = BTreeMap::new();
             for (index, id) in request.questions.keys().enumerate() {
                 let selected = self.selected.get(index).copied().unwrap_or("none");
@@ -373,8 +373,8 @@ mod tests {
 
     fn router() -> SkillRouter {
         SkillRouter::new(vec![
-            SkillCatalogEntry::new("gf-issue", "Manage issues"),
-            SkillCatalogEntry::new("gf-pr-review", "Review a pull request"),
+            SkillCatalogEntry::new("rgf-issue", "Manage issues"),
+            SkillCatalogEntry::new("rgf-pr-review", "Review a pull request"),
         ])
         .unwrap()
     }
@@ -382,7 +382,7 @@ mod tests {
     #[test]
     fn test_should_abstain_without_provider() {
         let router = SkillRouter::new(vec![SkillCatalogEntry::new(
-            "gf-pr-review",
+            "rgf-pr-review",
             "Review a pull request",
         )])
         .unwrap();
@@ -396,7 +396,7 @@ mod tests {
         let router = router();
         let request = router.decision_request("审查这个 PR").unwrap();
         let response = FakeEngine {
-            selected: vec!["gf-pr-review"],
+            selected: vec!["rgf-pr-review"],
             confidence: 0.9,
         }
         .decide(&request)
@@ -406,7 +406,7 @@ mod tests {
         assert_eq!(result.status, SuggestionStatus::Accepted);
         assert_eq!(
             result.suggestions[0].skill_id.as_deref(),
-            Some("gf-pr-review")
+            Some("rgf-pr-review")
         );
         assert_eq!(result.suggestions[0].alternatives.len(), 1);
     }
@@ -417,7 +417,7 @@ mod tests {
         let query = "查看 Issue 并且审查 PR";
         let request = router.decision_request(query).unwrap();
         let response = FakeEngine {
-            selected: vec!["gf-issue", "gf-pr-review"],
+            selected: vec!["rgf-issue", "rgf-pr-review"],
             confidence: 0.9,
         }
         .decide(&request)
@@ -429,7 +429,7 @@ mod tests {
         assert_eq!(result.status, SuggestionStatus::NeedsReview);
 
         let low = FakeEngine {
-            selected: vec!["gf-pr-review"],
+            selected: vec!["rgf-pr-review"],
             confidence: 0.7,
         }
         .decide(&router.decision_request("Review this PR").unwrap())
@@ -472,14 +472,14 @@ mod tests {
         let router = router();
         let request = router.decision_request("Review this PR").unwrap();
         let mut response = FakeEngine {
-            selected: vec!["gf-pr-review"],
+            selected: vec!["rgf-pr-review"],
             confidence: 0.9,
         }
         .decide(&request)
         .await
         .unwrap();
         if let Some(TypedAnswer::Choice { choice, .. }) = response.answers.get_mut("intent_0") {
-            *choice = "gf-nonexistent".to_string();
+            *choice = "rgf-nonexistent".to_string();
         }
         assert!(router.suggest("Review this PR", Some(&response)).is_err());
     }
@@ -489,7 +489,7 @@ mod tests {
         let router = router();
         let request = router.decision_request("Review this PR").unwrap();
         let mut response = FakeEngine {
-            selected: vec!["gf-pr-review"],
+            selected: vec!["rgf-pr-review"],
             confidence: 0.7,
         }
         .decide(&request)

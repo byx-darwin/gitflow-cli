@@ -1,13 +1,13 @@
 //! PR cleanup domain types and service.
 //!
-//! Provides argument and result types for the `gf pr cleanup` command,
+//! Provides argument and result types for the `rgf pr cleanup` command,
 //! plus the [`CleanupService`] that coordinates branch and worktree cleanup.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{pr::PrData, types::State};
 
-/// Arguments for the `gf pr cleanup` command.
+/// Arguments for the `rgf pr cleanup` command.
 ///
 /// Supports cleanup by PR numbers, by status (`--merged`/`--closed`),
 /// or a combination. The `numbers` field is mutually exclusive with
@@ -36,7 +36,7 @@ pub struct CleanupArgs {
     pub dry_run: bool,
     /// Skip the confirmation prompt for `--merged` / `--closed` cleanups.
     ///
-    /// Has no effect on the explicit-PR-numbers path (`gf pr cleanup 172 173`),
+    /// Has no effect on the explicit-PR-numbers path (`rgf pr cleanup 172 173`),
     /// which never prompts: the user already enumerated exactly what to delete.
     pub yes: bool,
 }

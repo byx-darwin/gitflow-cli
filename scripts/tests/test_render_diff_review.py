@@ -561,8 +561,8 @@ class TestHighlightLine(unittest.TestCase):
         self.assertIn('<span class="tok-string">&quot;key&quot;</span>', out)
 
     def test_toml_comment_and_string(self):
-        out = _highlight_line("toml", 'name = "gf" # comment')
-        self.assertIn('<span class="tok-string">&quot;gf&quot;</span>', out)
+        out = _highlight_line("toml", 'name = "rgf" # comment')
+        self.assertIn('<span class="tok-string">&quot;rgf&quot;</span>', out)
         self.assertIn('<span class="tok-comment"># comment</span>', out)
 
     def test_yaml_comment_and_string(self):

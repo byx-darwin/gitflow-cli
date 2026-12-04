@@ -8,11 +8,11 @@ use thiserror::Error;
 
 /// 用户输入/参数校验错误。
 ///
-/// 携带 miette code `gf::user_input`，供 `main.rs` 顶层分类识别。
+/// 携带 miette code `rgf::user_input`，供 `main.rs` 顶层分类识别。
 /// 此类错误不会被主动上报（避免把用户传参错误当 bug 上报）。
 #[derive(Debug, Error, Diagnostic)]
 #[error("{message}")]
-#[diagnostic(code = "gf::user_input")]
+#[diagnostic(code = "rgf::user_input")]
 pub(crate) struct UserInputError {
     message: String,
 }

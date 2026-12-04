@@ -379,7 +379,7 @@ mod tests {
             let file = std::fs::File::create(&archive_path).expect("create zip");
             let mut writer = zip::ZipWriter::new(file);
             writer
-                .start_file("gf", zip::write::SimpleFileOptions::default())
+                .start_file("rgf", zip::write::SimpleFileOptions::default())
                 .expect("start file");
             writer.write_all(b"binary payload").expect("write payload");
             writer.finish().expect("finish zip");

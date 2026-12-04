@@ -37,8 +37,8 @@ fn git(root: &Path, args: &[&str]) {
     );
 }
 
-fn gf(root: &Path, args: &[&str]) -> std::process::Output {
-    fixture_command(env!("CARGO_BIN_EXE_gf"), root)
+fn rgf(root: &Path, args: &[&str]) -> std::process::Output {
+    fixture_command(env!("CARGO_BIN_EXE_rgf"), root)
         .args(args)
         .output()
         .unwrap()
@@ -81,7 +81,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
     git(root, &["add", "."]);
     git(root, &["commit", "-qm", "fixture"]);
 
-    let built = gf(
+    let built = rgf(
         root,
         &[
             "workflow",
@@ -132,7 +132,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         contract
     );
 
-    let restored = gf(
+    let restored = rgf(
         root,
         &[
             "workflow",
@@ -157,7 +157,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         ("--source", "docs/item_1.md"),
         ("--keyword", "Archive item 1"),
     ] {
-        let recovered = gf(
+        let recovered = rgf(
             root,
             &[
                 "workflow",
@@ -187,7 +187,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         response.to_string(),
     )
     .unwrap();
-    let inferred = gf(
+    let inferred = rgf(
         root,
         &[
             "workflow",
@@ -223,7 +223,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
     assert!(!persisted.contains("answers"));
 
     fs::write(root.join("docs/item_1.md"), "Changed evidence 1\n").unwrap();
-    let stale = gf(
+    let stale = rgf(
         root,
         &[
             "workflow",

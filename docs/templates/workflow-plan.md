@@ -1,6 +1,6 @@
 # Workflow Plan Template
 
-> **Companion:** `skills/gf-workflow/SKILL.md`
+> **Companion:** `skills/rgf-workflow/SKILL.md`
 > **Version:** 1.0.0
 
 Use this template when Phase 2 (Plan) generates the plan document via `superpowers:writing-plans`.
@@ -33,15 +33,15 @@ Use this template when Phase 2 (Plan) generates the plan document via `superpowe
   - [ ] `git commit -m "feat: ... (#N)"`
 
 ### Task N+1: Quality Gate
-- [ ] Call `/gf-quality` — run 6 checks
+- [ ] Call `/rgf-quality` — run 6 checks
   - Build / Test / Coverage (>80%) / Format / Static / Pre-commit
 - [ ] Confirm report = `ALL CHECKS PASSED`
 - [ ] On failure: apply fixes, rerun
 
 ### Task N+2: Delivery
-- [ ] Create PR via `/gf-pr-create`
-- [ ] PR review via `/gf-pr-review`
-- [ ] Merge via `gf pr merge`
+- [ ] Create PR via `/rgf-pr-create`
+- [ ] PR review via `/rgf-pr-review`
+- [ ] Merge via `rgf pr merge`
 
 ### Task N+3: Closure
 - [ ] Set Issue status to done
@@ -54,7 +54,7 @@ Use this template when Phase 2 (Plan) generates the plan document via `superpowe
 ### Gate 1 → 2 (Requirement → Plan)
 - [ ] Issue URL accessible
 - [ ] Requirement analysis posted as Issue comment
-- [ ] Verify: `gf issue view <number>`
+- [ ] Verify: `rgf issue view <number>`
 
 ### Gate 2 → 3 (Plan → Execution)
 - [ ] Plan document exists
@@ -90,14 +90,14 @@ cat > /tmp/phase-report.md << 'REPORT'
 ✅ Gate passed — proceed to Phase N+1
 REPORT
 
-gf issue comment <number> --body-file /tmp/phase-report.md
+rgf issue comment <number> --body-file /tmp/phase-report.md
 rm -f /tmp/phase-report.md
 ```
 
 ## Rollback Template
 
 ```bash
-gf issue comment <number> --body "## Rollback
+rgf issue comment <number> --body "## Rollback
 
 **From Phase X → Phase Y**
 

@@ -1,6 +1,6 @@
-//! `gf update` 子命令实现。
+//! `rgf update` 子命令实现。
 //!
-//! 从 GitHub Releases 检查并更新 gf binary 到最新版本。
+//! 从 GitHub Releases 检查并更新 rgf binary 到最新版本。
 //! 版本选择逻辑独立为纯函数，便于单测覆盖；
 //! 更新流程通过注入的版本获取函数支持无网络单测。
 
@@ -13,7 +13,7 @@ pub(crate) const REPO_OWNER: &str = "byx-darwin";
 /// GitHub 仓库名。
 pub(crate) const REPO_NAME: &str = "gitflow-cli";
 /// binary 名称。
-pub(crate) const BIN_NAME: &str = "gf";
+pub(crate) const BIN_NAME: &str = "rgf";
 
 /// Ed25519 public key for verifying release signatures.
 ///
@@ -50,7 +50,7 @@ fn select_target_version<'a>(
         .map(|v| v.to_string())
 }
 
-/// 当前安装的 gf 版本（编译期注入）。
+/// 当前安装的 rgf 版本（编译期注入）。
 fn current_version() -> String {
     crate::built_info::PKG_VERSION.to_string()
 }
@@ -60,7 +60,7 @@ fn target_triple() -> String {
     self_update::get_target().to_string()
 }
 
-/// `gf update` 参数。
+/// `rgf update` 参数。
 #[derive(Debug, Args)]
 pub struct UpdateArgs {
     /// 包含预发布版本（alpha/beta/rc），默认仅稳定版
@@ -76,7 +76,7 @@ pub struct UpdateArgs {
     pub yes: bool,
 }
 
-/// 处理 `gf update` 命令。
+/// 处理 `rgf update` 命令。
 ///
 /// # Errors
 ///
@@ -87,7 +87,7 @@ pub fn handle_update(args: &UpdateArgs) -> miette::Result<()> {
     handle_update_with(args, fetch_release_versions)
 }
 
-/// `gf update` 核心逻辑（注入版本获取函数，便于单测覆盖网络路径）。
+/// `rgf update` 核心逻辑（注入版本获取函数，便于单测覆盖网络路径）。
 fn handle_update_with(
     args: &UpdateArgs,
     fetch_versions: impl Fn(&str) -> miette::Result<Vec<String>>,
@@ -140,7 +140,7 @@ fn handle_update_with(
         .update()
         .map_err(|e| miette::miette!("更新失败: {e}"))?;
 
-    println!("✅ gf 已更新到 v{}", status.version());
+    println!("✅ rgf 已更新到 v{}", status.version());
 
     prompt_update_skills()?;
     Ok(())
@@ -167,7 +167,7 @@ fn fetch_release_versions(target: &str) -> miette::Result<Vec<String>> {
 /// 更新 binary 后提示是否同步更新全局 skills。
 fn prompt_update_skills() -> miette::Result<()> {
     if !std::io::stderr().is_terminal() {
-        println!("ℹ️ 非交互模式，已跳过 skills 同步。可运行 `gf skills update -g` 手动更新。");
+        println!("ℹ️ 非交互模式，已跳过 skills 同步。可运行 `rgf skills update -g` 手动更新。");
         return Ok(());
     }
     if crate::commands::skills::confirm("是否同时更新全局 skills？", true)? {

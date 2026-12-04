@@ -17,22 +17,22 @@ PASS_COUNT=0
 FAIL_COUNT=0
 SKIP_COUNT=0
 
-# 查找 gf 二进制文件
+# 查找 rgf 二进制文件
 # 优先使用本地构建的版本
 if [[ -n "${GF_SMOKE_BINARY:-}" ]]; then
     GITFLOW_CLI="$GF_SMOKE_BINARY"
-elif [[ -f "./target/release/gf" ]]; then
-    GITFLOW_CLI="./target/release/gf"
-elif [[ -f "./target/debug/gf" ]]; then
-    GITFLOW_CLI="./target/debug/gf"
-elif command -v gf &> /dev/null; then
-    GITFLOW_CLI="gf"
+elif [[ -f "./target/release/rgf" ]]; then
+    GITFLOW_CLI="./target/release/rgf"
+elif [[ -f "./target/debug/rgf" ]]; then
+    GITFLOW_CLI="./target/debug/rgf"
+elif command -v rgf &> /dev/null; then
+    GITFLOW_CLI="rgf"
 else
-    echo "错误: gf 未找到。请先运行 'cargo build' 或 'cargo install'" >&2
+    echo "错误: rgf 未找到。请先运行 'cargo build' 或 'cargo install'" >&2
     exit 1
 fi
 if ! command -v "$GITFLOW_CLI" &> /dev/null; then
-    echo "错误: gf 二进制不可执行: $GITFLOW_CLI" >&2
+    echo "错误: rgf 二进制不可执行: $GITFLOW_CLI" >&2
     exit 1
 fi
 GITFLOW_CLI="$(realpath "$(command -v "$GITFLOW_CLI")")"
@@ -347,7 +347,7 @@ main() {
     parse_args "$@"
 
     echo "========================================"
-    echo "gf 多平台冒烟测试"
+    echo "rgf 多平台冒烟测试"
     echo "========================================"
     echo "平台: $PLATFORM"
     echo "模式: $MODE"
@@ -355,12 +355,12 @@ main() {
     echo "========================================"
     echo ""
 
-    log_info "gf 版本: $($GITFLOW_CLI --version)"
+    log_info "rgf 版本: $($GITFLOW_CLI --version)"
     echo ""
 
     # 测试主命令 --help
     log_info "测试主命令 --help"
-    test_help "gf --help"
+    test_help "rgf --help"
 
     # 测试所有资源 --help
     echo ""

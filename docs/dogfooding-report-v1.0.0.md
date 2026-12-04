@@ -1,7 +1,7 @@
 # Dogfooding Report — v1.0.0 Release
 
 **Date:** 2026-08-04 ~ 2026-08-05
-**Executor:** Claude gf-workflow orchestrator（wf-issue-113）
+**Executor:** Claude rgf-workflow orchestrator（wf-issue-113）
 **Scope:** Full release dogfooding（GitHub 可执行项）
 **Result:** PASS（#130 已修复并复验）
 
@@ -17,9 +17,9 @@
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| `gf release create --tag-name <tag>` | ✅ PASS | Release 创建成功，URL 有效 |
+| `rgf release create --tag-name <tag>` | ✅ PASS | Release 创建成功，URL 有效 |
 | Release 在 GitHub 网页可见 | ✅ PASS | 确认 |
-| 非交互模式 `--yes` 传递 | ✅ PASS | `echo "y" \| gf release delete` 无提示完成 |
+| 非交互模式 `--yes` 传递 | ✅ PASS | `echo "y" \| rgf release delete` 无提示完成 |
 | 删除操作幂等，重复删除不报错 | ✅ PASS | 修复后复验：重复删除成功 |
 | 删除后 git tag 清理（`--cleanup-tag`） | ✅ PASS | 修复后复验：tag 随 release 删除 |
 

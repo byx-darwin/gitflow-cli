@@ -623,7 +623,7 @@ mod tests {
             cases: vec![Case {
                 id: "one".into(),
                 contract_id: "help".into(),
-                command: "gf issue --help".into(),
+                command: "rgf issue --help".into(),
                 platform: "github".into(),
                 output_summary: "Usage and examples".into(),
                 comparison_summary: None,

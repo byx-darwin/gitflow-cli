@@ -1,4 +1,4 @@
-//! `gf pr` 子命令实现。
+//! `rgf pr` 子命令实现。
 //!
 //! 提供 Pull Request 的创建、列表、查看、关闭、重新打开、评论、
 //! 合并、检出、标记就绪/草稿、同步等功能。
@@ -217,7 +217,7 @@ pub enum PrCommand {
     },
 }
 
-/// 处理 `gf pr` 子命令。
+/// 处理 `rgf pr` 子命令。
 ///
 /// 根据 `platform` 选择对应的 PR 提供者，然后执行具体命令并输出结果。
 /// 支持 `github`、`gitlab`、`gitcode` 三个平台，Phase 1 仅支持 JSON 输出格式。
@@ -586,7 +586,7 @@ pub fn cleanup_confirmation_prompt(count: usize, truncated: bool) -> String {
 /// 在删除任何东西之前，为批量清理（`--merged`/`--closed`）请求用户确认。
 ///
 /// 要求 stdin 与 stderr **都**是 TTY：提示写到 stderr，答案从 stdin 读取，
-/// 只检查其中一个会被 `yes | gf pr cleanup --merged` 这类管道绕过。
+/// 只检查其中一个会被 `yes | rgf pr cleanup --merged` 这类管道绕过。
 /// 任一端不是 TTY 时直接返回错误，不挂起等待输入，也不默认放行。
 ///
 /// # Errors
@@ -844,7 +844,7 @@ mod tests {
     #[test]
     fn test_should_parse_read_only_pr_precheck() {
         let cli = crate::Cli::try_parse_from([
-            "gf",
+            "rgf",
             "pr",
             "precheck",
             "--input",
@@ -1169,7 +1169,7 @@ mod tests {
     #[test]
     fn test_should_accept_state_all_for_pr_list() {
         use clap::Parser;
-        let cli = crate::Cli::try_parse_from(["gf", "pr", "list", "--state", "all"]);
+        let cli = crate::Cli::try_parse_from(["rgf", "pr", "list", "--state", "all"]);
         assert!(cli.is_ok());
     }
 
@@ -1342,7 +1342,7 @@ mod tests {
 
     #[test]
     fn test_should_emit_pagination_truncated_in_cleanup_json_output_when_plan_truncated() {
-        // Reproduces F-3: `gf pr cleanup --output json` must carry an in-band
+        // Reproduces F-3: `rgf pr cleanup --output json` must carry an in-band
         // truncation signal, not just the stderr warning.
         let meta = cleanup_pagination_meta(true, 1000, 3);
         let results: Vec<gitflow_core::cleanup::CleanupResult> = Vec::new();

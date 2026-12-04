@@ -9,7 +9,7 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 662.1)">
 <title>gitflow_architecture_internals</title>
 <polygon fill="white" stroke="none" points="-21.6,21.6 -21.6,-662.1 1189.35,-662.1 1189.35,21.6 -21.6,21.6"/>
-<text xml:space="preserve" text-anchor="middle" x="583.88" y="-621.3" font-family="Helvetica,sans-Serif" font-size="16.00">gf architecture internals — runtime boundaries and external tools</text>
+<text xml:space="preserve" text-anchor="middle" x="583.88" y="-621.3" font-family="Helvetica,sans-Serif" font-size="16.00">rgf architecture internals — runtime boundaries and external tools</text>
 <g id="clust1" class="cluster">
 <title>cluster_cli</title>
 <polygon fill="#eaf2fc" stroke="#9cb8dc" points="8,-463 8,-608 635.62,-608 635.62,-463 8,-463"/>

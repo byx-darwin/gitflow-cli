@@ -2,7 +2,7 @@
 // architecture-diagram.dot; update this file when runtime boundaries change.
 digraph gitflow_architecture_internals {
     graph [
-        label="gf architecture internals — runtime boundaries and external tools",
+        label="rgf architecture internals — runtime boundaries and external tools",
         labelloc=t,
         fontname="Helvetica",
         fontsize=16,

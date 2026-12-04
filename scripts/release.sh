@@ -303,7 +303,7 @@ verify_cd_release() {
     local assets
     assets=$(gh release view "$tag" --json assets --jq '.assets | length' 2>/dev/null || echo 0)
     if [ "${assets:-0}" -eq 0 ]; then
-        log_error "Release $tag has 0 assets — nothing for users to download or for \`gf update\` to install."
+        log_error "Release $tag has 0 assets — nothing for users to download or for \`rgf update\` to install."
         return 1
     fi
     log_success "Release $tag published with $assets asset(s)"
@@ -884,10 +884,10 @@ post_release() {
     echo -e "${GREEN}=== Release Complete ===${NC}"
     echo ""
     echo "Tag:            v${RELEASE_VERSION}"
-    echo "Release URL:    https://github.com/byx-darwin/gf/releases/tag/v${RELEASE_VERSION}"
+    echo "Release URL:    https://github.com/byx-darwin/gitflow-cli/releases/tag/v${RELEASE_VERSION}"
     echo ""
     echo "Next steps:"
-    echo "  • 验证安装: brew upgrade gf && gf --version"
+    echo "  • 验证安装: brew upgrade rgf && rgf --version"
     echo "  • CD 记录: gh run list --workflow CD --branch v${RELEASE_VERSION}"
     echo ""
 }
@@ -921,7 +921,7 @@ print_rehearsal_report() {
 main() {
     echo ""
     echo -e "${CYAN}╔════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║   gf Release Workflow         ║${NC}"
+    echo -e "${CYAN}║   rgf Release Workflow         ║${NC}"
     echo -e "${CYAN}╚════════════════════════════════════════╝${NC}"
     echo ""
 

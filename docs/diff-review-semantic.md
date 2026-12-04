@@ -42,5 +42,5 @@ non-source files, and files without changed lines. It writes the JSON atomically
 If the CLI is absent, times out, returns invalid JSON, or fails for a file,
 that file's optional fields remain `null`; the other files and the HTML render
 continue. The command reports generated/failed/skipped counts. Re-running the
-base `scan` resets enrichment and never invokes the model. `gf-workflow` uses
+base `scan` resets enrichment and never invokes the model. `rgf-workflow` uses
 the base scan/render path unless a user explicitly chooses this semantic step.

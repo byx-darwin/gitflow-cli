@@ -1,4 +1,4 @@
-//! Environment diagnostic types and traits for `gf doctor`.
+//! Environment diagnostic types and traits for `rgf doctor`.
 
 use serde::Serialize;
 
@@ -17,7 +17,7 @@ pub enum CheckStatus {
 /// A single diagnostic check result.
 #[derive(Debug, Clone, Serialize)]
 pub struct CheckItem {
-    /// Check category (e.g., `platform_cli`, `agent`, `gf_self`, `agent_env`).
+    /// Check category (e.g., `platform_cli`, `agent`, `rgf_self`, `agent_env`).
     pub category: String,
     /// Check item name (e.g., "gh CLI installed").
     pub name: String,
@@ -102,7 +102,7 @@ impl DoctorReport {
 /// Trait for health check categories.
 ///
 /// Each category implements this trait to provide a group of related checks.
-/// The `gf doctor` command iterates over all registered categories and collects results.
+/// The `rgf doctor` command iterates over all registered categories and collects results.
 pub trait HealthCheck: Send + Sync {
     /// Category name for grouping (e.g., `platform_cli`).
     fn category(&self) -> &'static str;

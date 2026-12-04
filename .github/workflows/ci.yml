@@ -166,14 +166,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      # validate-skill-commands.sh 需要一个可执行的 gf 来枚举真实子命令，
+      # validate-skill-commands.sh 需要一个可执行的 rgf 来枚举真实子命令，
       # 必须先构建（issue #342）。debug 构建足够且比 release 快。
-      - name: Build gf (debug)
-        run: cargo build --bin gf
+      - name: Build rgf (debug)
+        run: cargo build --bin rgf
 
       - name: Verify agent instructions and skill docs
         env:
-          GF_BIN: ${{ github.workspace }}/target/debug/gf
+          GF_BIN: ${{ github.workspace }}/target/debug/rgf
         run: make check-agent-sync
 
   smoke-test:
@@ -191,6 +191,6 @@ jobs:
 
       - name: Smoke test (read-only)
         run: |
-          ./target/release/gf --help
-          ./target/release/gf issue list --help
-          ./target/release/gf pr list --help
+          ./target/release/rgf --help
+          ./target/release/rgf issue list --help
+          ./target/release/rgf pr list --help

@@ -4,7 +4,7 @@ digraph gitflow_architecture_review {
     node [fontname="Helvetica", fontsize=10];
     edge [fontname="Helvetica", fontsize=8];
     splines=curved;
-    label="gitflow-cli (gf) Architecture Risk Map\nrisk-quality-reviewer + graphviz";
+    label="gitflow-cli (rgf) Architecture Risk Map\nrisk-quality-reviewer + graphviz";
     labelloc=t;
     fontsize=14;
     nodesep=0.5;
@@ -13,7 +13,7 @@ digraph gitflow_architecture_review {
 
     // ── CLI Layer ──
     subgraph cluster_cli {
-        label="apps/cli (gf binary)";
+        label="apps/cli (rgf binary)";
         style=filled;
         color="#dae8fc";
         main_rs [label="main.rs\nentrypoint\nSIGPIPE disabled"];
@@ -35,7 +35,7 @@ digraph gitflow_architecture_review {
         label="Ecosystem";
         style=dashed;
         color=gray;
-        skills [label="26+ AI Skills\n(gf-*)", shape=component];
+        skills [label="26+ AI Skills\n(rgf-*)", shape=component];
         hooks [label="Hooks\npre-commit", shape=component];
         self_update [label="self_update\nEd25519 verify", shape=component];
     }

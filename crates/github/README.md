@@ -4,7 +4,7 @@
 [![Documentation](https://docs.rs/gitflow-github/badge.svg)](https://docs.rs/gitflow-github)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-GitHub platform implementation for [gf](https://github.com/byx-darwin/gitflow-cli) — Issue, PR, Release, and Review providers via `gh` CLI.
+GitHub platform implementation for [rgf](https://github.com/byx-darwin/gitflow-cli) — Issue, PR, Release, and Review providers via `gh` CLI.
 
 ## Overview
 
@@ -47,8 +47,8 @@ gh auth login
 ### Creating a GitHub Provider
 
 ```rust
-use gf_github::GitHubProvider;
-use gf_core::IssueProvider;
+use rgf_github::GitHubProvider;
+use rgf_core::IssueProvider;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -67,8 +67,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ### Working with Issues
 
 ```rust
-use gf_github::GitHubProvider;
-use gf_core::{IssueProvider, IssueState};
+use rgf_github::GitHubProvider;
+use rgf_core::{IssueProvider, IssueState};
 
 let provider = GitHubProvider::new()?;
 
@@ -91,8 +91,8 @@ provider.update_issue_state(
 ### Working with Pull Requests
 
 ```rust
-use gf_github::GitHubProvider;
-use gf_core::PrProvider;
+use rgf_github::GitHubProvider;
+use rgf_core::PrProvider;
 
 let provider = GitHubProvider::new()?;
 
@@ -112,8 +112,8 @@ provider.merge_pr("owner/repo", pr.number).await?;
 ### Working with Releases
 
 ```rust
-use gf_github::GitHubProvider;
-use gf_core::ReleaseProvider;
+use rgf_github::GitHubProvider;
+use rgf_core::ReleaseProvider;
 
 let provider = GitHubProvider::new()?;
 
@@ -132,8 +132,8 @@ let releases = provider.list_releases("owner/repo").await?;
 ### Code Reviews
 
 ```rust
-use gf_github::GitHubProvider;
-use gf_core::{ReviewProvider, ReviewState};
+use rgf_github::GitHubProvider;
+use rgf_core::{ReviewProvider, ReviewState};
 
 let provider = GitHubProvider::new()?;
 
@@ -168,11 +168,11 @@ provider.submit_review(
 
 ## Error Handling
 
-All operations return `Result<T, gf_core::Error>`:
+All operations return `Result<T, rgf_core::Error>`:
 
 ```rust
-use gf_github::GitHubProvider;
-use gf_core::Error;
+use rgf_github::GitHubProvider;
+use rgf_core::Error;
 
 let provider = GitHubProvider::new()?;
 match provider.list_issues("owner/repo", "open").await {
@@ -190,13 +190,13 @@ match provider.list_issues("owner/repo", "open").await {
 
 ## Ecosystem
 
-This crate is part of the gf workspace:
+This crate is part of the rgf workspace:
 
 - [gitflow-core](https://crates.io/crates/gitflow-core) — Core types and traits
 - **gitflow-github** (this crate) — GitHub platform implementation
 - [gitflow-gitlab](https://crates.io/crates/gitflow-gitlab) — GitLab platform implementation
 - [gitflow-gitcode](https://crates.io/crates/gitflow-gitcode) — GitCode platform implementation
-- [gf](https://crates.io/crates/gf) — CLI application
+- [rgf](https://crates.io/crates/gitflow-cli) — CLI application
 
 ## Documentation
 

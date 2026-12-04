@@ -1,4 +1,4 @@
-//! Read-only task-to-skill routing over the bundled, local gf skill catalog.
+//! Read-only task-to-skill routing over the bundled, local rgf skill catalog.
 
 #![allow(
     clippy::disallowed_types,
@@ -18,7 +18,7 @@ use crate::OutputFormat;
 const MAX_QUERY_BYTES: u64 = 1_024;
 const MAX_RESPONSE_BYTES: u64 = 131_072;
 
-/// Route a bounded task description to local gf skill IDs only.
+/// Route a bounded task description to local rgf skill IDs only.
 ///
 /// # Errors
 ///
@@ -65,7 +65,7 @@ fn bundled_catalog() -> miette::Result<Vec<SkillCatalogEntry>> {
         let Some(id) = path.strip_suffix("/SKILL.md") else {
             continue;
         };
-        if !id.starts_with("gf-") || id.contains('/') {
+        if !id.starts_with("rgf-") || id.contains('/') {
             continue;
         }
         let content = std::str::from_utf8(bytes)
@@ -209,7 +209,7 @@ mod tests {
         assert!(
             entries
                 .iter()
-                .all(|entry| entry.skill_id.starts_with("gf-") && !entry.description.is_empty())
+                .all(|entry| entry.skill_id.starts_with("rgf-") && !entry.description.is_empty())
         );
     }
 
@@ -221,10 +221,10 @@ mod tests {
     #[test]
     fn test_should_accept_crlf_skill_frontmatter() {
         let (name, description) = frontmatter_summary(
-            "---\r\nname: gf-example\r\ndescription: Windows checkout\r\n---\r\n",
+            "---\r\nname: rgf-example\r\ndescription: Windows checkout\r\n---\r\n",
         )
         .unwrap();
-        assert_eq!(name, "gf-example");
+        assert_eq!(name, "rgf-example");
         assert_eq!(description, "Windows checkout");
     }
 

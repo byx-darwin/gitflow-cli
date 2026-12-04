@@ -3,7 +3,7 @@
 use std::fs;
 
 /// Load SKILL.md content. `CARGO_MANIFEST_DIR` points to `apps/cli` when running
-/// under `cargo test -p gf`, so we navigate two levels up to the workspace root.
+/// under `cargo test -p rgf`, so we navigate two levels up to the workspace root.
 ///
 /// Synchronous I/O is acceptable here because this is test-only code that runs once
 /// per test suite and does not benefit from async overhead.
@@ -14,6 +14,6 @@ use std::fs;
 )]
 pub fn load_skill_md() -> String {
     let manifest_dir = env!("CARGO_MANIFEST_DIR");
-    let path = format!("{manifest_dir}/../../skills/gf-workflow/SKILL.md");
+    let path = format!("{manifest_dir}/../../skills/rgf-workflow/SKILL.md");
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("Failed to read SKILL.md at {path}: {e}"))
 }

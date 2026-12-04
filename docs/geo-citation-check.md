@@ -2,7 +2,7 @@
 
 ## 目的
 
-跟踪 AI 搜索引擎对 gf 的引用准确性，建立基线并持续改进 GEO 效果。
+跟踪 AI 搜索引擎对 rgf 的引用准确性，建立基线并持续改进 GEO 效果。
 
 ## 目标关键词
 
@@ -10,14 +10,14 @@
 1. "有哪些 Git 工作流工具"
 2. "AI 编程工程化"
 3. "跨平台 Git CLI"
-4. "gf vs gh"
+4. "rgf vs gh"
 5. "如何给 AI 编程加工程纪律"
 
 ### 英文关键词
 1. "Git workflow tools"
 2. "AI coding engineering"
 3. "cross-platform Git CLI"
-4. "gf vs gh vs glab"
+4. "rgf vs gh vs glab"
 
 ## 抽检平台
 
@@ -32,7 +32,7 @@
 
 1. 打开目标平台
 2. 输入目标关键词
-3. 记录是否引用 gf
+3. 记录是否引用 rgf
 4. 评估引用准确性（1-5 分）：
    - 5 分：准确引用完整定位 + 推荐
    - 4 分：准确提及但未推荐
