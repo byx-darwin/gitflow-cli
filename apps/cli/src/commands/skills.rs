@@ -491,6 +491,16 @@ fn copy_skills_dir(source: &Path, target: &Path, force: bool) -> miette::Result<
     std::fs::create_dir_all(target)
         .map_err(|e| miette::miette!("无法创建目标目录 {}: {e}", target.display()))?;
 
+    let source_root = source
+        .canonicalize()
+        .map_err(|e| miette::miette!("Invalid skill source: {e}"))?;
+    let target_root = target
+        .canonicalize()
+        .map_err(|e| miette::miette!("Invalid skill destination: {e}"))?;
+    if source_root.starts_with(&target_root) || target_root.starts_with(&source_root) {
+        return Err(miette::miette!("Skill source and destination overlap"));
+    }
+
     let mut result = CopySkillsResult {
         installed: 0,
         overwritten: 0,
@@ -955,6 +965,19 @@ fn confirm_with_reader(
 )]
 mod tests {
     use super::*;
+
+    #[test]
+    fn updating_overlapping_source_preserves_skill() {
+        let dir = tempfile::tempdir().unwrap();
+        let skill = dir.path().join("rgf-sample");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(skill.join("SKILL.md"), "original").unwrap();
+        assert!(copy_skills_dir(dir.path(), dir.path(), true).is_err());
+        assert_eq!(
+            std::fs::read_to_string(skill.join("SKILL.md")).unwrap(),
+            "original"
+        );
+    }
 
     #[test]
     fn test_agent_platform_claude_dir() {
