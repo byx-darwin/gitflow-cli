@@ -501,25 +501,43 @@ fn copy_skills_dir(source: &Path, target: &Path, force: bool) -> miette::Result<
         return Err(miette::miette!("Skill source and destination overlap"));
     }
 
+    let entries =
+        std::fs::read_dir(source).map_err(|e| miette::miette!("Cannot read skills: {e}"))?;
+    let mut skills = Vec::new();
+    for entry in entries {
+        let path = entry
+            .map_err(|e| miette::miette!("Cannot read skill: {e}"))?
+            .path();
+        if path.is_dir()
+            && path
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("rgf-"))
+        {
+            skills.push(path);
+        }
+    }
+    copy_selected_skills(&skills, target, force)
+}
+
+fn copy_selected_skills(
+    skills: &[PathBuf],
+    target: &Path,
+    force: bool,
+) -> miette::Result<CopySkillsResult> {
+    std::fs::create_dir_all(target)
+        .map_err(|e| miette::miette!("Cannot create skill destination: {e}"))?;
     let mut result = CopySkillsResult {
         installed: 0,
         overwritten: 0,
         skipped: 0,
         failures: Vec::new(),
     };
-
-    for entry in std::fs::read_dir(source)
-        .map_err(|e| miette::miette!("无法读取 skills 源目录 {}: {e}", source.display()))?
-    {
-        let entry = entry.map_err(|e| miette::miette!("读取目录项失败: {e}"))?;
-        let name = entry.file_name();
+    for path in skills {
+        let name = path
+            .file_name()
+            .ok_or_else(|| miette::miette!("Missing skill name"))?;
         let name_str = name.to_string_lossy();
-
-        if !name_str.starts_with("rgf-") {
-            continue;
-        }
-
-        let dest = target.join(&name);
+        let dest = target.join(name);
         if dest.exists() {
             if force {
                 if let Err(e) = std::fs::remove_dir_all(&dest) {
@@ -527,7 +545,7 @@ fn copy_skills_dir(source: &Path, target: &Path, force: bool) -> miette::Result<
                     eprintln!("⚠ 失败: {name_str} — 无法删除旧版本: {e}");
                     continue;
                 }
-                if let Err(e) = copy_dir_all(&entry.path(), &dest) {
+                if let Err(e) = copy_dir_all(path, &dest) {
                     result.failures.push(name_str.to_string());
                     eprintln!("⚠ 失败: {name_str} — 复制失败: {e}");
                     continue;
@@ -541,7 +559,7 @@ fn copy_skills_dir(source: &Path, target: &Path, force: bool) -> miette::Result<
             continue;
         }
 
-        if let Err(e) = copy_dir_all(&entry.path(), &dest) {
+        if let Err(e) = copy_dir_all(path, &dest) {
             result.failures.push(name_str.to_string());
             eprintln!("⚠ 失败: {name_str} — 复制失败: {e}");
             continue;
@@ -693,6 +711,37 @@ fn install_single_skill_bundled(
     Ok(())
 }
 
+fn discover_external_skills(root: &Path) -> miette::Result<Vec<PathBuf>> {
+    let mut pending = vec![root.to_owned()];
+    let mut found = std::collections::BTreeMap::new();
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(dir)
+            .map_err(|e| miette::miette!("Cannot read skills directory: {e}"))?
+        {
+            let entry = entry.map_err(|e| miette::miette!("Cannot read skill entry: {e}"))?;
+            if !entry
+                .file_type()
+                .map_err(|e| miette::miette!("Cannot identify skill entry: {e}"))?
+                .is_dir()
+            {
+                continue;
+            }
+            let path = entry.path();
+            if path.join("SKILL.md").is_file() {
+                if found.insert(entry.file_name(), path).is_some() {
+                    return Err(miette::miette!("Duplicate skill name in source"));
+                }
+            } else {
+                pending.push(path);
+            }
+        }
+    }
+    if found.is_empty() {
+        return Err(miette::miette!("No SKILL.md found in source"));
+    }
+    Ok(found.into_values().collect())
+}
+
 /// 从外部 GitHub 仓库安装技能集（superpowers 或 mattpocock）。
 ///
 /// # Errors
@@ -711,7 +760,7 @@ fn install_external_skills(
 
     // Determine repository URL and skills subdirectory
     let (repo_url, skills_subdir) = match source {
-        SkillSource::Superpowers => ("https://github.com/anthropics/superpowers.git", "skills"),
+        SkillSource::Superpowers => ("https://github.com/obra/superpowers.git", "skills"),
         SkillSource::Mattpocock => ("https://github.com/mattpocock/skills.git", "skills"),
     };
 
@@ -754,7 +803,8 @@ fn install_external_skills(
     let level = if args.global { "全局" } else { "项目级" };
     println!("目标: {} ({})", target.display(), level);
 
-    let result = copy_skills_dir(&skills_source, &target, args.force)?;
+    let skills = discover_external_skills(&skills_source)?;
+    let result = copy_selected_skills(&skills, &target, args.force)?;
 
     // Clean up temporary directory
     drop(temp_dir);
