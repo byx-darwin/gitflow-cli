@@ -147,6 +147,9 @@ impl TtyRunner {
         let mut cmd = Command::new(gf_binary()?);
         cmd.args(args);
         cmd.current_dir(&self.working_dir);
+        for var in crate::scratch::GIT_ENV_VARS_TO_CLEAR {
+            cmd.env_remove(var);
+        }
 
         // 两种模式都使用 stdin 重定向，区别在于是否分配 TTY
         // 简化实现：统一使用 stdin: null
