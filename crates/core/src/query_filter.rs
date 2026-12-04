@@ -925,7 +925,7 @@ mod tests {
         };
         let day = NaiveDate::from_ymd_opt(2026, 9, 22).unwrap();
         let plan = compile_at("上周 Sam 提交的 未关闭 bug", Target::Issue, &c, day).unwrap();
-        assert!(plan.unresolved.is_empty());
+        assert_eq!(plan.unresolved, [] as [std::string::String; 0]);
         assert_eq!(plan.filters.len(), 5);
         let plan = compile_at(
             "state:open text:\"build failure\" -label:bug",
@@ -934,7 +934,7 @@ mod tests {
             day,
         )
         .unwrap();
-        assert!(plan.unresolved.is_empty());
+        assert_eq!(plan.unresolved, [] as [std::string::String; 0]);
         assert_eq!(plan.filters.len(), 3);
         let plan = compile_at("上周 Sam 提交的未关闭高优先级 bug", Target::Issue, &c, day).unwrap();
         assert_eq!(plan.unresolved, vec!["高优先级"]);
@@ -1036,7 +1036,7 @@ mod tests {
             },
         };
         let resolved = apply_response(&plan, &candidates, &response).unwrap();
-        assert!(resolved.unresolved.is_empty());
+        assert_eq!(resolved.unresolved, [] as [std::string::String; 0]);
         assert!(
             matches!(&resolved.filters[0], Filter::Label { value, .. } if value == "priority:high")
         );

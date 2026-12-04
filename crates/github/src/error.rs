@@ -83,8 +83,8 @@ mod tests {
         let err = parse_gh_error(json);
         assert_eq!(err.code.as_deref(), Some("NOT_FOUND"));
         assert_eq!(err.platform, Platform::GitHub);
-        assert!(!err.user_message.is_empty());
-        assert!(!err.raw_stderr.is_empty());
+        assert_ne!(err.user_message, "");
+        assert_ne!(err.raw_stderr, "");
     }
 
     #[test]
@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn test_should_handle_empty_stderr() {
         let err = parse_gh_error(b"");
-        assert!(!err.user_message.is_empty());
+        assert_ne!(err.user_message, "");
         assert!(err.hint.is_none());
     }
 

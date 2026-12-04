@@ -1822,7 +1822,10 @@ mod tests {
         let result = provider.default_branch().await;
 
         assert!(result.is_err());
-        assert!(runner.calls().is_empty());
+        assert_eq!(
+            runner.calls(),
+            [] as [std::vec::Vec<std::string::String>; 0]
+        );
     }
 }
 

@@ -470,14 +470,14 @@ mod tests {
     fn test_should_return_empty_scopes_when_none() {
         let status = "  - Token scopes: none";
         let scopes = parse_scopes_from_status(status);
-        assert!(scopes.is_empty());
+        assert_eq!(scopes, [] as [std::string::String; 0]);
     }
 
     #[test]
     fn test_should_return_empty_scopes_when_line_missing() {
         let status = "Logged in to github.com as octocat";
         let scopes = parse_scopes_from_status(status);
-        assert!(scopes.is_empty());
+        assert_eq!(scopes, [] as [std::string::String; 0]);
     }
 
     #[test]
@@ -579,7 +579,7 @@ mod tests {
         let status = result.unwrap();
         assert!(!status.logged_in);
         assert!(status.user.is_none());
-        assert!(status.scopes.is_empty());
+        assert_eq!(status.scopes, [] as [std::string::String; 0]);
     }
 
     #[tokio::test]

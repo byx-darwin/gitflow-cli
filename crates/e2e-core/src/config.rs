@@ -218,7 +218,10 @@ mod tests {
 
     #[test]
     fn test_should_emit_empty_env_when_unauthenticated() {
-        assert!(config_without_token().gh_env().is_empty());
+        assert_eq!(
+            config_without_token().gh_env(),
+            Vec::<(String, String)>::new()
+        );
     }
 
     fn config_with_gitlab_token() -> TestConfig {
@@ -297,7 +300,10 @@ mod tests {
 
     #[test]
     fn test_should_emit_empty_gl_env_when_unauthenticated() {
-        assert!(config_without_token().gl_env().is_empty());
+        assert_eq!(
+            config_without_token().gl_env(),
+            Vec::<(String, String)>::new()
+        );
     }
 
     #[test]
@@ -310,7 +316,10 @@ mod tests {
 
     #[test]
     fn test_should_emit_empty_gitcode_env_when_unauthenticated() {
-        assert!(config_without_token().gitcode_env().is_empty());
+        assert_eq!(
+            config_without_token().gitcode_env(),
+            Vec::<(String, String)>::new()
+        );
     }
 
     #[test]

@@ -953,7 +953,7 @@ mod tests {
         // `conclusion`, and must not appear in top_failures either.
         assert_eq!(report.total_runs, 1);
         assert!((report.success_rate - 1.0).abs() < f64::EPSILON);
-        assert!(report.top_failures.is_empty());
+        assert_eq!(report.top_failures, [] as [std::string::String; 0]);
     }
 
     #[tokio::test]
@@ -1250,6 +1250,6 @@ mod tests {
             .await
             .expect("report should succeed");
 
-        assert!(report.top_failures.is_empty());
+        assert_eq!(report.top_failures, [] as [std::string::String; 0]);
     }
 }

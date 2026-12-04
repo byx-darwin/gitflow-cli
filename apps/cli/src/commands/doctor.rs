@@ -448,8 +448,7 @@ fn print_text_report(report: &DoctorReport) {
             let detail_str = item
                 .detail
                 .as_deref()
-                .map(|d| format!(" ({d})"))
-                .unwrap_or_default();
+                .map_or_else(String::new, |d| format!(" ({d})"));
             println!("  {icon} {} — {}{detail_str}", item.name, item.message);
             if let Some(ref hint) = item.hint {
                 println!("     🔧 修复：{hint}");

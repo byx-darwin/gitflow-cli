@@ -88,8 +88,8 @@ mod tests {
         let gh = platform_requirement("github").expect("github should exist");
         assert_eq!(gh.cli_binary, "gh");
         assert_eq!(gh.min_version, "2.0.0");
-        assert!(!gh.install_url.is_empty());
-        assert!(!gh.doc_link.is_empty());
+        assert_ne!(gh.install_url, "");
+        assert_ne!(gh.doc_link, "");
     }
 
     #[test]

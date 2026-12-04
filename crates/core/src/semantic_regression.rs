@@ -306,8 +306,7 @@ impl Contract {
                     "comparisonSummary",
                     case.comparison_summary
                         .as_deref()
-                        .map(redact)
-                        .unwrap_or_default(),
+                        .map_or_else(String::new, redact),
                 ),
             };
             state.insert(key.into(), json!(value));
