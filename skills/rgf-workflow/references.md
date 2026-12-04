@@ -354,43 +354,16 @@ gitflow workflow cleanup --older-than 90   # Clean up expired archives
 
 Phase 4 Step 4 commands. All operations are local-only (no push).
 
-### Detect PR Merge Status
+### Check and remove the delivered worktree
 
-```bash
-rgf pr view  # parse "merged" field from output
-```
+For PR delivery, read `rgf pr view <n> --output json`. A nonempty `.data.mergedAt` confirms the merge. An open PR stays in use. For a closed PR without a merge timestamp, obtain confirmation of the actual merge before cleanup. For local delivery, use the recorded merge commit on the base branch.
 
-### Execute Branch Cleanup (after user confirmation)
+Run from the main worktree with the recorded absolute worktree path. Verify with `git worktree list --porcelain` that this exact path checks out `refs/heads/$FEATURE_BRANCH`. Preserve the main worktree, protected branches, a different checkout and any locked worktree. Empty or mismatched contract fields leave cleanup incomplete.
 
-```bash
-# Return to main working tree
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
-
-# Switch to base branch and update
-git checkout "$BASE_BRANCH"
-git pull origin "$BASE_BRANCH"
-
-# Delete feature branch (safe: refuses if unmerged)
-git branch -d "$FEATURE_BRANCH"
-
-# Remove worktree
-git worktree remove "$WORKTREE_PATH"
-git worktree prune
-
-# Clean stale remote tracking refs
-git fetch --prune origin
-```
-
-### Skip Conditions
-
-| Condition | Action |
-|-----------|--------|
-| `base_branch` empty/missing | Skip entire Branch Finish |
-| `worktree_path` empty | Skip worktree removal, still attempt branch delete |
-| PR not merged | Skip all cleanup, set `branch_cleaned = false` |
-| `git branch -d` fails | Warn, preserve branch, continue to archive |
-| User declines confirmation | Set `branch_cleaned = false`, continue to archive |
+1. Update the intended base with a fast-forward after checking its working tree. Inspect the feature worktree using `git -C "$WORKTREE_PATH" status --porcelain --untracked-files=all`. Inspect ignored paths for local-only work worth retaining. If changes or untracked files need preservation, stop and report them.
+2. Require `git merge-base --is-ancestor "$FEATURE_BRANCH" "$BASE_BRANCH"`. After a squash or rebase, retain the branch until its unique commits are verified as delivered or backed up. Check the path and branch again immediately before removal.
+3. Run `git worktree remove "$WORKTREE_PATH"`. On success, run `git branch -d "$FEATURE_BRANCH"`. On failure, keep the remaining branch and report the error. On retry, identify already removed objects from the recorded path and ref before continuing.
+4. Re-read `git worktree list --porcelain` and `git show-ref --verify "refs/heads/$FEATURE_BRANCH"` to confirm both objects are absent. Set `branch_cleaned = true` only after verification. Record false for any skipped or incomplete cleanup. This sequence operates on local objects.
 
 ## Dual-Source Skill Resolution (Issue #141)
 

@@ -476,26 +476,16 @@ context).
 1. Read from contract: `base_branch`, `branch`, `worktree_path`, `delivery_mode` (Phase 3 evidence)
    - Note: `worktree_path` follows the convention `.worktree/<branch-name>`
 2. **`delivery_mode == "local_merge"`** → skip PR merge-status detection entirely (the merge already happened in Phase 3 Step 4); go straight to Step 4 ("PR merged" cleanup sequence) below.
-3. **`delivery_mode == "pr"` (or absent)** → detect PR merge status: `rgf pr view <n>` → 读 **`mergedAt`**
+3. **`delivery_mode == "pr"` (or absent)** → detect PR merge status: `rgf pr view <n>` → 读 **`.data.mergedAt`**
    - `mergedAt` 非空 → 判定**已合并**
-   - `mergedAt` 为空且 `state == Closed` → **无法判定**：`State` 把 `MERGED` alias 进
+   - `mergedAt` 为空且 `state == closed` → **无法判定**：`State` 把 `MERGED` alias 进
      `Closed`，"关了没合"与"已合并"在 `state` 上完全同形；而 GitLab/GitCode 可能不返回
      `mergedAt`，此时 `None` 只代表"平台未上报"。→ ✋ **必须问用户**，给出 PR URL 与 state，
      由人确认后才允许删分支。**绝不靠推断删除**（`git branch -d` 的"未合并则失败"只是最后兜底，
      不是判定手段）
-   - `state == Open` → 未合并，走下面第 5 步
-4. **PR merged, or `delivery_mode == "local_merge"`** → present confirmation prompt:
-   - `cd` to main working tree (`git rev-parse --git-common-dir` parent)
-   - **Re-run the Worktree Preflight classification** before touching branch state: `git checkout`/`git pull` are blocked by the same dirty tree that blocks `git worktree add`. Bucket A is empty by now (its commit is merged), except for `local_merge` where the merge commit already carries it; anything left is bucket B → ✋ PAUSE, never auto-commit, never delete.
-   - If `unresolved_dirty_paths` is non-empty, list it here — those are files Phase 3 deliberately left in the main tree.
-   - `git checkout $base_branch && git pull origin $base_branch`
-   - `git branch -d $branch`
-   - `git worktree remove $worktree_path && git worktree prune`
-   - `git fetch --prune origin`
-   - Set `branch_cleaned = true`
-5. **PR not merged** (PR path only) → output "PR 待合并，分支和 worktree 保留", set `branch_cleaned = false`
-6. **Error tolerance:** if `git branch -d` fails (unmerged local commits), warn and preserve; do not block archive
-7. **Missing fields:** if `base_branch` or `worktree_path` empty (old contract / fast mode), skip cleanup silently
+   - `state == open` → 未合并，走下面第 5 步
+4. For a confirmed merge, follow **Branch Finish Operations** in `references.md`. Verify the recorded path, branch, worktree contents and ancestry before removal. Remove the worktree first, then the local branch. Verify both postconditions before setting `branch_cleaned = true`.
+5. For an open PR, incomplete evidence, declined cleanup, or a failed operation, retain the remaining objects, set `branch_cleaned = false` and report what remains.
 
 ## Enforcement Rules
 
