@@ -12,8 +12,34 @@ use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 
 use serde_json::{Value, json};
 
+// Hooks export repository-local Git variables. Git documents these names via
+// rev-parse so fixtures can detach from both ordinary and linked worktrees.
+fn isolated_command(program: &str) -> Command {
+    static LOCAL_ENV: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let variables = LOCAL_ENV.get_or_init(|| {
+        let output = Command::new("git")
+            .args(["rev-parse", "--local-env-vars"])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    });
+    let mut cmd = Command::new(program);
+    for var in variables {
+        cmd.env_remove(var);
+    }
+    cmd.env_remove("GIT_TEMPLATE_DIR")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null");
+    cmd
+}
+
 fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git")
+    let output = isolated_command("git")
         .current_dir(dir)
         .args(args)
         .output()
@@ -85,7 +111,7 @@ fn cleanup_preserves_dirty_worktree_and_reused_remote_then_removes_matching_refs
             "author":{"login":"tester","id":"1"},"baseRefName":"main","headRefName":"topic",
             "isCrossRepository":cross,"headRefOid":oid,"mergedAt":"2026-01-01T00:00:00Z","url":"test"});
         fs::write(&fixture, pr.to_string()).unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_rgf"))
+        let output = isolated_command(env!("CARGO_BIN_EXE_rgf"))
             .current_dir(&repo)
             .env("PATH", &path)
             .env("RGF_TEST_PR", &fixture)
