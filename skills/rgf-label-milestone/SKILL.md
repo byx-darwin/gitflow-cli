@@ -69,7 +69,7 @@ flowchart TD
 | Command | Key Flags |
 |---------|-----------|
 | `label create` | `--name` `--color` [`--description`] |
-| `label edit <name>` | [`--name`] [`--color`] [`--description`] |
+| `label edit <name>` | `--color` and/or `--description` |
 | `label delete <name>` | — |
 | `label list` | — |
 | `milestone create` | `--title` [`--description`] [`--due-on`] |
@@ -77,7 +77,7 @@ flowchart TD
 | `milestone close/reopen <n>` | — |
 | `milestone list` | — |
 
-See external docs for parameter types.
+The positional name selects the existing label. rgf supports changing its color and description. For a rename, use the platform’s rename control where available. Avoid deleting and recreating the label, which can lose existing Issue associations.
 
 ## Pattern Triplets
 
@@ -113,7 +113,7 @@ See external docs for parameter types.
 | Error | Handling |
 |------|------|
 | Invalid hex color | Require 6 digits of 0-9 a-f |
-| Deleting a referenced label | Warn, then require explicit `--force`, otherwise refuse |
+| Deleting a referenced label | Confirm the target repository, exact label name and impact, then use `rgf label delete <name>` for the authorized deletion. |
 | `due-on` not ISO 8601 | Refuse and show the expected format |
 
 ## Test Scenarios

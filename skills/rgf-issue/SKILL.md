@@ -1,15 +1,15 @@
 ---
 name: rgf-issue
 description: |
-  Use when the user needs to manage issues via rgf — create, list, view, close, reopen, comment, list comments, or manage labels.
-  当用户需要通过 rgf 管理 Issue（创建、列表、查看、关闭、重新打开、评论、查看评论、标签）时使用。
+  Use when the user needs to manage issues via rgf — create, edit, list, view, close, reopen, comment, list comments, or manage labels.
+  当用户需要通过 rgf 管理 Issue（创建、编辑、列表、查看、关闭、重新打开、评论、查看评论、标签）时使用。
 ---
 
 # rgf-issue
 
 ## Overview
 
-Wraps `rgf issue`. 8 subcommands: `create · list · view · close · reopen · comment · comments · label`.
+Manage individual Issues, their text, lifecycle, labels and comments with `rgf issue`.
 
 ## CLI Requirement
 
@@ -32,6 +32,7 @@ Wraps `rgf issue`. 8 subcommands: `create · list · view · close · reopen · 
 |---------|------|----------|
 | create / open | 创建 Issue | — |
 | list / view | 列出 Issue | — |
+| edit title or body | 编辑标题或正文 | — |
 | view / show #N | #N 详情 | — |
 | close / resolve | 关闭 Issue | — |
 | reopen | 重新打开 | — |
@@ -48,7 +49,6 @@ Wraps `rgf issue`. 8 subcommands: `create · list · view · close · reopen · 
 | Interactive guided Issue creation | This skill wraps raw CRUD subcommands, not the full interactive workflow | `/rgf-issue-create` for guided title/body/label collection |
 | Analyzing Issue requirement quality | This skill performs CRUD operations, not requirement analysis | `/rgf-issue-review` for three-dimension scoring |
 | Batch classifying all open Issues | This skill operates on individual Issues, not bulk triage | `/rgf-issue-triage` for batch type+priority classification |
-| Editing Issue title or description | `rgf issue` does not support editing body fields | Platform web UI |
 | Deleting Issues | `rgf issue` has no delete subcommand | Platform web UI |
 
 ## Core Pattern
@@ -57,6 +57,8 @@ Wraps `rgf issue`. 8 subcommands: `create · list · view · close · reopen · 
 rgf issue create --title <t> --body <b> --label <l> --assignee <a>
 rgf issue list [--state open|closed|all] [--label <l>] [--limit <n>]
 rgf issue view <number>
+rgf issue edit <number> --title <t>
+rgf issue edit <number> --body-file <path>
 rgf issue close <number>
 rgf issue reopen <number>
 rgf issue comment <number> --body <text>
@@ -80,11 +82,13 @@ rgf auth status
 | Create | `issue create --title <t> --label <l>` | Auth |
 | List | `issue list [--state] [--label] [--limit]` | In repo |
 | View | `issue view <number>` | Issue exists |
+| Edit | `issue edit <number> --title <t>` or `--body <text>` / `--body-file <path>` | Send only the intended fields |
 | Close | `issue close <number>` | Issue open |
 | Reopen | `issue reopen <number>` | Issue closed |
 | Comment | `issue comment <number> --body <text>` | Issue exists |
 | Comments | `issue comments <number>` | Issue exists |
-| Label | `issue label <number> --add <l> --remove <l>` | Issue exists |
+| Add label | `issue add-label <number> --label <l>` | Issue exists |
+| Remove label | `issue remove-label <number> --label <l>` | Issue exists |
 
 ## Flowchart
 
@@ -104,7 +108,9 @@ flowchart TD
     ISS -->|yes| COMM[issue comment]
     ISS -->|no| STOP3[abort]
     CMD -->|comments| COMMENTS[issue comments]
-    CMD -->|label| LABEL[issue label add/remove]
+    CMD -->|edit text| EDIT[issue edit]
+    CMD -->|add label| ADD[issue add-label]
+    CMD -->|remove label| REMOVE[issue remove-label]
 ```
 
 ## Responsibility
@@ -116,7 +122,6 @@ flowchart TD
 ### 🚫 Do Not
 
 - ❌ Bulk-close/list-update — ask user to scope
-- ❌ Modify non-label fields via `issue label` — not supported
 - ❌ Delete comments — not supported
 
 ## Rationalization Excuses
@@ -132,7 +137,6 @@ flowchart TD
 
 - 🚩 "Close all open issues" — scope with user
 - 🚩 "Delete issue" — not supported; use platform web UI
-- 🚩 "Edit issue title" — not supported; web UI
 - 🚩 "Archive project" — out of scope
 
 ## Error Handling
