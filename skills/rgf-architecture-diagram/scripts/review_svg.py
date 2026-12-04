@@ -63,24 +63,30 @@ def boxes_overlap(a, b):
 
 def collect_nodes(root):
     nodes = []
+    findings = []
     for g in root.iter(f"{SVG_NS}g"):
-        if g.get("class") != "node":
+        if "node" not in g.get("class", "").split():
             continue
         title_el = g.find(f"{SVG_NS}title")
         name = title_el.text if title_el is not None else "<unnamed>"
-        bbox = node_bbox(g)
+        try:
+            bbox = node_bbox(g)
+        except (TypeError, ValueError, AttributeError):
+            findings.append(f"node '{name}' has invalid shape coordinates")
+            continue
         if bbox is None:
+            findings.append(f"node '{name}' has no supported polygon or ellipse boundary")
             continue
         nodes.append((name, bbox, g))
-    return nodes
+    if not nodes and not findings:
+        findings.append("SVG contains no Graphviz nodes")
+    return nodes, findings
 
 
 def review(svg_path):
     tree = ET.parse(svg_path)
     root = tree.getroot()
-    findings = []
-
-    nodes = collect_nodes(root)
+    nodes, findings = collect_nodes(root)
 
     for name, bbox, g in nodes:
         bbox_w = bbox[2] - bbox[0]
