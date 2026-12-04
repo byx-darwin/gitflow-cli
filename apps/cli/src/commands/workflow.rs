@@ -58,6 +58,24 @@ pub enum PhaseStatus {
     Skipped,
 }
 
+/// Delivery routes supported by the execution phase.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum DeliveryMode {
+    #[default]
+    Pr,
+    LocalMerge,
+}
+
+/// A change-surface check and its attached report or exemption details.
+#[derive(Debug, Serialize, Deserialize)]
+struct ChangeSurfaceCheck {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<String>,
+    #[serde(flatten)]
+    details: BTreeMap<String, serde_json::Value>,
+}
+
 /// 阶段证据，记录各阶段的关键产出物。
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct PhaseEvidence {
@@ -85,6 +103,17 @@ pub struct PhaseEvidence {
     /// PR 链接。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pr_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delivery_mode: Option<DeliveryMode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    merge_commit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    security_check: Option<ChangeSurfaceCheck>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    regression_check: Option<ChangeSurfaceCheck>,
+    /// Other evidence recorded by the orchestrator must survive status display and serialization.
+    #[serde(flatten)]
+    additional: BTreeMap<String, serde_json::Value>,
     /// 测试是否通过。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tests_passed: Option<bool>,
@@ -94,6 +123,32 @@ pub struct PhaseEvidence {
     /// 审查报告路径。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review_report_path: Option<String>,
+}
+
+impl PhaseEvidence {
+    fn delivery_gate(&self) -> GateCheck {
+        let (field, proof) = match self.delivery_mode.unwrap_or_default() {
+            DeliveryMode::Pr => ("pr_url", self.pr_url.as_deref()),
+            DeliveryMode::LocalMerge => ("merge_commit", self.merge_commit.as_deref()),
+        };
+        if proof.is_none_or(|value| value.trim().is_empty()) {
+            return GateCheck::MissingEvidence(field.into());
+        }
+        if self.tests_passed != Some(true) {
+            return GateCheck::MissingEvidence("tests_passed".into());
+        }
+        for (field, check) in [
+            ("security_check.status", self.security_check.as_ref()),
+            ("regression_check.status", self.regression_check.as_ref()),
+        ] {
+            match check.and_then(|check| check.status.as_deref()) {
+                Some("passed" | "exempted" | "not_triggered") => {}
+                None | Some("") => return GateCheck::MissingEvidence(field.into()),
+                Some(_) => return GateCheck::CheckNotPassed(field.into()),
+            }
+        }
+        GateCheck::Pass
+    }
 }
 
 /// 工作流阶段。
@@ -122,6 +177,8 @@ pub enum GateCheck {
     Pass,
     /// 缺少证据（证据名称）。
     MissingEvidence(String),
+    /// An explicitly recorded check status does not allow delivery.
+    CheckNotPassed(String),
     /// 前一阶段未完成（阶段编号）。
     PhaseNotComplete(u8),
 }
@@ -162,7 +219,7 @@ impl WorkflowContract {
     /// - 进入阶段二：阶段一必须完成且有 `issue_url`
     /// - 进入阶段三：任何模式都要求阶段一完成且有 `issue_url`；
     ///   快速模式在此之后跳过阶段二，完整模式还需阶段二完成且有 `spec_path` 和 `user_approved`
-    /// - 进入阶段四：阶段三必须完成且有 `pr_url` 和 `tests_passed`
+    /// - 进入阶段四：阶段三已完成，提交所选交付路径的凭证，并通过测试及改动面检查
     #[must_use]
     pub fn can_enter_phase(&self, target: u8) -> GateCheck {
         match target {
@@ -221,13 +278,7 @@ impl WorkflowContract {
                 if phase3.status != PhaseStatus::Complete {
                     return GateCheck::PhaseNotComplete(3);
                 }
-                if phase3.evidence.pr_url.is_none() {
-                    return GateCheck::MissingEvidence("pr_url".into());
-                }
-                if phase3.evidence.tests_passed != Some(true) {
-                    return GateCheck::MissingEvidence("tests_passed".into());
-                }
-                GateCheck::Pass
+                phase3.evidence.delivery_gate()
             }
             _ => GateCheck::MissingEvidence("invalid phase".into()),
         }
@@ -430,6 +481,9 @@ fn print_gate_status(contract: &WorkflowContract) {
             GateCheck::Pass => println!("  Phase {target}: 可进入"),
             GateCheck::MissingEvidence(ev) => {
                 println!("  Phase {target}: 阻止（缺少证据 {ev}）");
+            }
+            GateCheck::CheckNotPassed(field) => {
+                println!("  Phase {target}: 阻止（检查未通过 {field}）");
             }
             GateCheck::PhaseNotComplete(p) => {
                 println!("  Phase {target}: 阻止（阶段 {p} 未完成）");
@@ -757,17 +811,8 @@ mod tests {
     #[test]
     fn test_phase_evidence_has_design_doc_path_field() {
         let evidence = PhaseEvidence {
-            issue_url: None,
-            comment_id: None,
             design_doc_path: Some("docs/design.md".to_string()),
-            spec_path: None,
-            ticket_refs: None,
-            user_approved: None,
-            branch: None,
-            pr_url: None,
-            tests_passed: None,
-            pipeline_ok: None,
-            review_report_path: None,
+            ..PhaseEvidence::default()
         };
         assert_eq!(evidence.design_doc_path.as_deref(), Some("docs/design.md"));
     }
