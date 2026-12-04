@@ -161,7 +161,7 @@ impl<R: CommandRunner> GitLabMrProvider<R> {
     ///
     /// 抽成普通（非 `async_trait` 装箱）的关联函数，避开泛型 `AsyncFn` 闭包
     /// 在 `async_trait` 装箱 Future 内部触发的 HRTB `Send` 检查缺陷。
-    async fn list_impl(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
+    async fn list_impl(&self, args: ListPrArgs, merged_only: bool) -> Result<Paged<PrData>> {
         let cap = args.limit.unwrap_or(DEFAULT_LIST_LIMIT);
         let repo_target = &self.repo_target;
         let runner = &self.runner;
@@ -182,7 +182,9 @@ impl<R: CommandRunner> GitLabMrProvider<R> {
                     vec!["mr", "list", "--repo", repo_target, "--output", "json"];
 
                 // glab 用 --closed 表示已关闭、--all 表示全部；默认（不加旗标）为 open。
-                if let Some(state) = &state {
+                if merged_only {
+                    cmd_args.push("--merged");
+                } else if let Some(state) = &state {
                     match state {
                         State::Closed => cmd_args.push("--closed"),
                         State::All => cmd_args.push("--all"),
@@ -447,7 +449,11 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitLabMrProvider<R> {
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
-        self.list_impl(args).await
+        self.list_impl(args, false).await
+    }
+
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list_impl(ListPrArgs::default(), true).await
     }
 
     async fn view(&self, number: u64) -> Result<PrData> {
@@ -713,14 +719,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitLabMrProvider<R> {
             .runner
             .run(
                 "glab",
-                &[
-                    "repo",
-                    "view",
-                    "--repo",
-                    &self.repo_target,
-                    "--output",
-                    "json",
-                ],
+                &["repo", "view", &self.repo_target, "--output", "json"],
             )
             .await
             .map_err(|e| CoreError::Platform(format!("Failed to spawn glab: {e}")))?;
@@ -1568,7 +1567,6 @@ mod tests {
             vec![
                 "repo",
                 "view",
-                "--repo",
                 "https://gitlab.example.com/group/project.git",
                 "--output",
                 "json",

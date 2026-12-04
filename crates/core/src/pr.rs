@@ -130,6 +130,18 @@ pub trait PrProvider: std::fmt::Debug + Send + Sync {
     /// 当平台 API 调用失败或过滤条件非法时返回错误。
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>>;
 
+    /// List candidates for merged-only cleanup. Native adapters query merged state before paging.
+    ///
+    /// # Errors
+    /// Returns a provider error when listing fails.
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list(ListPrArgs {
+            state: Some(State::All),
+            limit: None,
+        })
+        .await
+    }
+
     /// 查看指定编号的 PR 详情。
     ///
     /// # Errors

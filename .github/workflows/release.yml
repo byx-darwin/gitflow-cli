@@ -330,7 +330,7 @@ jobs:
           fi
 
           echo "Publishing to crates.io..."
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
 
           publish_crate() {
             crate="$1"

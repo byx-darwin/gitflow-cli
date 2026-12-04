@@ -208,36 +208,45 @@ impl CleanupService {
         let local_exists =
             args.local && crate::git_ops::matching_local_branch(&pr.head_branch, sha).await?;
 
-        let mut worktree_removed = false;
-        if let Some(path) = &args.worktree {
-            let path = crate::git_ops::checked_worktree(path, &pr.head_branch).await?;
-            if !args.dry_run {
-                crate::git_ops::remove_worktree(&path).await?;
-                worktree_removed = true;
-            }
-        }
-
-        let mut local_deleted = false;
-        if local_exists && !args.dry_run {
-            crate::git_ops::delete_local_branch(&pr.head_branch, args.force).await?;
-            local_deleted = true;
-        }
-
-        let remote_deleted = args.remote
-            && !args.dry_run
-            && crate::git_ops::delete_matching_remote(&pr.head_branch, sha).await?;
-
-        Ok(CleanupResult {
+        let remote_exists =
+            args.remote && crate::git_ops::matching_remote_branch(&pr.head_branch, sha).await?;
+        let mut result = CleanupResult {
             pr_number: pr.number,
-            pr_title: pr.title,
-            branch: pr.head_branch,
-            remote_deleted,
-            local_deleted,
+            pr_title: pr.title.clone(),
+            branch: pr.head_branch.clone(),
             worktree_exited: false,
-            worktree_removed,
+            local_deleted: false,
+            remote_deleted: false,
+            worktree_removed: false,
             dry_run: args.dry_run,
             error: None,
-        })
+        };
+        let operations: crate::Result<()> = async {
+            if let Some(path) = &args.worktree {
+                let path = crate::git_ops::checked_worktree(path, &pr.head_branch).await?;
+                if !args.dry_run {
+                    crate::git_ops::remove_worktree(&path).await?;
+                    result.worktree_removed = true;
+                }
+            }
+            if local_exists && !args.dry_run {
+                crate::git_ops::delete_local_at(
+                    &pr.head_branch,
+                    sha,
+                    args.force || pr.merged_at.is_some(),
+                )
+                .await?;
+                result.local_deleted = true;
+            }
+            if remote_exists && !args.dry_run {
+                crate::git_ops::delete_remote_at(&pr.head_branch, sha).await?;
+                result.remote_deleted = true;
+            }
+            Ok(())
+        }
+        .await;
+        result.error = operations.err().map(|e| e.to_string());
+        Ok(result)
     }
 
     /// Clean up multiple PRs by number.
@@ -307,16 +316,16 @@ impl CleanupService {
         provider: &dyn crate::pr::PrProvider,
         require_merged: bool,
     ) -> crate::Result<CleanupPlan> {
-        let paged = provider
-            .list(crate::pr::ListPrArgs {
-                state: Some(if require_merged {
-                    State::All
-                } else {
-                    State::Closed
-                }),
-                limit: None,
-            })
-            .await?;
+        let paged = if require_merged {
+            provider.list_merged().await?
+        } else {
+            provider
+                .list(crate::pr::ListPrArgs {
+                    state: Some(State::Closed),
+                    limit: None,
+                })
+                .await?
+        };
 
         let targets: Vec<PrData> = if require_merged {
             select_merge_candidates(&paged.items)

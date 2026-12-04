@@ -38,7 +38,7 @@ pub enum PrCommand {
         #[arg(long)]
         head: Option<String>,
 
-        /// 目标分支（可选，默认探测仓库配置的默认分支，探测失败时回退 `main`）。
+        /// 目标分支（可选，默认探测仓库配置的默认分支，探测失败时需显式指定）。
         #[arg(long)]
         base: Option<String>,
 

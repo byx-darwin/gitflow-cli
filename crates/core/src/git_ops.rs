@@ -107,7 +107,7 @@ pub(crate) async fn matching_local_branch(branch: &str, expected: &str) -> Resul
     matches_tip(tip.map_or("", |(oid, _)| oid), expected)
 }
 
-pub(crate) async fn delete_matching_remote(branch: &str, expected: &str) -> Result<bool> {
+pub(crate) async fn matching_remote_branch(branch: &str, expected: &str) -> Result<bool> {
     let reference = format!("refs/heads/{branch}");
     git_text(&["check-ref-format", &reference]).await?;
     let fetch = git_text(&["remote", "get-url", "origin"]).await?;
@@ -118,20 +118,38 @@ pub(crate) async fn delete_matching_remote(branch: &str, expected: &str) -> Resu
         ));
     }
     let refs = git_text(&["ls-remote", "--refs", "origin", &reference]).await?;
-    if !matches_tip(refs.split_whitespace().next().unwrap_or(""), expected)? {
-        return Ok(false);
-    }
+    matches_tip(refs.split_whitespace().next().unwrap_or(""), expected)
+}
+
+pub(crate) async fn delete_remote_at(branch: &str, expected: &str) -> Result<()> {
+    let reference = format!("refs/heads/{branch}");
     let lease = format!("--force-with-lease={reference}:{expected}");
     git_text(&["push", &lease, "origin", &format!(":{reference}")]).await?;
-    Ok(true)
+    Ok(())
+}
+
+pub(crate) async fn delete_local_at(
+    branch: &str,
+    expected: &str,
+    allow_unmerged: bool,
+) -> Result<()> {
+    let reference = format!("refs/heads/{branch}");
+    if !git_text(&["for-each-ref", "--format=%(worktreepath)", &reference])
+        .await?
+        .is_empty()
+    {
+        return Err(crate::CoreError::App(
+            "Branch is checked out in a worktree".into(),
+        ));
+    }
+    if !allow_unmerged {
+        git_text(&["merge-base", "--is-ancestor", expected, "HEAD"]).await?;
+    }
+    git_text(&["update-ref", "--no-deref", "-d", &reference, expected]).await?;
+    Ok(())
 }
 
 pub(crate) async fn checked_worktree(path: &str, branch: &str) -> Result<String> {
-    let path = std::fs::canonicalize(path)
-        .map_err(|e| crate::CoreError::App(format!("Invalid worktree path: {e}")))?;
-    let path = path
-        .to_str()
-        .ok_or_else(|| crate::CoreError::App("Invalid worktree path encoding".into()))?;
     let root = git_text(&["-C", path, "rev-parse", "--show-toplevel"]).await?;
     let common = git_text(&["rev-parse", "--path-format=absolute", "--git-common-dir"]).await?;
     let other = git_text(&[
@@ -142,10 +160,12 @@ pub(crate) async fn checked_worktree(path: &str, branch: &str) -> Result<String>
         "--git-common-dir",
     ])
     .await?;
-    if std::path::Path::new(&root).canonicalize().ok().as_deref()
-        != Some(std::path::Path::new(path))
-        || common != other
-        || !std::path::Path::new(path).join(".git").is_file()
+    let git_dir = git_text(&["-C", path, "rev-parse", "--absolute-git-dir"]).await?;
+    if common != other
+        || git_dir == common
+        || !git_text(&["-C", path, "rev-parse", "--show-prefix"])
+            .await?
+            .is_empty()
         || git_text(&["-C", path, "symbolic-ref", "HEAD"]).await? != format!("refs/heads/{branch}")
     {
         return Err(crate::CoreError::App(
@@ -160,7 +180,7 @@ pub(crate) async fn checked_worktree(path: &str, branch: &str) -> Result<String>
             "Worktree contains uncommitted changes".into(),
         ));
     }
-    Ok(path.to_owned())
+    Ok(root)
 }
 
 /// Check if the current directory is inside a git worktree.
