@@ -1,6 +1,6 @@
 # Optional Jev decisions (#382)
 
-`gf decide` is an optional, read-only typed decision interface. The default
+`rgf decide` is an optional, read-only typed decision interface. The default
 binary builds without the Jev adapter. Installed users can run `cargo install
 gitflow-cli --features gitflow-jev --force`; repository developers can build
 with `cargo build -p gitflow-cli --features gitflow-jev`. Set
@@ -19,12 +19,12 @@ name with:
 security add-generic-password -a "$USER" -s ai.typesafe.api-key -U -w "$(security find-generic-password -a "$USER" -s gitflow-cli-typesafe -w)"
 ```
 
-Do not put the key in command arguments, request files, chat, or logs. `gf auth`
+Do not put the key in command arguments, request files, chat, or logs. `rgf auth`
 credentials are separate from TypeSafe credentials.
 
 The CLI accepts a JSON `DecisionRequest` from standard input or `--input PATH`.
-`gf decide noul`, `choice`, and `score` require every question to have the named
-type; `gf decide batch` accepts a mix. Each invocation sends one request to
+`rgf decide noul`, `choice`, and `score` require every question to have the named
+type; `rgf decide batch` accepts a mix. Each invocation sends one request to
 TypeSafe and emits a validated JSON response. Example:
 
 ```json
@@ -47,12 +47,12 @@ from 100 to 30000. `GF_JEV_MODEL` defaults to `jev-latest`.
 
 Provider failures yield content-free errors. Callers should continue with their
 existing deterministic or human review workflow; Jev output does not authorize
-state changes. The `gf-issue-triage` Skill uses one batch of four questions as
+state changes. The `rgf-issue-triage` Skill uses one batch of four questions as
 optional guidance. Review and redact Issue excerpts before transmission. It
 does not automatically map Score or Noul values to labels. Each mapping needs
 its own threshold calibrated on labeled repository Issues.
 
-For triage, construct the request below from the Issue fetched by `gf issue
+For triage, construct the request below from the Issue fetched by `rgf issue
 view`. Replace the example title and body with a short, reviewed excerpt.
 Only `state.title` and `state.body_excerpt` should be sent; omit the author,
 assignees, URLs, comments, and raw platform payload.

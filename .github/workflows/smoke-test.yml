@@ -45,8 +45,8 @@ jobs:
 
       - name: Verify installation
         run: |
-          gf --version
-          gf --help
+          rgf --version
+          rgf --help
 
       - name: Run smoke test (read-only)
         run: bash scripts/smoke-test.sh --platform ${{ matrix.platform }} --read-only

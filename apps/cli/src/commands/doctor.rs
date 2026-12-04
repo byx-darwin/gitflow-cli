@@ -1,9 +1,9 @@
-//! `gf doctor` — environment diagnostic command.
+//! `rgf doctor` — environment diagnostic command.
 //!
 //! Provides a comprehensive health check covering:
 //! - Platform CLI status (`gh`, `glab`, `gc`)
 //! - Agent platform and skills
-//! - `gf` binary self-check
+//! - `rgf` binary self-check
 //! - Agent runtime environment
 
 use std::path::PathBuf;
@@ -208,7 +208,7 @@ impl HealthCheck for AgentSkillsCheck {
                     self.category(),
                     "Skills 安装",
                     "Skills 目录存在但为空".to_string(),
-                    "运行 `gf skills install` 安装 skills".to_string(),
+                    "运行 `rgf skills install` 安装 skills".to_string(),
                 ));
             }
         } else {
@@ -216,7 +216,7 @@ impl HealthCheck for AgentSkillsCheck {
                 self.category(),
                 "Skills 安装",
                 "Skills 目录不存在".to_string(),
-                "运行 `gf skills install` 安装 skills".to_string(),
+                "运行 `rgf skills install` 安装 skills".to_string(),
             ));
         }
 
@@ -237,7 +237,7 @@ fn resolve_skills_dir() -> PathBuf {
     }
 }
 
-/// Count installed `gf-*` skills in the given directory.
+/// Count installed `rgf-*` skills in the given directory.
 #[allow(
     clippy::disallowed_methods,
     reason = "Sync directory listing for environment diagnostics"
@@ -246,12 +246,12 @@ fn count_skills(dir: &std::path::Path) -> usize {
     std::fs::read_dir(dir).map_or(0, |entries| {
         entries
             .flatten()
-            .filter(|e| e.file_name().to_string_lossy().starts_with("gf-"))
+            .filter(|e| e.file_name().to_string_lossy().starts_with("rgf-"))
             .count()
     })
 }
 
-/// Checks `gf` binary version, path, and update availability.
+/// Checks `rgf` binary version, path, and update availability.
 pub struct GfSelfCheck;
 
 #[allow(
@@ -260,7 +260,7 @@ pub struct GfSelfCheck;
 )]
 impl HealthCheck for GfSelfCheck {
     fn category(&self) -> &'static str {
-        "gf_self"
+        "rgf_self"
     }
 
     fn run(&self) -> Vec<CheckItem> {
@@ -269,7 +269,7 @@ impl HealthCheck for GfSelfCheck {
             .map_or_else(|_| "unknown".to_string(), |p| p.display().to_string());
 
         vec![
-            CheckItem::pass(self.category(), "gf 版本", format!("gf v{version}"))
+            CheckItem::pass(self.category(), "rgf 版本", format!("rgf v{version}"))
                 .with_detail(binary_path),
         ]
     }
@@ -304,7 +304,7 @@ impl HealthCheck for AgentEnvCheck {
                 self.category(),
                 ".claude/ 目录",
                 ".claude/ 目录不存在".to_string(),
-                "运行 `gf skills install` 初始化 Agent 环境".to_string(),
+                "运行 `rgf skills install` 初始化 Agent 环境".to_string(),
             ));
         }
 
@@ -341,7 +341,7 @@ impl HealthCheck for AgentEnvCheck {
                     self.category(),
                     "Hooks",
                     "Hooks 目录存在但为空".to_string(),
-                    "运行 `gf skills install` 安装 hooks".to_string(),
+                    "运行 `rgf skills install` 安装 hooks".to_string(),
                 ));
             }
         } else {
@@ -357,7 +357,7 @@ impl HealthCheck for AgentEnvCheck {
     }
 }
 
-/// `gf doctor` 子命令参数。
+/// `rgf doctor` 子命令参数。
 #[derive(Debug, Args)]
 pub struct DoctorArgs {
     /// 输出格式。
@@ -374,7 +374,7 @@ pub enum DoctorFormat {
     Json,
 }
 
-/// Handle the `gf doctor` command.
+/// Handle the `rgf doctor` command.
 ///
 /// # Errors
 ///
@@ -424,7 +424,7 @@ fn print_text_report(report: &DoctorReport) {
     let category_labels = [
         ("platform_cli", "📦 平台 CLI"),
         ("agent", "🤖 Agent + Skills"),
-        ("gf_self", "🔧 gf 自身"),
+        ("rgf_self", "🔧 rgf 自身"),
         ("agent_env", "🏠 Agent 运行环境"),
     ];
 
@@ -550,9 +550,9 @@ mod tests {
     }
 
     #[test]
-    fn test_should_create_gf_self_check() {
+    fn test_should_create_rgf_self_check() {
         let check = GfSelfCheck;
-        assert_eq!(check.category(), "gf_self");
+        assert_eq!(check.category(), "rgf_self");
         let items = check.run();
         assert_eq!(items.len(), 1, "GfSelfCheck should produce exactly 1 item");
         assert_eq!(items[0].status, CheckStatus::Pass);
@@ -586,7 +586,7 @@ mod tests {
             report.items.iter().map(|i| i.category.as_str()).collect();
         assert!(categories.contains("platform_cli"));
         assert!(categories.contains("agent"));
-        assert!(categories.contains("gf_self"));
+        assert!(categories.contains("rgf_self"));
         assert!(categories.contains("agent_env"));
     }
 }

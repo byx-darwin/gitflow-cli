@@ -1,6 +1,6 @@
 # Selective workflow context (Issue #391)
 
-`gf workflow context build` creates a derived active-context manifest for one active workflow. It reads the existing contract and a reviewed catalog of evidence files. The contract and all source files remain unchanged. The manifest is written to `.cache/workflows/context/<workflow-id>.json`; it contains paths, SHA-256 source hashes, selection reasons, model identifiers, and token usage, but no source body or raw provider request/response.
+`rgf workflow context build` creates a derived active-context manifest for one active workflow. It reads the existing contract and a reviewed catalog of evidence files. The contract and all source files remain unchanged. The manifest is written to `.cache/workflows/context/<workflow-id>.json`; it contains paths, SHA-256 source hashes, selection reasons, model identifiers, and token usage, but no source body or raw provider request/response.
 
 Put the catalog under `.cache/` so it does not alter the worktree fingerprint. Each `source` is a repository-relative file of at most 64 KiB. Classify every user constraint, permission decision, failure, test conclusion, unresolved blocker, and security finding with its corresponding `kind`. These six categories and the workflow contract are always retained. The four newest noncritical items are also retained. Older items are parked unless a valid optional Score/Noul response finds them relevant. A missing or failed provider leaves the deterministic selection usable and marks its status `unavailable` or `partial`.
 
@@ -21,12 +21,12 @@ Put the catalog under `.cache/` so it does not alter the worktree fingerprint. E
 ```
 
 ```sh
-gf workflow context build --workflow-id wf-2026-09-22-001 --input .cache/context-input.json
-gf workflow context build --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --live
-gf workflow context build --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --labels .cache/context-labels.json
-gf workflow context restore --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --id old_result
-gf workflow context restore --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --source docs/old-result.md
-gf workflow context restore --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --keyword build
+rgf workflow context build --workflow-id wf-2026-09-22-001 --input .cache/context-input.json
+rgf workflow context build --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --live
+rgf workflow context build --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --labels .cache/context-labels.json
+rgf workflow context restore --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --id old_result
+rgf workflow context restore --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --source docs/old-result.md
+rgf workflow context restore --workflow-id wf-2026-09-22-001 --input .cache/context-input.json --keyword build
 ```
 
 Live scoring requires `GF_DECISION_PROVIDER=jev` and `--live`. A saved response map can be supplied with `--response FILE` for offline replay. Only the reviewed `objective`, `summary`, kind, and phase enter a provider request. Summaries reject credential-like text, URLs, environment assignments, and control characters. Source file contents and complete logs never enter the request. Score thresholds vary by noncritical evidence kind. Invalid responses fall back to deterministic selection and never override critical retention.

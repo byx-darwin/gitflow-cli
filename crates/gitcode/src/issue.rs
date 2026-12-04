@@ -45,11 +45,11 @@ struct IssueApiResponse {
 /// 真实形状（2026-09-21 对 `byx-darwin/NexaTrade` issue #1 的实测捕获，
 /// `gitcode issue view --json`）：
 /// ```json
-/// {"id": null, "number": 866493, "title": "gf-357-test-milestone",
+/// {"id": null, "number": 866493, "title": "rgf-357-test-milestone",
 ///  "description": "", "state": "active", "due_on": "2026-10-21"}
 /// ```
 /// 只映射 `number`/`title`：与 `gitflow_core::types::MilestoneRef` 的契约一致，
-/// `id`/`description`/`state`/`due_on` 由 `gf milestone view` 单独提供。
+/// `id`/`description`/`state`/`due_on` 由 `rgf milestone view` 单独提供。
 #[derive(Debug, Clone, Deserialize)]
 struct MilestoneRefApi {
     number: u64,
@@ -1396,7 +1396,7 @@ mod tests {
         // this module reads (`id`/`description`/`state`/`due_on` ignored).
         let json = br#"{
             "number": "1",
-            "title": "gf-357 milestone test issue",
+            "title": "rgf-357 milestone test issue",
             "body": "temp test issue for milestone shape investigation",
             "state": "open",
             "html_url": "https://gitcode.com/byx-darwin/NexaTrade/issues/1",
@@ -1406,7 +1406,7 @@ mod tests {
             "milestone": {
                 "id": null,
                 "number": 866493,
-                "title": "gf-357-test-milestone",
+                "title": "rgf-357-test-milestone",
                 "description": "",
                 "state": "active",
                 "due_on": "2026-10-21"
@@ -1420,7 +1420,7 @@ mod tests {
             issue.milestone,
             Some(gitflow_core::types::MilestoneRef {
                 number: 866_493,
-                title: "gf-357-test-milestone".into()
+                title: "rgf-357-test-milestone".into()
             })
         );
     }

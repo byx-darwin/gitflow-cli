@@ -1,4 +1,4 @@
-//! Shared domain types for gf.
+//! Shared domain types for rgf.
 //!
 //! These are pure data structures used across platform implementations
 //! for representing users, states, labels, comments, and merge results.
@@ -171,7 +171,7 @@ pub struct MergeResult {
 /// A lightweight reference to a milestone attached to an Issue or PR.
 ///
 /// Deliberately does not embed the full `MilestoneData` (due date, progress
-/// counters) — that would duplicate data already served by `gf milestone
+/// counters) — that would duplicate data already served by `rgf milestone
 /// list`/`view` and cost an extra API call on every issue/PR fetch.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

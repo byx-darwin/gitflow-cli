@@ -21,4 +21,4 @@ This repository is a Rust workspace template. Users are responsible for followin
 - Applying the principle of least privilege in CI permissions.
 - Validating all external input at trust boundaries.
 
-Every GitHub Release includes a CycloneDX SBOM (`gf-sbom.cdx.json`) generated from the dependency graph at release time.
+Every GitHub Release includes a CycloneDX SBOM (`rgf-sbom.cdx.json`) generated from the dependency graph at release time.

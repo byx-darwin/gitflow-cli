@@ -1,1 +1,1 @@
-"""Example Python package for gf-quality validation."""
+"""Example Python package for rgf-quality validation."""

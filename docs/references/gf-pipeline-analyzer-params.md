@@ -1,14 +1,14 @@
-# gf pipeline analyzer 完整参考
+# rgf pipeline analyzer 完整参考
 
-> 本文档为 `gf-pipeline-analyzer` skill 的外部化引用。
+> 本文档为 `rgf-pipeline-analyzer` skill 的外部化引用。
 
 ## 流水线相关命令速查
 
 ```bash
-gf pipeline report --branch <BRANCH> --days <N>
-gf pipeline status --branch <BRANCH>
-gf pipeline jobs --pipeline-id <ID>
-gf pipeline logs --pipeline-id <ID>
+rgf pipeline report --branch <BRANCH> --days <N>
+rgf pipeline status --branch <BRANCH>
+rgf pipeline jobs --pipeline-id <ID>
+rgf pipeline logs --pipeline-id <ID>
 ```
 
 ## 默认分析参数

@@ -1,6 +1,6 @@
 # Shell Completions
 
-`gf` supports tab-completion generation for Bash, Zsh, and Fish via `clap_complete`.
+`rgf` supports tab-completion generation for Bash, Zsh, and Fish via `clap_complete`.
 
 ## Quick Generate
 
@@ -15,15 +15,15 @@ This outputs completion scripts for all supported shells into `completions/` in 
 The CLI exposes a hidden `completions` subcommand:
 
 ```bash
-gf completions bash
-gf completions zsh
-gf completions fish
+rgf completions bash
+rgf completions zsh
+rgf completions fish
 ```
 
 Use `--help` to see all options:
 
 ```bash
-gf completions --help
+rgf completions --help
 ```
 
 ## Installation
@@ -34,16 +34,16 @@ gf completions --help
 
 ```bash
 mkdir -p ~/.local/share/bash-completion/completions
-gf completions bash > ~/.local/share/bash-completion/completions/gf
+rgf completions bash > ~/.local/share/bash-completion/completions/rgf
 
 # Add to ~/.bashrc:
-# source ~/.local/share/bash-completion/completions/gf
+# source ~/.local/share/bash-completion/completions/rgf
 ```
 
 #### System-level
 
 ```bash
-gf completions bash | sudo tee /usr/share/bash-completion/completions/gf
+rgf completions bash | sudo tee /usr/share/bash-completion/completions/rgf
 ```
 
 ### Zsh
@@ -53,20 +53,20 @@ gf completions bash | sudo tee /usr/share/bash-completion/completions/gf
 mkdir -p ~/.zsh/completions
 
 # Generate
-gf completions zsh > ~/.zsh/completions/_gf
+rgf completions zsh > ~/.zsh/completions/_rgf
 
 # Add to ~/.zshrc (before compinit):
 # fpath=(~/.zsh/completions $fpath)
 # autoload -Uz compinit && compinit
 ```
 
-Make sure the completions file starts with `#compdef gf` and `compinit` runs after `fpath` is set.
+Make sure the completions file starts with `#compdef rgf` and `compinit` runs after `fpath` is set.
 
 ### Fish
 
 ```bash
 mkdir -p ~/.config/fish/completions
-gf completions fish > ~/.config/fish/completions/gf.fish
+rgf completions fish > ~/.config/fish/completions/rgf.fish
 ```
 
 Fish auto-loads completions from `~/.config/fish/completions/`. No additional configuration is needed.
@@ -80,7 +80,7 @@ Verify that committed completions match the current CLI definition. Add to CI:
 .PHONY: check-completions
 check-completions:
 	cargo run -- completions bash > /tmp/completions.bash
-	diff -q completions/gf.bash /tmp/completions.bash || \
+	diff -q completions/rgf.bash /tmp/completions.bash || \
 		(echo "Completions are out of date. Run 'make completions'." && exit 1)
 ```
 
@@ -141,4 +141,4 @@ fn handle_completions(shell: Shell) {
 | Completions show nothing                     | Restart the shell or `source` the completion file.         |
 | Completions error with "unknown flag"        | The binary version does not match the completion script. Regenerate. |
 | Zsh: `compinit` warnings                     | Make sure `fpath` is set before `compinit` in `.zshrc`.    |
-| Fish: no completions                         | Check that the file is named `gf.fish` and is in `~/.config/fish/completions/`. |
+| Fish: no completions                         | Check that the file is named `rgf.fish` and is in `~/.config/fish/completions/`. |

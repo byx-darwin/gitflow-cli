@@ -9,11 +9,11 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 344.8)">
 <title>gitflow_architecture</title>
 <polygon fill="white" stroke="none" points="-28.8,28.8 -28.8,-344.8 816.8,-344.8 816.8,28.8 -28.8,28.8"/>
-<text xml:space="preserve" text-anchor="middle" x="394" y="-298.7" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (gf) Architecture Overview — dependency&#45;derived (cargo metadata)</text>
+<text xml:space="preserve" text-anchor="middle" x="394" y="-298.7" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (rgf) Architecture Overview — dependency&#45;derived (cargo metadata)</text>
 <g id="clust1" class="cluster">
 <title>cluster_cli</title>
 <polygon fill="#dae8fc" stroke="#dae8fc" points="155,-210 155,-285 281,-285 281,-210 155,-210"/>
-<text xml:space="preserve" text-anchor="middle" x="218" y="-267.7" font-family="Helvetica,sans-Serif" font-size="14.00">apps/cli (gf binary)</text>
+<text xml:space="preserve" text-anchor="middle" x="218" y="-267.7" font-family="Helvetica,sans-Serif" font-size="14.00">apps/cli (rgf binary)</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_core</title>

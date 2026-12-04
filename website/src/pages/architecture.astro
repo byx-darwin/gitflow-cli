@@ -4,14 +4,14 @@ import Base from "../layouts/Base.astro";
 const base = import.meta.env.BASE_URL;
 ---
 
-<Base title="架构设计 — gf 工作区布局与设计理念">
+<Base title="架构设计 — rgf 工作区布局与设计理念">
   <main class="narrow page">
     <h1 class="page-title">架构设计</h1>
-    <p class="page-lede">gf 工作区布局与设计理念</p>
+    <p class="page-lede">rgf 工作区布局与设计理念</p>
 
     <section class="section">
       <h2 class="section-heading">工作区布局</h2>
-      <pre class="code-block"><code>gf/
+      <pre class="code-block"><code>rgf/
 ├── apps/
 │   └── cli/          # Binary crate — CLI 入口
 ├── crates/
@@ -163,8 +163,8 @@ e2e-github | e2e-gitlab | e2e-gitcode ──> e2e-core</code></pre>
 
 <style>
   .code-block {
-    background: var(--gf-code-bg, #1e1e2e);
-    color: var(--gf-code-fg, #cdd6f4);
+    background: var(--rgf-code-bg, #1e1e2e);
+    color: var(--rgf-code-fg, #cdd6f4);
     padding: 1.5rem;
     border-radius: 8px;
     overflow-x: auto;
@@ -196,7 +196,7 @@ e2e-github | e2e-gitlab | e2e-gitcode ──> e2e-core</code></pre>
   }
 
   code {
-    background: var(--gf-code-inline-bg, rgba(0, 0, 0, 0.05));
+    background: var(--rgf-code-inline-bg, rgba(0, 0, 0, 0.05));
     padding: 0.2em 0.4em;
     border-radius: 3px;
     font-family: var(--font-mono);

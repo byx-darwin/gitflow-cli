@@ -7,7 +7,7 @@ set -euo pipefail
 SKILLS_DIR="skills"
 MISSING=()
 
-for skill_dir in "$SKILLS_DIR"/gf-*/; do
+for skill_dir in "$SKILLS_DIR"/rgf-*/; do
     skill_name=$(basename "$skill_dir")
     skill_file="$skill_dir/SKILL.md"
 

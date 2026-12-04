@@ -11,11 +11,11 @@ const gfVersion = readFileSync(
 const currentMinor = gfVersion.replace(/\.\d+$/, ".x");
 ---
 
-<Base title="支持政策 — gf">
+<Base title="支持政策 — rgf">
   <main class="narrow page">
     <h1 class="page-title">支持政策</h1>
     <p class="page-lede">
-      gf 版本支持周期与升级指引
+      rgf 版本支持周期与升级指引
     </p>
 
     <h2>支持的版本</h2>
@@ -48,16 +48,16 @@ const currentMinor = gfVersion.replace(/\.\d+$/, ".x");
 
     <h2>兼容性矩阵</h2>
     <p>
-      平台兼容性详情见 <a href={withBasePath(base, "/compatibility/")} style="color:var(--gf-teal)">兼容性矩阵</a>。
+      平台兼容性详情见 <a href={withBasePath(base, "/compatibility/")} style="color:var(--rgf-teal)">兼容性矩阵</a>。
     </p>
 
     <h2>升级指南</h2>
     <h3>升级到 {currentMinor}</h3>
     <ul>
-      <li>通过 <code>brew upgrade gf</code> 或 <code>cargo install --force gitflow-cli</code> 升级 CLI</li>
-      <li>运行 <code>gf skills install --force</code> 同步当前 30 个官方 Skills</li>
-      <li>运行 <code>gf doctor</code> 检查 Agent、底层平台 CLI 和 Skills 状态</li>
-      <li>跨主版本升级前请阅读 <a href={withBasePath(base, "/changelog/")} style="color:var(--gf-teal)">更新日志</a></li>
+      <li>通过 <code>brew upgrade rgf</code> 或 <code>cargo install --force gitflow-cli</code> 升级 CLI</li>
+      <li>运行 <code>rgf skills install --force</code> 同步当前 30 个官方 Skills</li>
+      <li>运行 <code>rgf doctor</code> 检查 Agent、底层平台 CLI 和 Skills 状态</li>
+      <li>跨主版本升级前请阅读 <a href={withBasePath(base, "/changelog/")} style="color:var(--rgf-teal)">更新日志</a></li>
     </ul>
   </main>
 </Base>

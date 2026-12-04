@@ -1,12 +1,12 @@
 # Workflow progress assessment (Issue #392)
 
-`gf workflow progress assess` reads a bounded, structured trace for the active phase and writes an advisory report to `.cache/workflows/progress/<workflow-id>.json`. The workflow contract and its phase gates are not modified. Input events must match the contract's workflow ID, current phase, and phase start time.
+`rgf workflow progress assess` reads a bounded, structured trace for the active phase and writes an advisory report to `.cache/workflows/progress/<workflow-id>.json`. The workflow contract and its phase gates are not modified. Input events must match the contract's workflow ID, current phase, and phase start time.
 
 ```sh
-gf workflow progress assess --workflow-id wf-2026-09-22-001 --input .cache/progress-trace.json
-gf workflow progress assess --workflow-id wf-2026-09-22-001 --input .cache/progress-trace.json --live
-gf workflow progress assess --workflow-id wf-2026-09-22-001 --input .cache/progress-trace.json --response .cache/progress-response.json --now 2026-09-22T12:00:00Z
-gf workflow progress evaluate --input .cache/progress-evaluation.json
+rgf workflow progress assess --workflow-id wf-2026-09-22-001 --input .cache/progress-trace.json
+rgf workflow progress assess --workflow-id wf-2026-09-22-001 --input .cache/progress-trace.json --live
+rgf workflow progress assess --workflow-id wf-2026-09-22-001 --input .cache/progress-trace.json --response .cache/progress-response.json --now 2026-09-22T12:00:00Z
+rgf workflow progress evaluate --input .cache/progress-evaluation.json
 ```
 
 Example trace (hashes below are illustrative SHA-256 values):

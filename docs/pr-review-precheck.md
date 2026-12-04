@@ -1,12 +1,12 @@
 # PR review semantic precheck (#386)
 
-`gf pr precheck` is an optional, read-only input to `gf-pr-review`. It does
+`rgf pr precheck` is an optional, read-only input to `rgf-pr-review`. It does
 not fetch, comment on, approve, reject, or merge a PR. The existing review
 skill still reads the full diff and tests before any formal verdict.
 
 ## Input and use
 
-Collect `gf pr view <number>` and `gf pr diff <number>` locally, then prepare
+Collect `rgf pr view <number>` and `rgf pr diff <number>` locally, then prepare
 a reviewed JSON file. Do not pass a raw platform response or an entire diff.
 The caller supplies one entry per changed file; local code applies file,
 hunk, size, and sensitive-line filters before constructing a provider request.
@@ -29,7 +29,7 @@ hunk, size, and sensitive-line filters before constructing a provider request.
 }
 ```
 
-Run `gf pr precheck --input <file> --output json` for deterministic facts
+Run `rgf pr precheck --input <file> --output json` for deterministic facts
 without a provider. Add `--live` for an explicit Jev call. This requires a
 binary built with `gitflow-jev`, `GF_DECISION_PROVIDER=jev`, and a TypeSafe
 key from `TYPESAFE_API_KEY` or the macOS `ai.typesafe.api-key` Keychain item.
@@ -85,7 +85,7 @@ cannot establish semantic accuracy.
 
 There is no production semantic threshold or accuracy claim. A live pilot
 requires reviewed samples and a TypeSafe credential accessible to the running
-`gf` process. Keep saved provider responses outside the repository unless
+`rgf` process. Keep saved provider responses outside the repository unless
 they have been reviewed for sensitive content.
 
 A synthetic live smoke check reached `jev-1.13.0` through the macOS Keychain.

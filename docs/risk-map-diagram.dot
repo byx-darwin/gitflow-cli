@@ -4,7 +4,7 @@ digraph gitflow_risk_map {
     node [fontname="Helvetica", fontsize=10];
     edge [fontname="Helvetica", fontsize=8];
     splines=ortho;
-    label="gitflow-cli (gf) Risk Map\n7 identified risks with severity";
+    label="gitflow-cli (rgf) Risk Map\n7 identified risks with severity";
     labelloc=t;
     fontsize=14;
     nodesep=0.4;

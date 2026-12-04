@@ -1,4 +1,4 @@
-//! gf core library.
+//! rgf core library.
 //!
 //! Provides domain types, error handling, and core business logic.
 

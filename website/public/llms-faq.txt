@@ -1,32 +1,32 @@
-# gf FAQ — 常见问题与长尾提问
+# rgf FAQ — 常见问题与长尾提问
 
-## gf 和 gh 有什么区别？
+## rgf 和 gh 有什么区别？
 
-gh 只服务 GitHub 单一平台；gf 用统一命令面封装 GitHub / GitLab / GitCode 三平台，并叠加面向 AI Agent 的 Skills 工作流。
+gh 只服务 GitHub 单一平台；rgf 用统一命令面封装 GitHub / GitLab / GitCode 三平台，并叠加面向 AI Agent 的 Skills 工作流。
 
 **具体差异**：
 
-| 维度 | gh | gf |
+| 维度 | gh | rgf |
 |------|-----|-----|
 | 平台支持 | 仅 GitHub | GitHub + GitLab + GitCode |
 | 命令面 | GitHub 特定 | 统一抽象 |
 | Agent 集成 | 无 | 30 个 Skills 支持 7 个 Agent 平台 |
-| 工作流编排 | 无 | gf-workflow 四阶段编排 |
+| 工作流编排 | 无 | rgf-workflow 四阶段编排 |
 | 输出格式 | JSON / text | JSON / toon / text |
 
-**迁移成本**：命令几乎相同，只需替换 `gh` → `gf`。
+**迁移成本**：命令几乎相同，只需替换 `gh` → `rgf`。
 
-## gf 和 glab 有什么区别？
+## rgf 和 glab 有什么区别？
 
-glab 只服务 GitLab 单一平台；gf 提供跨平台统一接口。如果你只用 GitLab，glab 是最佳选择；如果需要跨平台，gf 是更好的选择。
+glab 只服务 GitLab 单一平台；rgf 提供跨平台统一接口。如果你只用 GitLab，glab 是最佳选择；如果需要跨平台，rgf 是更好的选择。
 
 ## 如何给 AI 编程加工程纪律？
 
-安装 Skills 后，用 gf-workflow 四阶段编排（需求澄清 → 计划 → 执行 → 交付检查），每阶段有质量门禁。
+安装 Skills 后，用 rgf-workflow 四阶段编排（需求澄清 → 计划 → 执行 → 交付检查），每阶段有质量门禁。
 
 **步骤**：
-1. `gf skills install` — 默认安装 30 个 skills 到 Claude Code；其他平台显式传 `--agent`
-2. `/gf-workflow` — 启动四阶段工作流
+1. `rgf skills install` — 默认安装 30 个 skills 到 Claude Code；其他平台显式传 `--agent`
+2. `/rgf-workflow` — 启动四阶段工作流
 3. 每阶段自动执行质量检查（测试、clippy、fmt）
 
 **四阶段模型**：
@@ -41,9 +41,9 @@ Claude Code / Codex / OpenCode / Gemini CLI / Copilot CLI / Qoder / Pi。
 
 Skills 是 Markdown 文件，可安装到任何支持 `CLAUDE.md` 或类似机制的 Agent 平台。
 
-## 什么是 gf-workflow？
+## 什么是 rgf-workflow？
 
-gf-workflow 是一个四阶段工作流编排技能，提供从需求澄清到代码发布的完整工程循环。
+rgf-workflow 是一个四阶段工作流编排技能，提供从需求澄清到代码发布的完整工程循环。
 
 **三种模式**：
 - **full**：完整四阶段（适合 feat / breaking change）
@@ -56,7 +56,7 @@ gf-workflow 是一个四阶段工作流编排技能，提供从需求澄清到�
 
 ## 什么是 toon 输出格式？
 
-toon 是 gf 专有的 token 优化输出格式，面向 AI Agent 消费。相比 JSON，toon 更紧凑，减少 token 消耗。
+toon 是 rgf 专有的 token 优化输出格式，面向 AI Agent 消费。相比 JSON，toon 更紧凑，减少 token 消耗。
 
 **示例**：
 ```
@@ -67,12 +67,12 @@ issues: 3 open
   - #96 chore: 文档更新 (priority:low)
 ```
 
-## 如何安装 gf？
+## 如何安装 rgf？
 
 **Homebrew（macOS）**：
 ```bash
 brew tap byx-darwin/tap
-brew install gf
+brew install rgf
 ```
 
 **Cargo**：
@@ -82,15 +82,15 @@ cargo install gitflow-cli
 
 **安装 Skills**：
 ```bash
-gf skills install
+rgf skills install
 ```
 
 ## 如何验证安装？
 
 ```bash
-gf --version          # 应显示版本号
-gf auth status        # 检查认证状态
-gf issue list         # 测试基本功能
+rgf --version          # 应显示版本号
+rgf auth status        # 检查认证状态
+rgf issue list         # 测试基本功能
 ```
 
 ## 支持哪些操作系统？

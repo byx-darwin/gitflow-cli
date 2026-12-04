@@ -72,8 +72,8 @@ describe("GEO entity consistency", () => {
     expect(faq.mainEntity.length).toBeGreaterThanOrEqual(4);
     expect(faq.mainEntity.every((item) => item.name.includes("Jev"))).toBe(true);
     expect(howTo?.url).toBe("https://byx-darwin.github.io/gitflow-cli/jev/");
-    expect(page.about.name).toBe("Jev for gf");
-    expect(page.about.isSoftwareAddonFor.name).toBe("gf");
+    expect(page.about.name).toBe("Jev for rgf");
+    expect(page.about.isSoftwareAddonFor.name).toBe("rgf");
     expect(page.primaryImageOfPage.url).toContain("jev-decision-flow.webp");
   });
 

@@ -20,7 +20,7 @@ body:
       label: 复现步骤
       description: 提供复现问题的步骤
       placeholder: |
-        1. 执行命令 `gf ...`
+        1. 执行命令 `rgf ...`
         2. 看到错误 `...`
         3. 预期行为是 `...`
     validations:
@@ -29,9 +29,9 @@ body:
     id: environment
     attributes:
       label: 环境信息
-      description: 运行 `gf doctor` 并粘贴输出
+      description: 运行 `rgf doctor` 并粘贴输出
       placeholder: |
-        - gf 版本:
+        - rgf 版本:
         - 平台: GitHub / GitLab / GitCode
         - 操作系统:
         - 底层 CLI 版本:
@@ -48,5 +48,5 @@ body:
     attributes:
       label: 确认清单
       options:
-        - label: 我已运行 `gf doctor` 并确认环境配置
+        - label: 我已运行 `rgf doctor` 并确认环境配置
         - label: 我已搜索现有 Issues 确认无重复

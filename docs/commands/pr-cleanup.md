@@ -1,13 +1,13 @@
-# gf pr cleanup
+# rgf pr cleanup
 
 Safely clean up branches and worktrees after PR merge.
 
 ## Synopsis
 
 ```bash
-gf pr cleanup <NUMBER>... [OPTIONS]
-gf pr cleanup --merged [OPTIONS]
-gf pr cleanup --closed [OPTIONS]
+rgf pr cleanup <NUMBER>... [OPTIONS]
+rgf pr cleanup --merged [OPTIONS]
+rgf pr cleanup --closed [OPTIONS]
 ```
 
 ## Description
@@ -71,7 +71,7 @@ When running in a worktree:
 ### Clean up a single PR
 
 ```bash
-gf pr cleanup 172
+rgf pr cleanup 172
 ```
 
 Deletes both remote and local branches for PR #172 after confirming it's merged/closed.
@@ -79,7 +79,7 @@ Deletes both remote and local branches for PR #172 after confirming it's merged/
 ### Clean up multiple PRs
 
 ```bash
-gf pr cleanup 172 173 174
+rgf pr cleanup 172 173 174
 ```
 
 Cleans up branches for PRs #172, #173, and #174.
@@ -87,7 +87,7 @@ Cleans up branches for PRs #172, #173, and #174.
 ### Clean up with worktree removal
 
 ```bash
-gf pr cleanup 172 --worktree .claude/worktrees/feat-172
+rgf pr cleanup 172 --worktree .claude/worktrees/feat-172
 ```
 
 Deletes branches and removes the specified worktree directory.
@@ -95,7 +95,7 @@ Deletes branches and removes the specified worktree directory.
 ### Preview without deleting
 
 ```bash
-gf pr cleanup 172 --dry-run
+rgf pr cleanup 172 --dry-run
 ```
 
 Shows what would be deleted without actually deleting anything.
@@ -103,7 +103,7 @@ Shows what would be deleted without actually deleting anything.
 ### Force cleanup of unmerged branch
 
 ```bash
-gf pr cleanup 172 --force
+rgf pr cleanup 172 --force
 ```
 
 Deletes the branch even if the PR is not merged/closed. Still respects protected branch rules.
@@ -111,7 +111,7 @@ Deletes the branch even if the PR is not merged/closed. Still respects protected
 ### Clean up all merged PRs
 
 ```bash
-gf pr cleanup --merged
+rgf pr cleanup --merged
 ```
 
 Finds all merged PRs and cleans up their branches.
@@ -119,7 +119,7 @@ Finds all merged PRs and cleans up their branches.
 ### Clean up all closed PRs
 
 ```bash
-gf pr cleanup --closed
+rgf pr cleanup --closed
 ```
 
 Finds all closed PRs and cleans up their branches.
@@ -127,7 +127,7 @@ Finds all closed PRs and cleans up their branches.
 ### Skip confirmation for scripting
 
 ```bash
-gf pr cleanup 172 --yes
+rgf pr cleanup 172 --yes
 ```
 
 Skips the interactive confirmation prompt.
@@ -138,8 +138,8 @@ Returns 0 on success, non-zero on failure.
 
 ## See Also
 
-- `gf pr merge` - Merge a pull request
-- `gf pr view` - View pull request details
+- `rgf pr merge` - Merge a pull request
+- `rgf pr view` - View pull request details
 - `git worktree` - Git worktree management
 
 ## Notes

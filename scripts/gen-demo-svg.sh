@@ -4,10 +4,10 @@
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 OUT="${ROOT}/docs/assets/demo.svg"
-CAST="$(mktemp /tmp/gf-demo.XXXXXX.cast)"
+CAST="$(mktemp /tmp/rgf-demo.XXXXXX.cast)"
 mkdir -p "${ROOT}/docs/assets"
-cargo build -p gf
-GF_BIN="${ROOT}/target/debug/gf" \
+cargo build -p rgf
+GF_BIN="${ROOT}/target/debug/rgf" \
   asciinema rec "$CAST" --command "bash ${ROOT}/scripts/demo-session.sh" --overwrite
 svg-term --in "$CAST" --out "$OUT" --window --width 90 --height 20
 rm -f "$CAST"

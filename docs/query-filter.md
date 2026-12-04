@@ -1,14 +1,14 @@
 # Typed Issue and PR search (Issue #390)
 
-`gf issue search` and `gf pr search` compile read-only natural language into the [versioned typed filter AST](../crates/core/resources/query-filter-plan.schema.json). The parser handles explicit operators, state words, issue numbers, verified user and label candidates, and `上周` / `last week` locally. Only unresolved spans and the supplied candidate values may go to the optional Jev provider. Jev returns typed Choice/Score/Noul answers; its choice must match a caller-owned option, pass schema checks, and have high confidence with low ambiguity. It cannot return shell text or a raw platform query.
+`rgf issue search` and `rgf pr search` compile read-only natural language into the [versioned typed filter AST](../crates/core/resources/query-filter-plan.schema.json). The parser handles explicit operators, state words, issue numbers, verified user and label candidates, and `上周` / `last week` locally. Only unresolved spans and the supplied candidate values may go to the optional Jev provider. Jev returns typed Choice/Score/Noul answers; its choice must match a caller-owned option, pass schema checks, and have high confidence with low ambiguity. It cannot return shell text or a raw platform query.
 
 ## Preview and execute
 
 ```sh
-gf issue search --query 'state:open label:bug' --known-label bug --explain
-gf issue search --query 'state:open label:bug' --known-label bug --limit 50
-gf pr search --query 'state:open draft:true' --explain
-gf issue search --query 'state:open 高优先级' --known-label priority:high --response tests/fixtures/query/priority-response-v1.json --explain
+rgf issue search --query 'state:open label:bug' --known-label bug --explain
+rgf issue search --query 'state:open label:bug' --known-label bug --limit 50
+rgf pr search --query 'state:open draft:true' --explain
+rgf issue search --query 'state:open 高优先级' --known-label priority:high --response tests/fixtures/query/priority-response-v1.json --explain
 ```
 
 `--explain` prints the AST, source span and confidence for every field, unresolved spans, and how each field maps to the selected platform. It makes no platform request. Execution verifies label names against the repository and rejects unknown labels, unsupported fields, and local filtering over a truncated 1000-row result set. User logins must be supplied in `--known-user` values; without a verified candidate, explicit author/assignee filters are rejected rather than guessed. Candidate lists should come from a trusted repository or organization roster. Number, author, assignee, creation date, negative label, draft, merged, and PR text predicates use bounded local filtering of existing provider list results. Issue state and positive labels map to native list arguments; Issue text uses provider search plus a local title/body check. PR CI, labels, and assignee are currently unsupported because the existing PR provider data cannot verify them. `merged:true` is supported only on GitHub because the other adapters do not provide reliable merged timestamps.

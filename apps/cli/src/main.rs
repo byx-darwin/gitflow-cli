@@ -1,4 +1,4 @@
-//! gf CLI entrypoint.
+//! rgf CLI entrypoint.
 //!
 //! Provides a subcommand-based CLI with:
 //! - TTY-aware tracing (human-readable for terminals, JSON for pipes)
@@ -414,10 +414,10 @@ fn init_tracing() {
 ///
 /// 2. **tokio's built-in handling**: When the tokio runtime starts, it sets SIGPIPE to `SIG_IGN`
 ///    (ignore) via its internal signal handler. This means writes to a broken pipe return `EPIPE`
-///    errors instead of terminating the process. Since `gf` does not `.unwrap()` or `.expect()` on
+///    errors instead of terminating the process. Since `rgf` does not `.unwrap()` or `.expect()` on
 ///    stdout write results, no panic occurs.
 ///
-/// 3. **Verified behavior**: `gf --help | head -1` exits cleanly with code 0. No panic, no crash.
+/// 3. **Verified behavior**: `rgf --help | head -1` exits cleanly with code 0. No panic, no crash.
 ///
 /// If future code adds explicit `.expect()` on stdout writes, revisit
 /// this decision. For now, the empty implementation is correct.
@@ -462,9 +462,9 @@ pub enum OutputFormat {
     Auto,
 }
 
-/// gf command-line interface.
+/// rgf command-line interface.
 #[derive(Debug, Parser)]
-#[command(name = "gf", about = "gf CLI tool", author)]
+#[command(name = "rgf", about = "rgf CLI tool", author)]
 struct Cli {
     /// Override platform auto-detection.
     #[arg(long, global = true)]
@@ -538,7 +538,7 @@ enum Commands {
     #[command(subcommand)]
     Skills(commands::skills::SkillsCommand),
 
-    /// Update the gf binary to the latest GitHub release.
+    /// Update the rgf binary to the latest GitHub release.
     Update(commands::update::UpdateArgs),
 
     /// Generate shell completion scripts.
@@ -553,21 +553,28 @@ mod tests {
     #[test]
     fn test_should_parse_skill_suggestion_without_provider() {
         let parsed =
-            Cli::try_parse_from(["gf", "skills", "suggest", "--query", "审查这个 PR"]).unwrap();
+            Cli::try_parse_from(["rgf", "skills", "suggest", "--query", "审查这个 PR"]).unwrap();
         assert!(matches!(
             parsed.command,
             Commands::Skills(commands::skills::SkillsCommand::Suggest(_))
         ));
         assert!(
-            Cli::try_parse_from(["gf", "skills", "suggest", "--stdin", "--query", "review PR"])
-                .is_err()
+            Cli::try_parse_from([
+                "rgf",
+                "skills",
+                "suggest",
+                "--stdin",
+                "--query",
+                "review PR"
+            ])
+            .is_err()
         );
     }
 
     #[test]
     fn test_should_parse_workflow_recommendation_without_live_provider() {
         let parsed =
-            Cli::try_parse_from(["gf", "workflow", "recommend", "--input", "task.json"]).unwrap();
+            Cli::try_parse_from(["rgf", "workflow", "recommend", "--input", "task.json"]).unwrap();
         assert!(matches!(
             parsed.command,
             Commands::Workflow(WorkflowCommand::Recommend {
@@ -578,7 +585,7 @@ mod tests {
         ));
         assert!(
             Cli::try_parse_from([
-                "gf",
+                "rgf",
                 "workflow",
                 "recommend",
                 "--input",
@@ -594,7 +601,7 @@ mod tests {
     #[test]
     fn test_should_parse_offline_decision_evaluation_commands() {
         let eval = Cli::try_parse_from([
-            "gf",
+            "rgf",
             "decide",
             "eval",
             "--fixtures",
@@ -608,7 +615,7 @@ mod tests {
             Commands::Decide(DecideCommand::Eval(_))
         ));
         let calibrate = Cli::try_parse_from([
-            "gf",
+            "rgf",
             "decide",
             "calibrate",
             "--report",
@@ -624,7 +631,7 @@ mod tests {
             Commands::Decide(DecideCommand::Calibrate(_))
         ));
         let compare = Cli::try_parse_from([
-            "gf",
+            "rgf",
             "decide",
             "compare",
             "--baseline",
@@ -703,13 +710,13 @@ mod tests {
 
     #[test]
     fn test_should_parse_update_command() {
-        let cli = Cli::try_parse_from(["gf", "update", "--check"]).expect("parse update");
+        let cli = Cli::try_parse_from(["rgf", "update", "--check"]).expect("parse update");
         assert!(matches!(cli.command, Commands::Update(ref a) if a.check));
     }
 
     #[test]
     fn test_update_does_not_need_platform() {
-        let cli = Cli::try_parse_from(["gf", "update"]).expect("parse update");
+        let cli = Cli::try_parse_from(["rgf", "update"]).expect("parse update");
         let platform_needed = !matches!(
             cli.command,
             Commands::Skills(_)

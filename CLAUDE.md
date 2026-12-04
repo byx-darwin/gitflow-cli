@@ -1,11 +1,11 @@
-# gf Agent Guide
+# rgf Agent Guide
 
 This repository is a reusable Rust 2024 workspace template. These rules are mandatory when working in this template.
 
 ## Non-negotiables
 
 - Never enter plan mode automatically.
-- Preserve template placeholders such as `gf` unless the user explicitly asks to instantiate the template.
+- Preserve template placeholders such as `rgf` unless the user explicitly asks to instantiate the template.
 - Do not replace template variables with concrete project names during maintenance.
 - Use `CLAUDE.md` as the single project-level agent instruction file.
 - Use Ruflo for agent workflow/orchestration. Do not maintain project-local `.claude/skills` unless explicitly requested.
@@ -17,7 +17,7 @@ This repository is a reusable Rust 2024 workspace template. These rules are mand
 - Remove dead code instead of suppressing it. Do not add deprecation layers unless explicitly requested.
 - Never expose secrets in commands, logs, URLs, comments, errors, or tool arguments.
 - **禁止修改以下配置文件（除非用户明确要求）：`deny.toml` 中的 `allow`/`deny`/`wildcards` 等策略配置、`.pre-commit-config.yaml` 中的 hook 类型和阶段配置、`rust-toolchain.toml` 中的工具链版本。这些配置影响 CI/CD 流程，变更需用户确认。**
-- **严格执行 gf-workflow 流程**：当使用 `/gf-workflow` 时，必须按照四阶段完整流程执行：
+- **严格执行 rgf-workflow 流程**：当使用 `/rgf-workflow` 时，必须按照四阶段完整流程执行：
   - **阶段 1：需求澄清**（从 open issues 读取，支持完整模式和快速模式）
   - **阶段 2：计划制定**（生成完整计划闭环）
   - **阶段 3：执行**（调用 subagent-driven-development）
@@ -299,7 +299,7 @@ make release
 ```
 
 **已发布的 crates**：
-- `gitflow-cli` — 主 CLI 应用（二进制名 `gf`）
+- `gitflow-cli` — 主 CLI 应用（二进制名 `rgf`）
 - `gitflow-core` — 核心库
 - `gitflow-github` — GitHub 平台支持
 - `gitflow-gitlab` — GitLab 平台支持
