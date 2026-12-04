@@ -52,19 +52,17 @@ This command is particularly useful in worktree-based workflows where `gh pr mer
 The command performs the following safety checks before deletion:
 
 1. **PR State**: Only allows cleanup of merged or closed PRs (unless `--force` is used)
-2. **Protected Branches**: Refuses to delete protected branches (main, master, develop, release/*)
+2. **Protected Branches**: Refuses to delete protected branches (main, master, dev, develop, release/*)
 3. **Current Branch**: Refuses to delete the currently checked-out branch
 
 These checks cannot be bypassed except for the PR state check (using `--force`).
 
 ## Worktree Handling
 
-When running in a worktree:
-
-1. Automatically detects if currently in a worktree
-2. Exits the worktree and returns to the main repository
-3. If `--worktree <PATH>` is specified, removes the worktree directory
-4. If `--worktree` is not specified, preserves the worktree directory and displays a message
+Run cleanup from a checkout of another branch. Pass the linked worktree root
+with `--worktree` to remove it. Cleanup verifies its repository, branch and
+working state before removing it, then deletes the local and remote branches.
+Git refuses to remove a dirty or locked worktree. An omitted worktree is preserved.
 
 ## Examples
 
@@ -147,4 +145,4 @@ Returns 0 on success, non-zero on failure.
 - The command uses the platform's PR API (GitHub/GitLab/GitCode) to fetch PR state
 - Remote branch deletion may fail if the branch doesn't exist; this is treated as a warning, not an error
 - Batch operations continue on individual failures and report results at the end
-- Protected branch detection is currently local only (main, master, develop, release/*); remote branch protection rules are not yet checked
+- Protected branch detection is currently local only (main, master, dev, develop, release/*); remote branch protection rules are not yet checked

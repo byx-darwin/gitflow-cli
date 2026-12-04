@@ -303,7 +303,7 @@ pub enum WorkflowCommand {
     /// 清理过期归档。
     Cleanup {
         /// 超过多少天的归档会被清理（默认 90）。
-        #[arg(long, default_value = "90")]
+        #[arg(long, default_value = "90", value_parser = clap::value_parser!(i64).range(0..))]
         older_than: i64,
     },
 }

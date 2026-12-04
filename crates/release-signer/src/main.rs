@@ -28,7 +28,7 @@ enum Command {
     /// Sign all release archives in a directory.
     Sign {
         /// Hex-encoded private key (or path to file containing it).
-        #[arg(long)]
+        #[arg(long, env = "RELEASE_SIGNING_PRIVATE_KEY", hide_env_values = true)]
         key: String,
         /// Directory containing archives to sign.
         #[arg(long)]
@@ -159,8 +159,7 @@ fn sign_archives(private_key_hex: &str, input_dir: &str) -> miette::Result<()> {
         private_key_hex.to_string()
     };
 
-    let private_bytes =
-        hex::decode(&key_hex).map_err(|e| miette::miette!("私钥 hex 解码失败: {e}"))?;
+    let private_bytes = hex::decode(&key_hex).map_err(|_| miette::miette!("私钥 hex 解码失败"))?;
     let private_key_array: [u8; 32] = private_bytes
         .try_into()
         .map_err(|_| miette::miette!("私钥长度必须是 32 字节"))?;

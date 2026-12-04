@@ -44,6 +44,12 @@ pub struct PrData {
     /// 来源分支。
     #[serde(alias = "headRefName")]
     pub head_branch: String,
+    /// Provider-confirmed fork status. Missing identity prevents automatic cleanup.
+    #[serde(alias = "isCrossRepository", skip_serializing_if = "Option::is_none")]
+    pub cross_repository: Option<bool>,
+    /// Full source commit recorded by the platform.
+    #[serde(alias = "headRefOid", skip_serializing_if = "Option::is_none")]
+    pub head_sha: Option<String>,
     /// 创建时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<Timestamp>,
@@ -123,6 +129,18 @@ pub trait PrProvider: std::fmt::Debug + Send + Sync {
     ///
     /// 当平台 API 调用失败或过滤条件非法时返回错误。
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>>;
+
+    /// List candidates for merged-only cleanup. Native adapters query merged state before paging.
+    ///
+    /// # Errors
+    /// Returns a provider error when listing fails.
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list(ListPrArgs {
+            state: Some(State::All),
+            limit: None,
+        })
+        .await
+    }
 
     /// 查看指定编号的 PR 详情。
     ///

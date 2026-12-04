@@ -27,7 +27,27 @@ env:
   BINARY_NAME: rgf
 
 jobs:
+  source:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: source
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     permissions:
@@ -60,6 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@stable
@@ -110,7 +131,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [build]
+    needs: [source, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -121,7 +142,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/download-artifact@v4
@@ -143,20 +164,19 @@ jobs:
           cargo cyclonedx --format json --describe binaries --spec-version 1.5
           cp apps/cli/rgf_bin.cdx.json release/rgf-sbom.cdx.json
 
-      # SLSA 供应链证明:对签名前的构建产物做 attestation(签名会修改文件哈希,
-      # 故须在 Sign 之前;与移除前的 build.yml release job 行为一致)
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: release/*.tar.gz
-
       - name: Sign release assets
         env:
           RELEASE_SIGNING_PRIVATE_KEY: ${{ secrets.RELEASE_SIGNING_PRIVATE_KEY }}
         run: |
           cargo run --bin release-signer -- sign \
-            --key "$RELEASE_SIGNING_PRIVATE_KEY" \
             --input release/
+
+      - name: Attest final release archives
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/*.tar.gz
+            release/*.zip
 
       # 签名后再计算校验和:签名是嵌入式修改,先算哈希会对不上已发布资产
       - name: Checksums
@@ -275,14 +295,14 @@ jobs:
 
   publish-crates-io:
     name: Publish to crates.io
-    needs: [build, release]
+    needs: [source, release]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
 
       - uses: actions-rs/toolchain@v1
@@ -300,6 +320,7 @@ jobs:
 
       - name: Publish to crates.io
         env:
+          RELEASE_TAG: ${{ inputs.tag }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
@@ -309,7 +330,7 @@ jobs:
           fi
 
           echo "Publishing to crates.io..."
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
 
           publish_crate() {
             crate="$1"

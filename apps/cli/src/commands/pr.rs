@@ -38,7 +38,7 @@ pub enum PrCommand {
         #[arg(long)]
         head: Option<String>,
 
-        /// 目标分支（可选，默认探测仓库配置的默认分支，探测失败时回退 `main`）。
+        /// 目标分支（可选，默认探测仓库配置的默认分支，探测失败时需显式指定）。
         #[arg(long)]
         base: Option<String>,
 
@@ -267,26 +267,22 @@ pub async fn handle(
         let output = CliOutput::success(report, "local", "pr precheck");
         return print_output(&output, &output_format);
     }
+    let target_repo = match &command {
+        PrCommand::Create {
+            repo: Some(target), ..
+        } => target.as_str(),
+        _ => repo,
+    };
     let provider: Box<dyn PrProvider> = match platform {
-        "github" => Box::new(GitHubPrProvider::new(repo)),
+        "github" => Box::new(GitHubPrProvider::new(target_repo)),
         "gitlab" => {
-            if remote_url.is_empty() {
-                Box::new(GitLabMrProvider::new(repo))
+            if remote_url.is_empty() || target_repo != repo {
+                Box::new(GitLabMrProvider::new(target_repo))
             } else {
                 Box::new(GitLabMrProvider::with_remote_url(repo, remote_url))
             }
         }
-        "gitcode" => {
-            let base_repo = if let PrCommand::Create {
-                repo: Some(target), ..
-            } = &command
-            {
-                target.as_str()
-            } else {
-                repo
-            };
-            Box::new(GitCodePrProvider::new(base_repo))
-        }
+        "gitcode" => Box::new(GitCodePrProvider::new(target_repo)),
         other => {
             return Err(miette::miette!(
                 "Platform '{other}' not yet supported for pr commands"
@@ -312,7 +308,9 @@ pub async fn handle(
             let resolved_head = resolve_head(head)?;
             let resolved_base = match base {
                 Some(b) => b,
-                None => resolve_default_branch(provider.default_branch().await),
+                None => provider.default_branch().await.map_err(|e| {
+                    miette::miette!("Cannot determine default branch: {e}. Specify --base.")
+                })?,
             };
 
             let args = CreatePrArgs {
@@ -546,14 +544,14 @@ pub async fn handle(
                 let meta = cleanup_pagination_meta(truncated, limit, results.len());
                 let output =
                     gitflow_core::CliOutput::success_paged(results, meta, platform, "pr cleanup");
-                print_output(&output, &output_format)?;
+                print_cleanup_results(output, &output_format)?;
             } else {
                 let results = gitflow_core::cleanup::CleanupService::cleanup(&*provider, &args)
                     .await
                     .map_err(|e| miette::miette!("Failed to cleanup PRs: {e}"))?;
 
                 let output = CliOutput::success(results, platform, "pr cleanup");
-                print_output(&output, &output_format)?;
+                print_cleanup_results(output, &output_format)?;
             }
         }
     }
@@ -578,6 +576,31 @@ pub fn cleanup_pagination_meta(
         returned,
         limit,
     }
+}
+
+fn print_cleanup_results(
+    mut output: CliOutput<Vec<gitflow_core::cleanup::CleanupResult>>,
+    format: &OutputFormat,
+) -> miette::Result<()> {
+    let failed = output
+        .data
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.error.is_some())
+        .count();
+    if failed > 0 {
+        output.success = false;
+        output.error = Some(gitflow_core::output::CliError::new(
+            "CLEANUP_FAILED",
+            format!("{failed} cleanup operations failed"),
+        ));
+    }
+    print_output(&output, format)?;
+    if failed > 0 {
+        return Err(miette::miette!("{failed} cleanup operations failed"));
+    }
+    Ok(())
 }
 
 /// 构造批量清理（`--merged`/`--closed`）的确认提示文案。
@@ -724,16 +747,6 @@ fn resolve_head(head: Option<String>) -> miette::Result<String> {
     Ok(branch)
 }
 
-/// 将 provider 查询到的默认分支结果落地为最终使用的 base 分支名。
-///
-/// 查询失败时回退 `"main"`，不中断 `pr create` 流程。
-fn resolve_default_branch(detected: gitflow_core::Result<String>) -> String {
-    detected.unwrap_or_else(|e| {
-        tracing::debug!(error = %e, "default_branch query failed, falling back to \"main\"");
-        "main".to_string()
-    })
-}
-
 /// 根据输出格式打印结果。
 ///
 /// Phase 1 仅支持 JSON（pretty-printed）。Text 格式暂未实现，返回错误。
@@ -819,20 +832,6 @@ mod tests {
         let result = resolve_head(Some("feature/my-branch".into()));
         assert!(result.is_ok());
         assert_eq!(result.expect("already checked"), "feature/my-branch");
-    }
-
-    #[test]
-    fn test_should_use_detected_branch_on_success() {
-        let result = resolve_default_branch(Ok("dev".to_string()));
-        assert_eq!(result, "dev");
-    }
-
-    #[test]
-    fn test_should_fallback_to_main_on_detection_failure() {
-        let result = resolve_default_branch(Err(gitflow_core::CoreError::Platform(
-            "unsupported".to_string(),
-        )));
-        assert_eq!(result, "main");
     }
 
     #[test]

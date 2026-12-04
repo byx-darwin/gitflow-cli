@@ -103,6 +103,23 @@ struct PrUserApi {
 struct PrBranchApi {
     #[serde(default, rename = "ref")]
     branch_ref: String,
+    sha: Option<String>,
+    repo: Option<PrRepoApi>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct PrRepoApi {
+    full_name: Option<String>,
+}
+
+impl PrBranchApi {
+    fn repository_name(&self) -> Option<&str> {
+        self.repo
+            .as_ref()?
+            .full_name
+            .as_deref()
+            .filter(|name| !name.is_empty())
+    }
 }
 
 /// gitcode CLI 评论响应类型，兼容两种已观测形态：
@@ -171,6 +188,13 @@ impl From<PrApiResponse> for PrData {
                     id: u.id.unwrap_or_default(),
                 },
             ),
+            cross_repository: api
+                .head
+                .as_ref()
+                .and_then(PrBranchApi::repository_name)
+                .zip(api.base.as_ref().and_then(PrBranchApi::repository_name))
+                .map(|(head, base)| head != base),
+            head_sha: api.head.as_ref().and_then(|h| h.sha.clone()),
             base_branch: api.base.map_or_else(String::new, |b| b.branch_ref),
             head_branch: api.head.map_or_else(String::new, |h| h.branch_ref),
             created_at: parse_time(api.created_at),
@@ -246,7 +270,7 @@ impl<R: CommandRunner> GitCodePrProvider<R> {
     ///
     /// 抽成普通（非 `async_trait` 装箱）的关联函数，避开泛型 `AsyncFn` 闭包
     /// 在 `async_trait` 装箱 Future 内部触发的 HRTB `Send` 检查缺陷。
-    async fn list_impl(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
+    async fn list_impl(&self, args: ListPrArgs, merged_only: bool) -> Result<Paged<PrData>> {
         let binary = crate::gitcode_binary();
         let binary = &binary;
         let cap = args.limit.unwrap_or(DEFAULT_LIST_LIMIT);
@@ -268,7 +292,9 @@ impl<R: CommandRunner> GitCodePrProvider<R> {
                 let per_page_str = per_page.to_string();
                 let mut cmd_args: Vec<&str> = vec!["pr", "list", "--repo", repo, "--json"];
 
-                if let Some(state) = &state {
+                if merged_only {
+                    cmd_args.extend(["--state", "merged"]);
+                } else if let Some(state) = &state {
                     cmd_args.push("--state");
                     cmd_args.push(match state {
                         State::Open => "open",
@@ -405,7 +431,11 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
-        self.list_impl(args).await
+        self.list_impl(args, false).await
+    }
+
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list_impl(ListPrArgs::default(), true).await
     }
 
     async fn view(&self, number: u64) -> Result<PrData> {
