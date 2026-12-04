@@ -187,6 +187,7 @@ jobs:
           E2E_GITCODE_SMOKE_PR: ${{ vars.E2E_GITCODE_SMOKE_PR }}
           E2E_GITCODE_SMOKE_RELEASE: ${{ vars.E2E_GITCODE_SMOKE_RELEASE }}
           E2E_GITCODE_ACTIONS_BRANCH: ${{ vars.E2E_GITCODE_ACTIONS_BRANCH }}
+          E2E_GITCODE_CHECK_ACTIONS_LOGS: ${{ vars.E2E_GITCODE_CHECK_ACTIONS_LOGS }}
           E2E_GITCODE_PAGINATION_REPO: ${{ vars.E2E_GITCODE_PAGINATION_REPO }}
         run: |
           if [ -z "$E2E_GITCODE_TOKEN" ] || [ -z "$E2E_TEST_REPO_GITCODE" ]; then
@@ -199,6 +200,13 @@ jobs:
           echo "GitCode authenticated tests started." >> "$GITHUB_STEP_SUMMARY"
           cargo nextest run -p e2e-gitcode --all-features --no-fail-fast \
             --test auth --test issue --test pr --test authenticated --test pagination
+          if [ "$E2E_GITCODE_CHECK_ACTIONS_LOGS" = "true" ]; then
+            cargo nextest run -p e2e-gitcode --all-features --test authenticated --run-ignored only
+          else
+            message="GitCode Actions log download skipped. Set E2E_GITCODE_CHECK_ACTIONS_LOGS=true on runners with access to the log archive endpoint."
+            echo "::notice::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "GitCode authenticated tests passed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
