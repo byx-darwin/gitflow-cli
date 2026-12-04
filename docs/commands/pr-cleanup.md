@@ -59,12 +59,10 @@ These checks cannot be bypassed except for the PR state check (using `--force`).
 
 ## Worktree Handling
 
-When running in a worktree:
-
-1. Automatically detects if currently in a worktree
-2. Exits the worktree and returns to the main repository
-3. If `--worktree <PATH>` is specified, removes the worktree directory
-4. If `--worktree` is not specified, preserves the worktree directory and displays a message
+Run cleanup from a checkout of another branch. Pass the linked worktree root
+with `--worktree` to remove it. Cleanup verifies its repository, branch and
+working state before removing it, then deletes the local and remote branches.
+Git refuses to remove a dirty or locked worktree. An omitted worktree is preserved.
 
 ## Examples
 

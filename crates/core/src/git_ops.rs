@@ -126,6 +126,43 @@ pub(crate) async fn delete_matching_remote(branch: &str, expected: &str) -> Resu
     Ok(true)
 }
 
+pub(crate) async fn checked_worktree(path: &str, branch: &str) -> Result<String> {
+    let path = std::fs::canonicalize(path)
+        .map_err(|e| crate::CoreError::App(format!("Invalid worktree path: {e}")))?;
+    let path = path
+        .to_str()
+        .ok_or_else(|| crate::CoreError::App("Invalid worktree path encoding".into()))?;
+    let root = git_text(&["-C", path, "rev-parse", "--show-toplevel"]).await?;
+    let common = git_text(&["rev-parse", "--path-format=absolute", "--git-common-dir"]).await?;
+    let other = git_text(&[
+        "-C",
+        path,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+    ])
+    .await?;
+    if std::path::Path::new(&root).canonicalize().ok().as_deref()
+        != Some(std::path::Path::new(path))
+        || common != other
+        || !std::path::Path::new(path).join(".git").is_file()
+        || git_text(&["-C", path, "symbolic-ref", "HEAD"]).await? != format!("refs/heads/{branch}")
+    {
+        return Err(crate::CoreError::App(
+            "Worktree does not belong to this PR branch".into(),
+        ));
+    }
+    if !git_text(&["-C", path, "status", "--porcelain", "--untracked-files=all"])
+        .await?
+        .is_empty()
+    {
+        return Err(crate::CoreError::App(
+            "Worktree contains uncommitted changes".into(),
+        ));
+    }
+    Ok(path.to_owned())
+}
+
 /// Check if the current directory is inside a git worktree.
 ///
 /// A worktree is detected by checking if `.git` is a file (not a directory).

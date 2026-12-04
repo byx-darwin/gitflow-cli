@@ -208,32 +208,24 @@ impl CleanupService {
         let local_exists =
             args.local && crate::git_ops::matching_local_branch(&pr.head_branch, sha).await?;
 
-        // 4. Delete remote branch (if requested and not dry-run)
-        let mut remote_deleted = false;
-        if args.remote && !args.dry_run {
-            remote_deleted = crate::git_ops::delete_matching_remote(&pr.head_branch, sha).await?;
+        let mut worktree_removed = false;
+        if let Some(path) = &args.worktree {
+            let path = crate::git_ops::checked_worktree(path, &pr.head_branch).await?;
+            if !args.dry_run {
+                crate::git_ops::remove_worktree(&path).await?;
+                worktree_removed = true;
+            }
         }
 
-        // 5. Delete local branch (if requested and not dry-run)
         let mut local_deleted = false;
         if local_exists && !args.dry_run {
             crate::git_ops::delete_local_branch(&pr.head_branch, args.force).await?;
             local_deleted = true;
         }
 
-        // 6. Handle worktree
-        let mut worktree_exited = false;
-        let mut worktree_removed = false;
-
-        if crate::git_ops::is_in_worktree().await? && !args.dry_run {
-            crate::git_ops::exit_worktree().await?;
-            worktree_exited = true;
-
-            if let Some(ref worktree_path) = args.worktree {
-                crate::git_ops::remove_worktree(worktree_path).await?;
-                worktree_removed = true;
-            }
-        }
+        let remote_deleted = args.remote
+            && !args.dry_run
+            && crate::git_ops::delete_matching_remote(&pr.head_branch, sha).await?;
 
         Ok(CleanupResult {
             pr_number: pr.number,
@@ -241,7 +233,7 @@ impl CleanupService {
             branch: pr.head_branch,
             remote_deleted,
             local_deleted,
-            worktree_exited,
+            worktree_exited: false,
             worktree_removed,
             dry_run: args.dry_run,
             error: None,
