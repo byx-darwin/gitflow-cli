@@ -40,11 +40,8 @@ or archive report files itself.
 ## Preconditions
 - `rgf` installed: `command -v rgf`
 - `rgf` authenticated: `rgf auth status`
-- `rgf --version` commit sha matches the repo's current `git rev-parse --short HEAD`
-  (especially in per-Issue worktrees created by rgf-workflow: the globally
-  installed `rgf` binary only updates after an explicit
-  `cargo install --path apps/cli`, and a stale binary can make already-fixed
-  issues look like they still reproduce — see Issue #378)
+- Run from the checkout whose CI you are analyzing. Verify its remote, platform and branch. Record the tool version with `rgf --version`. When testing a change to rgf itself, select the binary built from the revision under test. A consumer repository has its own independent commit history.
+
 ## Overview
 
 Read-only analysis of three CI/CD health dimensions, with improvement suggestions sorted by priority.
