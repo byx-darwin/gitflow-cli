@@ -538,37 +538,59 @@ fn copy_selected_skills(
             .ok_or_else(|| miette::miette!("Missing skill name"))?;
         let name_str = name.to_string_lossy();
         let dest = target.join(name);
-        if dest.exists() {
-            if force {
-                if let Err(e) = std::fs::remove_dir_all(&dest) {
-                    result.failures.push(name_str.to_string());
-                    eprintln!("⚠ 失败: {name_str} — 无法删除旧版本: {e}");
-                    continue;
-                }
-                if let Err(e) = copy_dir_all(path, &dest) {
-                    result.failures.push(name_str.to_string());
-                    eprintln!("⚠ 失败: {name_str} — 复制失败: {e}");
-                    continue;
-                }
-                println!("♻ 已覆盖: {name_str}");
-                result.overwritten += 1;
-            } else {
-                eprintln!("⚠ 跳过已存在: {name_str}");
-                result.skipped += 1;
-            }
+        let existing = dest.symlink_metadata().is_ok();
+        if existing && !force {
+            eprintln!("⚠ 跳过已存在: {name_str}");
+            result.skipped += 1;
             continue;
         }
-
-        if let Err(e) = copy_dir_all(path, &dest) {
-            result.failures.push(name_str.to_string());
-            eprintln!("⚠ 失败: {name_str} — 复制失败: {e}");
-            continue;
+        if let Err(e) = install_skill_directory(path, &dest, existing) {
+            eprintln!("⚠ 失败: {name_str} — {e}");
+            result.failures.push(name_str.into_owned());
+        } else if existing {
+            result.overwritten += 1;
+            println!("♻ 已覆盖: {name_str}");
+        } else {
+            result.installed += 1;
+            println!("✅ 已安装: {name_str}");
         }
-        println!("✅ 已安装: {name_str}");
-        result.installed += 1;
     }
 
     Ok(result)
+}
+
+fn install_skill_directory(source: &Path, dest: &Path, existing: bool) -> std::io::Result<()> {
+    let parent = dest
+        .parent()
+        .ok_or_else(|| std::io::Error::other("Missing skill directory parent"))?;
+    if existing {
+        let original = dest.canonicalize()?;
+        let source = source.canonicalize()?;
+        if !dest.symlink_metadata()?.is_dir()
+            || original.starts_with(&source)
+            || source.starts_with(&original)
+        {
+            return Err(std::io::Error::other("Conflicting skill directory"));
+        }
+    }
+    let stage = tempfile::tempdir_in(parent)?;
+    let new = stage.path().join("new");
+    copy_dir_all(source, &new)?;
+    let previous = stage.path().join("previous");
+    if existing {
+        std::fs::rename(dest, &previous)?;
+    }
+    if let Err(e) = std::fs::rename(&new, dest) {
+        if existing && let Err(restore) = std::fs::rename(&previous, dest) {
+            let recovery = stage.keep();
+            return Err(std::io::Error::other(format!(
+                "Install failed: {e}. Restore failed: {restore}. Backup: {}",
+                recovery.display()
+            )));
+        }
+        return Err(e);
+    }
+    Ok(())
 }
 
 /// 更新已安装的 skills：从当前 binary 内嵌数据覆盖所有 `rgf-*` skills。
@@ -928,7 +950,7 @@ fn uninstall_skills(args: &UninstallArgs) -> miette::Result<()> {
 // ---------------------------------------------------------------------------
 
 /// 递归复制目录。
-fn copy_dir_all(src: &PathBuf, dst: &PathBuf) -> std::io::Result<()> {
+fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for entry in std::fs::read_dir(src)? {
         let entry = entry?;
@@ -1463,6 +1485,23 @@ mod tests {
             std::fs::create_dir_all(&dir).expect("create target skill dir");
             std::fs::write(dir.join("SKILL.md"), "old\n").expect("write old content");
         }
+    }
+
+    #[test]
+    fn discover_flat_and_grouped_external_skills() {
+        let tmp = tempfile::tempdir().unwrap();
+        assert!(discover_external_skills(tmp.path()).is_err());
+        for name in ["flat", "engineering/nested"] {
+            let dir = tmp.path().join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("SKILL.md"), name).unwrap();
+        }
+        let skills = discover_external_skills(tmp.path()).unwrap();
+        let target = tempfile::tempdir().unwrap();
+        let result = copy_selected_skills(&skills, target.path(), false).unwrap();
+        assert_eq!(result.installed, 2);
+        assert!(target.path().join("nested/SKILL.md").is_file());
+        assert!(target.path().join("flat/SKILL.md").is_file());
     }
 
     #[test]

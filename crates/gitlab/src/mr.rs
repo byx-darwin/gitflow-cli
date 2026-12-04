@@ -995,6 +995,35 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn cross_repository_create_and_readback_share_destination() {
+        let runner = SequencedMockCommandRunner::from_results(&[
+            (
+                true,
+                "https://gitlab.example/other/target/-/merge_requests/1",
+            ),
+            (
+                true,
+                r#"{"iid":1,"title":"Result","state":"opened","web_url":"https://gitlab.example/other/target/-/merge_requests/1"}"#,
+            ),
+        ]);
+        let provider = GitLabMrProvider::with_runner("local/repo", runner.clone());
+        let mut args = sample_create_args();
+        args.repo = Some("other/target".into());
+        assert_eq!(
+            provider.create(args).await.unwrap().url,
+            "https://gitlab.example/other/target/-/merge_requests/1"
+        );
+        let calls = runner.recorded_calls();
+        assert_eq!(calls.len(), 2);
+        for (_, args) in calls {
+            assert!(
+                args.windows(2)
+                    .any(|pair| pair == ["--repo", "other/target"])
+            );
+        }
+    }
+
     #[test]
     fn test_should_format_gitlab_body_with_closing_issues() {
         use gitflow_core::pr::format_closing_body;
