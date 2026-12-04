@@ -9,7 +9,7 @@ description: >
 # rgf-label-milestone — Label & Milestone CRUD
 
 Encapsulates CRUD operations for `rgf label` and `milestone` command families.
-Detailed parameters: docs/references/gf-label-milestone-params.md
+Detailed parameters: [gf-label-milestone-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-label-milestone-params.md)
 
 ## CLI Requirement
 

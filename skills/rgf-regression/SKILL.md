@@ -81,7 +81,7 @@ results for each case. The CLI skips Jev for factual failures and exits nonzero
 for them; semantic findings remain advisory. `--live` is an explicit opt-in,
 with at most four concurrent requests and a 50-case limit. Without it, ordinary
 CI needs no Jev key. Never treat a semantic finding as a release verdict or file
-an Issue automatically. See `docs/semantic-regression.md`.
+an Issue automatically. See [semantic-regression](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/semantic-regression.md).
 
 ```bash
 test -f scripts/smoke-test.sh

@@ -10,7 +10,7 @@ description: >
 # rgf-release-helper — Semantic Release Helper
 
 Automates: determine next version → generate changelog → create release → output URL.
-Full reference: docs/references/gf-release-helper-params.md
+Full reference: [gf-release-helper-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-release-helper-params.md)
 
 ## CLI Requirement
 

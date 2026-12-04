@@ -12,7 +12,7 @@ disallowed-tools: Write, Edit
 Read-only label analytics. Loads label definitions and a complete all-state Issue list. Produces a unified report: label group counts, priority distribution with health indicators, and unclassified Issue identification. Propose fixes — never mutate.
 CLI calls still follow the host's permission rules; this skill does not pre-approve Bash.
 
-See [full label taxonomy](../../docs/references/gf-label-stats-taxonomy.md) for canonical label category reference.
+See [full label taxonomy](references/taxonomy.md) for canonical label category reference.
 
 ## CLI Requirement
 

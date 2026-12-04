@@ -101,7 +101,7 @@ edges = {i.number: extract_edges(bodies[i.number]) for i in open_issues}
 ```
 
 Multiple `Blocked by:` lines in one body union their references (see
-`skills/rgf-issue-decompose/references/dependency-edges.md` for the
+[dependency-edges.md](../rgf-issue-decompose/references/dependency-edges.md) for the
 declaration format this parses — one edge per referenced number, declared
 on the blocked ticket only).
 
@@ -187,7 +187,7 @@ if cycle is not None:
 Same stop semantics as the missing-reference case above: found a cycle →
 stop before dispatching anything, surface the cycle path, do not
 auto-break it (re-slicing is the user's call, per
-`skills/rgf-issue-decompose/references/dependency-edges.md`'s "one
+[dependency-edges.md](../rgf-issue-decompose/references/dependency-edges.md)'s "one
 direction only; a cycle means the slices are wrong").
 
 ### Computing the ready set

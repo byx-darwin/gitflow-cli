@@ -14,7 +14,7 @@ disallowed-tools: Write, Edit
 Three-dimensional analysis: success-rate trends / failure patterns / duration distribution → report + prioritized improvement suggestions.
 Read-only: never triggers/reruns/cancels pipelines.
 CLI calls still follow the host's permission rules; this skill does not pre-approve Bash.
-Full params & report template: docs/references/gf-pipeline-analyzer-params.md
+Full params & report template: [gf-pipeline-analyzer-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-pipeline-analyzer-params.md)
 
 ## Report Output & Archiving
 
@@ -95,7 +95,7 @@ the official [GitCode pipeline analyzer](https://gitcode.com/atomgit-cli/skills/
 
 After collecting jobs and logs, select at most 12 failed job/step excerpts
 and prepare the bounded JSON input described in
-[failure analysis](../../docs/pipeline-failure-analysis.md). Review and remove
+[failure analysis](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/pipeline-failure-analysis.md). Review and remove
 sensitive content, then run:
 
 ```bash

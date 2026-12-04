@@ -225,4 +225,4 @@ comments, edits, labels, or closes an Issue.
 - `/rgf-issue-triage` — classify and tag Issues
 - `/rgf-issue-decompose` — batch decomposition into dependency-ordered Issues
 - `/rgf-issue` — CRUD reference
-- `docs/superpowers/templates/skill-conventions.md` — skill conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — skill conventions

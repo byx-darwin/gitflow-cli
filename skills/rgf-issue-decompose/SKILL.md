@@ -139,4 +139,4 @@ Everything in **When NOT to Use**.
 - `/rgf-issue-review` — audits Issue quality
 - `/rgf-issue-triage` — classifies the backlog
 - `/rgf-issue` — Issue CRUD
-- `docs/superpowers/templates/skill-conventions.md` — skill conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — skill conventions

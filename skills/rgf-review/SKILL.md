@@ -187,4 +187,4 @@ most recent (ordered by the PR number embedded in the filename) into
 - `/rgf-pr-apply-feedback` — apply feedback
 - `/rgf-pr` — PR lifecycle
 - `/rgf-security-check` — pre-approve scan
-- `docs/superpowers/templates/skill-conventions.md` — conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — conventions

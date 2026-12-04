@@ -170,4 +170,4 @@ algorithm: see `references.md`.
 - `/rgf-workflow` — the four-phase engine this driver dispatches, once per Issue
 - `/rgf-issue-create` — creates Issues in Discussion Mode
 - `/rgf-issue-review` — Issue requirement analysis (not this skill's job)
-- `docs/superpowers/templates/skill-conventions.md` — skill conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — skill conventions

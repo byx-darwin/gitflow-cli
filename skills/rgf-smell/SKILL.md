@@ -60,6 +60,7 @@ target/  .worktree/  .claude/worktrees/  node_modules/  vendor/  dist/  build/
 3. Detect the project language(s) by following `rgf-quality/references/detector.md`.
    **Do not implement a second detection mechanism.** Consume its output
    (language · path · workspace type) and load the matching `references/<lang>.md`.
+   For Ruby, use the shared `rgf-quality/references/profiles/ruby.md` to identify available tooling and run the language-independent review stages below. Mark language-specific metrics unmeasured.
    For multi-language projects, use the selection interaction that reference
    already defines.
 

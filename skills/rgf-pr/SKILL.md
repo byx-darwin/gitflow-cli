@@ -142,4 +142,4 @@ flowchart TD
 - `/rgf-pr-review` — full review
 - `/rgf-pr-inline-review` — line-level review
 - `/rgf-pr-apply-feedback` — post-review code changes
-- `docs/references/gf-pr-params.md` — full params reference
+- [gf-pr-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-pr-params.md) — full params reference

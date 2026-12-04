@@ -245,7 +245,7 @@ diff_files="$(git diff --name-only "$base_branch"...HEAD)"
 
 ### Conditional Diff Review (Phase 3 Step 4, Issue #397)
 
-`skills/rgf-workflow/SKILL.md` → Phase 3 Step 4 defines the trigger and the
+[SKILL.md](SKILL.md) → Phase 3 Step 4 defines the trigger and the
 scan/render commands. It runs before the delivery choice so both PR and local
 merge paths use the same `base_branch...HEAD` diff. The generated JSON/HTML
 live in the main worktree's ignored `.cache/diff-review/<workflow_id>.*`, which
@@ -490,7 +490,7 @@ compensate (`make test` before PR + Phase 4 `rgf-review`). SDD carries per-task 
 
 ### Phase 3 Execution Error Classification (Issue #336)
 
-`skills/rgf-workflow/SKILL.md`'s top-level Error Handling table covers orchestrator-level
+[SKILL.md](SKILL.md)'s top-level Error Handling table covers orchestrator-level
 failures (missing contract, gate check failed). It does not cover failures that occur
 **during Phase 3 execution** (the implementation engine actually running build/test/lint
 commands, merging, or queuing a merge). This table fills that gap.
@@ -538,6 +538,6 @@ All rgf-workflow worktrees are created at a **fixed path**: `.worktree/<branch-n
 - New-window executors create worktrees at this same location
 ## Workflow Recommendation (Issue #383)
 
-At Bootstrap, make a short, reviewed JSON input with `title`, `summary` (at most 512 bytes), `labels`, and optional `userMode`; store it under ignored `.cache/workflows/`. Include only the task description and allowed issue labels. Do not include logs, environment variables, credentials, private URLs, or full repository content. Run `rgf workflow recommend --input <path>` for deterministic advice. If the user explicitly opts into Jev and `GF_DECISION_PROVIDER=jev` is configured, add `--live`; otherwise no provider call occurs. A saved typed `DecisionResponse` can be replayed with `--response <path>` without a provider. The command emits `ruleMode`, optional `suggestedMode`, `effectiveMode`, `status`, `riskFlags`, and `candidatePhases`. See `docs/workflow-recommendation.md` for the schema and examples.
+At Bootstrap, make a short, reviewed JSON input with `title`, `summary` (at most 512 bytes), `labels`, and optional `userMode`; store it under ignored `.cache/workflows/`. Include only the task description and allowed issue labels. Do not include logs, environment variables, credentials, private URLs, or full repository content. Run `rgf workflow recommend --input <path>` for deterministic advice. If the user explicitly opts into Jev and `GF_DECISION_PROVIDER=jev` is configured, add `--live`; otherwise no provider call occurs. A saved typed `DecisionResponse` can be replayed with `--response <path>` without a provider. The command emits `ruleMode`, optional `suggestedMode`, `effectiveMode`, `status`, `riskFlags`, and `candidatePhases`. See [workflow-recommendation](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/workflow-recommendation.md) for the schema and examples.
 
 The command does not create a contract or change a gate. Use `effectiveMode` only as the rule or explicit user choice when creating the contract. Display model conflicts and low confidence for review; do not treat `suggestedMode`, `riskFlags`, or `suggestedSkills` as permission to run or skip steps. If the command is unavailable in an older `rgf` binary, apply the deterministic Mode Auto-Detection table in `SKILL.md`.

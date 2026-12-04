@@ -300,9 +300,9 @@ At the end of Planning, Execution, and Delivery, an orchestrator may run
 bounded summary and changed paths. Use `--live` only when explicitly intended.
 Record its advisory output in the contract, including `unavailable` on provider
 failure. The check never substitutes for any gate, test, lint, security check,
-permission, or user approval. See `docs/workflow-semantic-rules.md`.
+permission, or user approval. See [workflow-semantic-rules](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/workflow-semantic-rules.md).
 
-Full definitions: `skills/rgf-workflow/gates.md`
+Full definitions: [gates.md](gates.md)
 
 | Enter Phase | Required evidence | fast-mode exemption |
 |-------------|-------------------|---------------------|
@@ -464,7 +464,7 @@ context).
 |------|--------|--------|
 | 0 | **[PAUSE]** Ask whether to run pipeline analysis — default **yes**; all modes. "no" removes `pipeline` from the parallel set the orchestrator passes into `gates.md → get_phase4_steps(mode)` for this run; the mode-based `triage`/`review` entries are unaffected. | `run_pipeline_analysis` |
 | 1 | **[AUTO] Parallel dispatch** — in one message, launch one `Agent` call per `gates.md → get_phase4_steps(mode).parallel` entry: `rgf-pipeline-analyzer` returns a pipeline analysis report (all modes, unless declined in Step 0), `rgf-issue-triage` produces an Issue triage report (full only), `rgf-review` creates a code review report (full + standard). Each subagent prompt MUST include the Reporting Granularity instruction above. Wait for all to return, then the workflow caller persists and archives the pipeline report under its documented policy. | `pipeline_ok` (absent if declined), `review_report_path` (+ triage findings echoed inline if any) |
-| 2 | **[AUTO]** Dogfooding checklist (`docs/specs/phase4-dogfooding-checklist.md`) — sequential, local, full mode only; echo in full only if any item fails | `dogfooding_passed` |
+| 2 | **[AUTO]** Dogfooding checklist (`references/dogfooding-checklist.md`) — sequential, local, full mode only; echo in full only if any item fails | `dogfooding_passed` |
 | 3 | **[AUTO]** Update contract: `evidence = { pipeline_ok, review_report_path, dogfooding_passed, branch_cleaned, phase4_steps_executed }` — join point; only the orchestrator writes the contract, never a dispatched subagent | — |
 | 4 | **[CONFIRM]** Branch Finish — detect PR merge status, user-confirmed cleanup (all modes) | `branch_cleaned` |
 | 5 | **[AUTO]** Archive contract → `.cache/workflows/archive/YYYY-MM/` | — |

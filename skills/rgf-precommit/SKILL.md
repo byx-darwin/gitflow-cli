@@ -39,8 +39,10 @@ Run language-appropriate fmt/lint/test before commit. Report results. Optionally
 ## Step 1: Language Detection
 
 Follow `rgf-quality/references/detector.md` for the sole language and workspace
-scan. Load the matching `references/<lang>.md` and shared
+scan. For languages with a bundled precommit guide, load the matching `references/<lang>.md` and shared
 `rgf-quality/references/profiles/<lang>.md` for the selected language.
+
+For Ruby, use `rgf-quality/references/ruby.md` and the shared Ruby profile. Select the existing project lint, format-check and test commands from those guides.
 
 ## Step 2: Run Checks
 
