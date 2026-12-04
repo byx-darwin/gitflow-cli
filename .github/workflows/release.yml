@@ -164,13 +164,6 @@ jobs:
           cargo cyclonedx --format json --describe binaries --spec-version 1.5
           cp apps/cli/rgf_bin.cdx.json release/rgf-sbom.cdx.json
 
-      # SLSA 供应链证明:对签名前的构建产物做 attestation(签名会修改文件哈希,
-      # 故须在 Sign 之前;与移除前的 build.yml release job 行为一致)
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: release/*.tar.gz
-
       - name: Sign release assets
         env:
           RELEASE_SIGNING_PRIVATE_KEY: ${{ secrets.RELEASE_SIGNING_PRIVATE_KEY }}
@@ -178,6 +171,13 @@ jobs:
           cargo run --bin release-signer -- sign \
             --key "$RELEASE_SIGNING_PRIVATE_KEY" \
             --input release/
+
+      - name: Attest final release archives
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/*.tar.gz
+            release/*.zip
 
       # 签名后再计算校验和:签名是嵌入式修改,先算哈希会对不上已发布资产
       - name: Checksums
