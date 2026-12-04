@@ -45,7 +45,7 @@ Orchestrator commands only; state lives in the contract; gates are never skipped
    - None exist → proceed to step 2
 2. Run mode auto-detection (full / standard / fast). For a bounded, reviewed task summary, use `rgf workflow recommend --input <json>` to show the deterministic rule and any optional Jev advice together. `--live` is opt-in; see `references.md` → Workflow Recommendation. Model advice never selects the contract mode automatically.
 3. **Detect skill source** — see `## Skill Source Resolution`. Runs BEFORE the contract exists; if both sources are absent the user chooses inline-continue or abort (abort → no contract)
-4. Create the contract file at `.cache/workflows/active/<workflow_id>.json` (schema: `contract.schema.json`), then record `skill_source` via jq immediately after creation
+4. Create the initialized 1.1 contract with `rgf workflow create --title "<title>" --mode <mode> --skill-source <source>`. The CLI writes the selected source and the four phases to `.cache/workflows/active/<workflow_id>.json` together (schema: `contract.schema.json`).
 5. Announce the workflow start with: workflow_id, mode, title, `skill_source`
 
 **If no contract exists, no sub-skill may be invoked.** The contract is the
@@ -80,8 +80,8 @@ Phase steps below use **role aliases** only; actual skill names resolve via
 | Both present | **ASK user** which source this workflow uses — no default priority | user's choice |
 | Neither | **ASK**: continue inline / abort (never degrade silently; abort → no contract) | `inline` if continuing |
 
-4. Record: `jq '.skill_source = "<value>"'` on the contract right after creation.
-5. Resume: reuse the contract's `skill_source`, then re-verify its sentinels are still
+4. Pass the selected source to `workflow create --skill-source` during bootstrap.
+5. Resume: follow the version checks in `references.md` → Read Contract. Reuse a recorded `skill_source`, then re-verify its sentinels are still
    present; if vanished, re-run the neither-present prompt.
 
 ### Pause Semantics (mattpocock path)
@@ -103,7 +103,7 @@ When resuming an existing contract, load context based on `current_phase`:
 | 4 | `pr_url`/`merge_commit`（按 `delivery_mode`）+ review reports + local `diff_review_path` when generated | Next check in Phase 4 |
 
 Full recovery procedure: see `references.md` → Cross-Session Recovery.
-`skill_source` is always loaded from the contract (never re-detected silently) and re-verified per `## Skill Source Resolution`.
+Resume at the recorded phase. Re-verify the recorded source per Skill Source Resolution. If a 1.0 contract has no source, select one explicitly as described in `references.md` without resetting phase evidence.
 
 ## Sub-Skill Invocation Rules
 
@@ -314,7 +314,7 @@ Full definitions: [gates.md](gates.md)
 
 **Entry:** contract MUST exist · **Exit:** `phases.1.status = complete` · **Auto-advance:** yes
 
-1. **[AUTO] Bootstrap** — Create contract at `.cache/workflows/active/<workflow_id>.json`
+1. **[AUTO] Bootstrap** — Use the initialized contract from bootstrap at `.cache/workflows/active/<workflow_id>.json`
    - Set `mode`, `title`, `current_phase = 1`, `phases.1.status = "in_progress"`
 
 2. **[AUTO] Read Open Issues**

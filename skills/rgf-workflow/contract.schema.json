@@ -92,6 +92,15 @@
       },
       "additionalProperties": false
     },
+    "change_surface_check": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["passed", "failed", "exempted", "not_triggered"] },
+        "report_path": { "type": ["string", "null"] },
+        "exemption_reason": { "type": ["string", "null"] }
+      }
+    },
     "phase": {
       "type": "object",
       "required": ["name", "status"],
@@ -142,6 +151,21 @@
               "type": "string",
               "description": "本地合并时 (`delivery_mode == \"local_merge\"`) 产生的 merge commit SHA"
             },
+            "change_surface": {
+              "oneOf": [
+                { "const": "docs_only" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "diff_files_sample": { "type": "array", "items": { "type": "string" } },
+                    "security_triggered": { "type": "boolean" },
+                    "regression_triggered": { "type": "boolean" }
+                  }
+                }
+              ]
+            },
+            "security_check": { "$ref": "#/$defs/change_surface_check" },
+            "regression_check": { "$ref": "#/$defs/change_surface_check" },
             "tests_passed": { "type": "boolean" },
             "merge_queued": {
               "type": "boolean",

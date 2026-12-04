@@ -25,7 +25,9 @@ use gitflow_core::{
 };
 use serde::Deserialize;
 
-use super::workflow::{current_workflow_timestamp, validate_workflow_id, workflow_dir};
+use super::workflow::{
+    ContractVersion, current_workflow_timestamp, validate_workflow_id, workflow_dir,
+};
 
 const MAX_CATALOG_BYTES: u64 = 32_768;
 const MAX_CONTRACT_BYTES: u64 = 1_048_576;
@@ -207,6 +209,15 @@ fn context_path(workflow_id: &str) -> miette::Result<PathBuf> {
     Ok(base.join(format!("{workflow_id}.json")))
 }
 
+#[derive(Deserialize)]
+struct ContextContract {
+    #[serde(rename = "version")]
+    _version: ContractVersion,
+    workflow_id: String,
+    current_phase: u8,
+    updated_at: String,
+}
+
 fn snapshot(root: &Path, workflow_id: &str, input: &str) -> miette::Result<ContextSnapshot> {
     validate_workflow_id(workflow_id)?;
     // Keep both sides of the containment check in canonical form. On Windows,
@@ -221,20 +232,11 @@ fn snapshot(root: &Path, workflow_id: &str, input: &str) -> miette::Result<Conte
         return Err(miette::miette!("workflow contract is outside repository"));
     }
     let contract_bytes = read_limited(&contract_path, MAX_CONTRACT_BYTES)?;
-    let contract: serde_json::Value = serde_json::from_slice(&contract_bytes)
-        .map_err(|_| miette::miette!("workflow contract JSON is invalid"))?;
-    if contract
-        .get("workflow_id")
-        .and_then(serde_json::Value::as_str)
-        != Some(workflow_id)
-    {
+    let contract: ContextContract = serde_json::from_slice(&contract_bytes)
+        .map_err(|error| miette::miette!("invalid workflow contract: {error}"))?;
+    if contract.workflow_id != workflow_id {
         return Err(miette::miette!("workflow contract ID mismatch"));
     }
-    let phase: u8 = contract
-        .get("current_phase")
-        .and_then(serde_json::Value::as_u64)
-        .and_then(|value| value.try_into().ok())
-        .ok_or_else(|| miette::miette!("workflow phase is invalid"))?;
     let input_path = safe_relative_path(root, input)?;
     let catalog: EvidenceCatalog =
         serde_json::from_slice(&read_limited(&input_path, MAX_CATALOG_BYTES)?)
@@ -257,11 +259,7 @@ fn snapshot(root: &Path, workflow_id: &str, input: &str) -> miette::Result<Conte
         source_hash: sha256_hex(&contract_bytes),
         bytes: contract_bytes.len() as u64,
         summary: "Workflow contract and phase evidence".into(),
-        recorded_at: contract
-            .get("updated_at")
-            .and_then(serde_json::Value::as_str)
-            .ok_or_else(|| miette::miette!("workflow update time is missing"))?
-            .into(),
+        recorded_at: contract.updated_at,
     });
     for item in catalog.evidence {
         let path = safe_relative_path(root, &item.source)?;
@@ -279,7 +277,7 @@ fn snapshot(root: &Path, workflow_id: &str, input: &str) -> miette::Result<Conte
     let snapshot = ContextSnapshot {
         schema_version: SCHEMA_VERSION,
         workflow_id: workflow_id.into(),
-        phase,
+        phase: contract.current_phase,
         objective: catalog.objective,
         contract_hash: sha256_hex(&contract_bytes),
         worktree_fingerprint: worktree_fingerprint(root)?,

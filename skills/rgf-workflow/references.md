@@ -7,11 +7,16 @@ Operations reference for the `rgf-workflow` orchestrator. Main execution flow: s
 ### Create Contract
 
 ```bash
-rgf workflow create --title "<issue_title>" --mode <full|fast>
+rgf workflow create --title "$issue_title" --mode "$mode" --skill-source "$skill_source"
 # 输出分配的 ID 与合同路径，例如：
 # ✅ Workflow 已创建: wf-2026-08-08-002
 #    合同: .cache/workflows/active/wf-2026-08-08-002.json
 ```
+
+Use a detected mode (`full`, `standard`, or `fast`) and a selected source
+(`superpowers`, `mattpocock`, or `inline`). This creates a 1.1 contract conforming
+to `contract.schema.json`. Omitting `--skill-source` explicitly creates an
+uninitialized 1.0 contract for callers that have not selected a source yet.
 
 ID 由 CLI 自动分配（Issue #142）：扫描 `active/` 与 `archive/` 全部月份目录取当日
 最大序号的下一个空位，并用 O_EXCL 原子写入——归档后序号不复用，并发创建不产生
@@ -43,7 +48,10 @@ jq --arg next "$((PHASE_NUM + 1))" \
 ### Read Contract
 
 ```bash
-jq '.current_phase, .phases | to_entries[] | select(.value.status == "in_progress") | .key' \
+jq -e '
+  if .version == "1.0" or .version == "1.1" then
+    {current_phase, in_progress: [.phases | to_entries[] | select(.value.status == "in_progress") | .key]}
+  else error("unsupported workflow contract version") end' \
   ".cache/workflows/active/${WORKFLOW_ID}.json"
 ```
 
@@ -343,7 +351,7 @@ or explicitly confirm it is an intentional, unrelated symlink before delivery pr
 ## CLI Integration
 
 ```bash
-rgf workflow create --title "<issue_title>" --mode <full|fast>  # 创建合同（自动分配当日不重复 ID）
+rgf workflow create --title "$issue_title" --mode "$mode" --skill-source "$skill_source"  # 创建合同（自动分配当日不重复 ID）
 rgf workflow list                      # List active workflows
 rgf workflow status <workflow_id>      # View contract details
 rgf workflow archive <workflow_id>     # Archive completed workflow（目标已存在时拒绝覆盖）
@@ -399,16 +407,31 @@ sentinel.
   filesystem probing remains diagnostics-only.
 - Both present → ask the user which source this workflow uses (no default priority).
 - Neither present → ask: continue inline (`skill_source: "inline"`) or abort (no contract).
-- Record after contract creation:
+- Create a new contract with the chosen source as described in **Create Contract**.
+- Resume a 1.0 contract at its recorded phase without recreating it. If it
+  already has a source, reuse and re-verify it. If the source is missing,
+  resolve it before continuing. To initialize that draft, update only the
+  source, version, and timestamp. Validate the selected source and refuse
+  an unknown version or a conflicting existing selection:
 
 ```bash
-jq --arg src "<superpowers|mattpocock|inline>" \
-   '.skill_source = $src | .updated_at = (now | todate)' \
-   ".cache/workflows/active/${WORKFLOW_ID}.json" > tmp && mv tmp ".cache/workflows/active/${WORKFLOW_ID}.json"
+contract=".cache/workflows/active/${WORKFLOW_ID}.json"
+(
+  set -eu
+  temp=$(mktemp "${contract}.XXXXXX")
+  trap 'rm -f "$temp"' EXIT
+  jq -e --arg src "$skill_source" '
+    if (.version != "1.0" and .version != "1.1") then error("unsupported workflow contract version")
+    elif (["superpowers","mattpocock","inline"] | index($src)) == null then error("unknown skill source")
+    elif (.skill_source != null and .skill_source != $src) then error("skill source already recorded")
+    else .version = "1.1" | .skill_source = $src | .updated_at = (now | todate) end' \
+    "$contract" > "$temp"
+  mv "$temp" "$contract"
+)
 ```
 
-- Resume: reuse `skill_source` from the contract; re-verify sentinels are still present;
-  if vanished, re-run the neither-present prompt.
+- Resume a 1.1 contract using its recorded source. If sentinels have vanished,
+  follow the source-resolution prompt. Stop on unknown versions.
 
 ### Dual-Source Mapping Table
 

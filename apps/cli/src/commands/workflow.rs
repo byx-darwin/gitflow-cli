@@ -21,6 +21,29 @@ use clap::{Subcommand, ValueEnum};
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
+/// Versions readable by the workflow commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum ContractVersion {
+    /// Legacy contract, including a draft whose skill source has not been chosen.
+    #[serde(rename = "1.0")]
+    Legacy,
+    /// Current contract initialized with a skill source.
+    #[serde(rename = "1.1")]
+    Current,
+}
+
+/// Source selected by the workflow orchestrator during bootstrap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum WorkflowSource {
+    /// Superpowers orchestration skills.
+    Superpowers,
+    /// Matt Pocock's skills.
+    Mattpocock,
+    /// Use the workflow's inline steps.
+    Inline,
+}
+
 /// 工作流模式：完整模式（四阶段）、标准模式（平衡安全与效率）或快速模式（跳过阶段二）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
 #[serde(rename_all = "lowercase")]
@@ -187,7 +210,7 @@ pub enum GateCheck {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct WorkflowContract {
     /// 合同版本。
-    pub version: String,
+    version: ContractVersion,
     /// 工作流 ID（格式: `wf-YYYY-MM-DD-NNN`）。
     pub workflow_id: String,
     /// 标题。
@@ -198,7 +221,7 @@ pub struct WorkflowContract {
     ///
     /// 旧合同可能缺失此字段，故为 `Option`；新合同由编排器在 Bootstrap 后必填。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub skill_source: Option<String>,
+    pub skill_source: Option<WorkflowSource>,
     /// 创建时间（RFC 3339）。
     pub created_at: String,
     /// 更新时间（RFC 3339）。
@@ -338,6 +361,9 @@ pub enum WorkflowCommand {
         /// 工作流模式。
         #[arg(long, value_enum, default_value_t = WorkflowMode::Full)]
         mode: WorkflowMode,
+        /// 初始化 1.1 合同的技能来源。省略时创建待选择来源的 1.0 合同。
+        #[arg(long, value_enum)]
+        skill_source: Option<WorkflowSource>,
     },
     /// 列出当前 active workflows。
     List,
@@ -385,7 +411,11 @@ pub async fn handle(command: WorkflowCommand) -> miette::Result<()> {
             response,
             live,
         } => super::workflow_recommend::handle(input, response, live).await,
-        WorkflowCommand::Create { title, mode } => create_workflow(&title, mode),
+        WorkflowCommand::Create {
+            title,
+            mode,
+            skill_source,
+        } => create_workflow(&title, mode, skill_source),
         WorkflowCommand::List => list_workflows(),
         WorkflowCommand::Status { workflow_id } => show_status(&workflow_id),
         WorkflowCommand::Archive { workflow_id } => archive_workflow(&workflow_id),
@@ -497,9 +527,13 @@ fn print_gate_status(contract: &WorkflowContract) {
 /// # Errors
 ///
 /// 标题为空、目录创建/文件写入失败、或当日序号用尽时返回错误。
-fn create_workflow(title: &str, mode: WorkflowMode) -> miette::Result<()> {
+fn create_workflow(
+    title: &str,
+    mode: WorkflowMode,
+    skill_source: Option<WorkflowSource>,
+) -> miette::Result<()> {
     let dir = workflow_dir();
-    let id = create_workflow_at(&dir, &archive_dir(), title, mode)?;
+    let id = create_workflow_at(&dir, &archive_dir(), title, mode, skill_source)?;
     println!("✅ Workflow 已创建: {id}");
     println!("   合同: {}", dir.join(format!("{id}.json")).display());
     Ok(())
@@ -521,6 +555,7 @@ fn create_workflow_at(
     archive_root: &Path,
     title: &str,
     mode: WorkflowMode,
+    skill_source: Option<WorkflowSource>,
 ) -> miette::Result<String> {
     if title.trim().is_empty() {
         return Err(miette::miette!("title 不能为空"));
@@ -543,7 +578,7 @@ fn create_workflow_at(
             .open(&path)
         {
             Ok(mut file) => {
-                let contract = new_contract(&id, title, mode);
+                let contract = new_contract(&id, title, mode, skill_source);
                 let json = serde_json::to_string_pretty(&contract)
                     .map_err(|e| miette::miette!("序列化合同失败: {e}"))?;
                 file.write_all(json.as_bytes())
@@ -616,7 +651,12 @@ pub(super) fn current_workflow_timestamp() -> String {
         .to_string()
 }
 
-fn new_contract(workflow_id: &str, title: &str, mode: WorkflowMode) -> WorkflowContract {
+fn new_contract(
+    workflow_id: &str,
+    title: &str,
+    mode: WorkflowMode,
+    skill_source: Option<WorkflowSource>,
+) -> WorkflowContract {
     let now = current_workflow_timestamp();
     let phase = |name: &str, status: PhaseStatus, started_at: Option<&str>| Phase {
         name: name.to_string(),
@@ -644,11 +684,15 @@ fn new_contract(workflow_id: &str, title: &str, mode: WorkflowMode) -> WorkflowC
         phase("Delivery", PhaseStatus::Pending, None),
     );
     WorkflowContract {
-        version: "1.0".to_string(),
+        version: if skill_source.is_some() {
+            ContractVersion::Current
+        } else {
+            ContractVersion::Legacy
+        },
         workflow_id: workflow_id.to_string(),
         title: title.trim().to_string(),
         mode,
-        skill_source: None,
+        skill_source,
         created_at: now.clone(),
         updated_at: now,
         current_phase: 1,
@@ -815,6 +859,17 @@ mod tests {
             ..PhaseEvidence::default()
         };
         assert_eq!(evidence.design_doc_path.as_deref(), Some("docs/design.md"));
+    }
+
+    #[test]
+    fn test_should_reject_unknown_contract_versions_and_leave_legacy_evidence_intact() {
+        let mut json = serde_json::to_value(base_contract("standard")).unwrap();
+        json["current_phase"] = serde_json::json!(3);
+        json["phases"]["3"]["evidence"]["worktree_path"] = serde_json::json!(".worktree/demo");
+        let legacy: WorkflowContract = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(legacy).unwrap(), json);
+        json["version"] = serde_json::json!("2.0");
+        assert!(serde_json::from_value::<WorkflowContract>(json).is_err());
     }
 
     #[test]
@@ -1013,7 +1068,7 @@ mod tests {
     fn test_should_deserialize_schema_example_contract() {
         let contract: WorkflowContract =
             serde_json::from_str(SCHEMA_EXAMPLE_CONTRACT).expect("deserialize schema example");
-        assert_eq!(contract.version, "1.0");
+        assert_eq!(contract.version, ContractVersion::Legacy);
         assert!(matches!(contract.mode, WorkflowMode::Full));
         assert_eq!(contract.current_phase, 3);
         assert_eq!(contract.phases.len(), 4);
@@ -1209,7 +1264,7 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("temp dir");
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
-        let id = create_workflow_at(&active, &archive, "feat: test", WorkflowMode::Full)
+        let id = create_workflow_at(&active, &archive, "feat: test", WorkflowMode::Full, None)
             .expect("create should succeed");
         assert_eq!(id, format!("wf-{}-001", today()));
         assert!(active.join(format!("{id}.json")).exists());
@@ -1222,7 +1277,7 @@ mod tests {
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
         seed_archived(&archive, 1);
-        let id = create_workflow_at(&active, &archive, "feat: second", WorkflowMode::Full)
+        let id = create_workflow_at(&active, &archive, "feat: second", WorkflowMode::Full, None)
             .expect("create should succeed");
         assert_eq!(
             id,
@@ -1238,7 +1293,7 @@ mod tests {
         let archive = tmp.path().join("archive");
         seed_active(&active, 2);
         seed_archived(&archive, 3);
-        let id = create_workflow_at(&active, &archive, "feat: fourth", WorkflowMode::Fast)
+        let id = create_workflow_at(&active, &archive, "feat: fourth", WorkflowMode::Fast, None)
             .expect("create should succeed");
         assert_eq!(id, format!("wf-{}-004", today()));
     }
@@ -1248,10 +1303,10 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("temp dir");
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
-        let id1 =
-            create_workflow_at(&active, &archive, "feat: a", WorkflowMode::Full).expect("first");
-        let id2 =
-            create_workflow_at(&active, &archive, "feat: b", WorkflowMode::Full).expect("second");
+        let id1 = create_workflow_at(&active, &archive, "feat: a", WorkflowMode::Full, None)
+            .expect("first");
+        let id2 = create_workflow_at(&active, &archive, "feat: b", WorkflowMode::Full, None)
+            .expect("second");
         assert_ne!(id1, id2, "repeated creates must never share an ID");
         assert!(active.join(format!("{id1}.json")).exists());
         assert!(active.join(format!("{id2}.json")).exists());
@@ -1262,13 +1317,21 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("temp dir");
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
-        let id = create_workflow_at(&active, &archive, "feat: shape", WorkflowMode::Fast)
-            .expect("create should succeed");
+        let id = create_workflow_at(
+            &active,
+            &archive,
+            "feat: shape",
+            WorkflowMode::Fast,
+            Some(WorkflowSource::Inline),
+        )
+        .expect("create should succeed");
         let content =
             std::fs::read_to_string(active.join(format!("{id}.json"))).expect("read contract");
         let contract: WorkflowContract = serde_json::from_str(&content).expect("parse contract");
         assert_eq!(contract.workflow_id, id);
         assert_eq!(contract.title, "feat: shape");
+        assert_eq!(contract.version, ContractVersion::Current);
+        assert_eq!(contract.skill_source, Some(WorkflowSource::Inline));
         assert_eq!(contract.current_phase, 1);
         assert!(matches!(contract.mode, WorkflowMode::Fast));
         assert_eq!(contract.phases.len(), 4);
@@ -1288,7 +1351,7 @@ mod tests {
         let active = tmp.path().join("active");
         let archive = tmp.path().join("archive");
         assert!(
-            create_workflow_at(&active, &archive, "   ", WorkflowMode::Full).is_err(),
+            create_workflow_at(&active, &archive, "   ", WorkflowMode::Full, None).is_err(),
             "blank title must be rejected"
         );
     }
@@ -1335,7 +1398,7 @@ mod tests {
     #[test]
     fn test_should_roundtrip_skill_source_and_ticket_refs() {
         let mut contract = base_contract("full");
-        contract.skill_source = Some("mattpocock".to_string());
+        contract.skill_source = Some(WorkflowSource::Mattpocock);
         contract
             .phases
             .get_mut("2")
@@ -1355,7 +1418,7 @@ mod tests {
             "ticket_refs must serialize: {json}"
         );
         let back: WorkflowContract = serde_json::from_str(&json).expect("deserialize");
-        assert_eq!(back.skill_source.as_deref(), Some("mattpocock"));
+        assert_eq!(back.skill_source, Some(WorkflowSource::Mattpocock));
         let refs = back
             .phases
             .get("2")
