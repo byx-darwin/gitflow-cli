@@ -63,7 +63,8 @@ git log --oneline -10 && git branch -r | head -5
 ## Preconditions
 
 ```bash
-test -d .git || { echo "Not in a git repo"; exit 1; }
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+cd "$repo_root" || exit 1
 command -v git
 ```
 
