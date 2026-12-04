@@ -11,7 +11,7 @@
         },
         {
           "name": "安装 Skills",
-          "text": "运行 rgf skills install，默认将 30 个 skills 安装到 Claude Code；其他平台显式传入 --agent。"
+          "text": "运行 rgf skills install，默认将 29 个 skills 安装到 Claude Code；其他平台显式传入 --agent。"
         },
         {
           "name": "验证环境",

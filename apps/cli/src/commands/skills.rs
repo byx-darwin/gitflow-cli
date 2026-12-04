@@ -466,6 +466,27 @@ fn install_skills(args: &InstallArgs) -> miette::Result<()> {
         println!("  请从源码目录运行，或手动指定 --source <skills 目录路径>");
     }
 
+    retire_workflow_batch(&target)
+}
+
+/// Remove the retired entry from discovery after its replacement was installed.
+/// Preserve the old installation, including any local edits, outside the skills root.
+fn retire_workflow_batch(target: &Path) -> miette::Result<()> {
+    let retired = target.join("rgf-workflow-batch");
+    if !retired.is_dir() || !target.join("rgf-workflow/scripts/issue_queue.py").is_file() {
+        return Ok(());
+    }
+    let target = target.canonicalize().map_err(|e| miette::miette!("{e}"))?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| miette::miette!("Invalid skills directory"))?;
+    let backup = tempfile::Builder::new()
+        .prefix(".rgf-retired-")
+        .tempdir_in(parent)
+        .map_err(|e| miette::miette!("Cannot prepare skill migration: {e}"))?;
+    std::fs::rename(&retired, backup.path().join("rgf-workflow-batch"))
+        .map_err(|e| miette::miette!("Cannot retire {}: {e}", retired.display()))?;
+    println!("Retired rgf-workflow-batch: {}", backup.keep().display());
     Ok(())
 }
 
@@ -646,7 +667,7 @@ pub fn update_skills(args: &SkillsUpdateArgs) -> miette::Result<()> {
         println!("  请从源码目录运行，或手动指定 --path <skills 目录路径>");
     }
 
-    Ok(())
+    retire_workflow_batch(&target)
 }
 
 /// 从编译时嵌入的 SKILLS 数据安装 skills。

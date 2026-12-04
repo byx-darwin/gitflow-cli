@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn test_should_load_only_known_bundled_skill_ids() {
         let entries = bundled_catalog().unwrap();
-        assert_eq!(entries.len(), 30);
+        assert_eq!(entries.len(), 29);
         assert!(
             entries
                 .iter()

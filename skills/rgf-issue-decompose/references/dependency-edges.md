@@ -27,10 +27,7 @@ Rules:
 - **A tracer bullet has no inbound edges.** If the first ticket is blocked, it is not a
   tracer bullet.
 
-`Blocked by: #N` is the literal `rgf-workflow-batch`'s dependency resolution stage parses
-([references.md](../../rgf-workflow-batch/references.md) § Dependency Resolution, Issue #337). Writing
-the edge as prose ("depends on the schema work") produces data that parser cannot read,
-so keep the literal — a prose edge is silently treated as no dependency at all.
+The [rgf-workflow issue queue](../../rgf-workflow/references/issue-queue.md) reads these declarations before selecting each task. Declare each group on its own line.
 
 ## Creation in Dependency Order
 

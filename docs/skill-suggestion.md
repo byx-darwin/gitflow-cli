@@ -1,6 +1,6 @@
 # Optional rgf Skill suggestion (#384)
 
-`rgf skills suggest` recommends IDs from the 30 `rgf-*` skills bundled with this binary. It never installs, invokes, or authorizes a Skill. Read the recommended `SKILL.md` and apply its trigger and permission rules before use.
+`rgf skills suggest` recommends IDs from the 29 `rgf-*` skills bundled with this binary. It never installs, invokes, or authorizes a Skill. Read the recommended `SKILL.md` and apply its trigger and permission rules before use.
 
 ```sh
 rgf skills suggest --query "审查这个 PR 并提交结论" --output json

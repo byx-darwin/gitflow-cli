@@ -59,12 +59,14 @@ npx skills@latest add mattpocock/skills   # 需 Node.js ≥ 22.20.0
 rgf skills install
 
 # 2. 验证
-rgf skills list     # 应看到 30 个 rgf-* skills
+rgf skills list     # 应看到 29 个 rgf-* skills
 rgf --version
 
 # 3. 在 Agent 平台中进入四阶段工作流
 /rgf-workflow 我要做 X
 ```
+
+一次修多个 Issue 时，在 agent 中输入 `/rgf-workflow #12 #14 #20`。它按依赖和优先级串行处理，每项使用独立合同。中断后用 `/rgf-workflow resume <queue-id>` 继续。[多 Issue 用法](skills/rgf-workflow/references/issue-queue.md)
 
 ### Claude Code Plugin 安装入口
 

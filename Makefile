@@ -10,7 +10,7 @@ SKILLS_DIR ?= $(HOME)/.claude/skills
 # 以 rgf- 开头却不属于本仓库的第三方 skill，也可能有不以 rgf- 开头的本项目 skill。
 # 浅克隆下历史可能不完整，此时判定为「非本项目」而跳过，失败方向是漏删而非误删。
 SKILL_FNS = is_project_skill() { [ -d "skills/$$1" ] || [ -n "$$(git log --all --oneline -- "skills/$$1/*" 2>/dev/null | head -1)" ]; }; \
-            is_retired_skill() { [ ! -d "skills/$$1" ] && is_project_skill "$$1"; };
+            is_retired_skill() { [ ! -d "skills/$$1" ] && { [ "$$1" = rgf-workflow-batch ] || is_project_skill "$$1"; }; };
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -185,6 +185,7 @@ check-agent-sync: ## Verify agent instructions exist and skill docs stay consist
 	@bash scripts/validate-skill-commands.sh
 	@bash scripts/validate-skill-links.sh
 	@python3 scripts/validate-plugin-skills.py
+	@python3 -B -m unittest discover -s scripts/tests -p test_workflow_issue_queue.py
 
 render-workflow-dashboard: ## 从 .cache/workflows/active/*.json 生成派生的 HTML 进度看板（勿手编产物）
 	@python3 scripts/render-workflow-dashboard.py
@@ -541,7 +542,7 @@ check-quality-review-evidence-skill: ## Verify rgf-quality/rgf-pr-review evidenc
 # §10（Success Criteria）对本 skill 不可兼得——#330 的六条验收标准各自都要在正文落字
 # 面量。仓库现状佐证该硬限已失效：28 个 skill 中 24 个超过 500，中位数 645；唯一段落
 # 齐备又达标的 rgf-walkthrough（499）是靠省掉 Given/When/Then 换来的。600 仍远低于中位
-# 数，且低于同期新增的 rgf-workflow-batch（712）。
+# 数。
 check-decompose-skill: ## Verify rgf-issue-decompose skill meets Issue #330 acceptance criteria
 	@S=skills/rgf-issue-decompose/SKILL.md; R=skills/rgf-issue-decompose/references; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \

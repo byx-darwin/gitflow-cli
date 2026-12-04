@@ -8,7 +8,7 @@ title: 5 分钟快速上手 — rgf
 
 # 5 分钟快速上手
 
-本页介绍 `/rgf-workflow` 四阶段 Agent 编排的上手流程。若只想直接用 `rgf issue/pr/release` 等底层 CLI 命令，无需 Claude Code / Skills，可跳过本页，直接安装 `rgf` 后执行 `rgf auth login` 与对应命令即可，详见 [README「30 秒上手」](https://github.com/byx-darwin/gitflow-cli#30-秒上手)。
+本页介绍 `/rgf-workflow` 四阶段 Agent 编排的上手流程。若只想直接用 `rgf issue/pr/release` 等底层 CLI 命令，无需 Claude Code / Skills，可跳过本页，直接安装 `rgf` 后执行 `rgf auth login` 与对应命令即可，详见 [README「29 秒上手」](https://github.com/byx-darwin/gitflow-cli#29-秒上手)。
 
 ## 0. 前置条件
 
@@ -49,9 +49,13 @@ rgf skills install -g     # 全局（所有项目可用）
 ## 3. 验证
 
 ```bash
-rgf skills list           # 应看到 30 个 rgf-* skills
+rgf skills list           # 应看到 29 个 rgf-* skills
 rgf --version
 ```
+
+## 一次修复多个 Issue
+
+在 agent 中输入 `/rgf-workflow #12 #14 #20`。流程读取指定 Issue 的依赖和优先级，一次执行一项；每项有自己的合同、阶段和检查点。中断后输入 `/rgf-workflow resume <queue-id>` 恢复。外部依赖只查询状态，未关闭时会列入阻塞清单。
 
 ## 4. 开始开发
 

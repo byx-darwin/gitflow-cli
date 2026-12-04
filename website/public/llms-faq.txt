@@ -10,7 +10,7 @@ gh 只服务 GitHub 单一平台；rgf 用统一命令面封装 GitHub / GitLab 
 |------|-----|-----|
 | 平台支持 | 仅 GitHub | GitHub + GitLab + GitCode |
 | 命令面 | GitHub 特定 | 统一抽象 |
-| Agent 集成 | 无 | 30 个 Skills 支持 7 个 Agent 平台 |
+| Agent 集成 | 无 | 29 个 Skills 支持 7 个 Agent 平台 |
 | 工作流编排 | 无 | rgf-workflow 四阶段编排 |
 | 输出格式 | JSON / text | JSON / toon / text |
 
@@ -25,7 +25,7 @@ glab 只服务 GitLab 单一平台；rgf 提供跨平台统一接口。如果你
 安装 Skills 后，用 rgf-workflow 四阶段编排（需求澄清 → 计划 → 执行 → 交付检查），每阶段有质量门禁。
 
 **步骤**：
-1. `rgf skills install` — 默认安装 30 个 skills 到 Claude Code；其他平台显式传 `--agent`
+1. `rgf skills install` — 默认安装 29 个 skills 到 Claude Code；其他平台显式传 `--agent`
 2. `/rgf-workflow` — 启动四阶段工作流
 3. 每阶段自动执行质量检查（测试、clippy、fmt）
 

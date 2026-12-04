@@ -19,7 +19,7 @@ to `contract.schema.json`. Omitting `--skill-source` explicitly creates an
 uninitialized 1.0 contract for callers that have not selected a source yet.
 
 ID 由 CLI 自动分配（Issue #142）：扫描 `active/` 与 `archive/` 全部月份目录取当日
-最大序号的下一个空位，并用 O_EXCL 原子写入——归档后序号不复用，并发创建不产生
+最大序号的下一个空位，并以不覆盖已有文件的方式原子发布——归档后序号不复用，并发创建不产生
 同名合同。**不要手写 `WORKFLOW_ID` 或按 active 数量计数**（旧逻辑已废弃）。
 
 ### Update Contract (on Phase completion)
@@ -62,7 +62,7 @@ Workflows may be interrupted at any Phase. New sessions recover via contract + p
 ```
 New Session Starts
     ↓
-1. List .cache/workflows/active/*.json → find workflow with status != "complete"
+1. For a queue, follow [queue recovery](references/issue-queue.md) and use only its selected Issue contract. Otherwise locate the matching active contract.
 2. Read current_phase and evidence
 3. Load context based on mode and current_phase:
    • Phase 1: No doc needed (start fresh)
@@ -132,7 +132,7 @@ rel_cache=$(printf '../%.0s' $(seq 1 "$ups_cache"))
 rel_claude=$(printf '../%.0s' $(seq 1 "$ups_claude"))
 mkdir -p "$WORKTREE_PATH/.cache"
 ln -s "${rel_cache}.cache/workflows" "$WORKTREE_PATH/.cache/workflows"
-ln -s "${rel_claude}.claude" "$WORKTREE_PATH/.claude"
+if test -d .claude; then ln -s "${rel_claude}.claude" "$WORKTREE_PATH/.claude"; fi
 
 # Existence self-check — a dangling symlink still passes `test -e`, so verify
 # the *resolved target* is a real directory. A failure here means the depth
@@ -142,7 +142,7 @@ test -d "$WORKTREE_PATH/.cache/workflows" || {
   echo "Expected to resolve to repo-root .cache/workflows but did not."
   exit 1
 }
-test -d "$WORKTREE_PATH/.claude" || {
+test ! -d .claude || test -d "$WORKTREE_PATH/.claude" || {
   echo "ABORT: .claude symlink depth miscalculated — worktree_path=$WORKTREE_PATH segs=$segs ups_claude=$ups_claude"
   echo "Expected to resolve to repo-root .claude but did not."
   exit 1
