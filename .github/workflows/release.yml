@@ -169,7 +169,6 @@ jobs:
           RELEASE_SIGNING_PRIVATE_KEY: ${{ secrets.RELEASE_SIGNING_PRIVATE_KEY }}
         run: |
           cargo run --bin release-signer -- sign \
-            --key "$RELEASE_SIGNING_PRIVATE_KEY" \
             --input release/
 
       - name: Attest final release archives
