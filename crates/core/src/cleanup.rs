@@ -190,6 +190,18 @@ impl CleanupService {
         pr_number: u64,
         args: &CleanupArgs,
     ) -> crate::Result<CleanupResult> {
+        let result = Self::cleanup_tracked(provider, pr_number, args).await?;
+        if let Some(message) = &result.error {
+            return Err(crate::CoreError::App(message.clone()));
+        }
+        Ok(result)
+    }
+
+    async fn cleanup_tracked(
+        provider: &dyn crate::pr::PrProvider,
+        pr_number: u64,
+        args: &CleanupArgs,
+    ) -> crate::Result<CleanupResult> {
         // 1. Fetch PR data
         let pr = provider.view(pr_number).await?;
 
@@ -223,10 +235,16 @@ impl CleanupService {
         };
         let operations: crate::Result<()> = async {
             if let Some(path) = &args.worktree {
+                // A retry can find the local branch and worktree already removed
+                // after the server rejected the final remote deletion.
+                let missing_after_cleanup = args.local && !local_exists
+                    && matches!(tokio::fs::symlink_metadata(path).await, Err(e) if e.kind() == std::io::ErrorKind::NotFound);
+                if !missing_after_cleanup {
                 let path = crate::git_ops::checked_worktree(path, &pr.head_branch).await?;
                 if !args.dry_run {
                     crate::git_ops::remove_worktree(&path).await?;
                     result.worktree_removed = true;
+                }
                 }
             }
             if local_exists && !args.dry_run {
@@ -264,7 +282,7 @@ impl CleanupService {
         let mut results = Vec::new();
 
         for &pr_number in &args.numbers {
-            match Self::cleanup_single_pr(provider, pr_number, args).await {
+            match Self::cleanup_tracked(provider, pr_number, args).await {
                 Ok(result) => results.push(result),
                 Err(e) => {
                     // Capture error in result instead of failing the whole batch
@@ -364,7 +382,7 @@ impl CleanupService {
             let mut pr_args = args.clone();
             pr_args.numbers = vec![pr.number];
 
-            match Self::cleanup_single_pr(provider, pr.number, &pr_args).await {
+            match Self::cleanup_tracked(provider, pr.number, &pr_args).await {
                 Ok(result) => results.push(result),
                 Err(e) => {
                     results.push(CleanupResult {

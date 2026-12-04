@@ -16,7 +16,7 @@ readme = "README.md"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["fs"] }
 async-trait.workspace = true
 jiff.workspace = true
 toon-format.workspace = true

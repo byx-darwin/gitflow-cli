@@ -109,7 +109,17 @@ struct PrBranchApi {
 
 #[derive(Debug, Clone, Deserialize)]
 struct PrRepoApi {
-    full_name: String,
+    full_name: Option<String>,
+}
+
+impl PrBranchApi {
+    fn repository_name(&self) -> Option<&str> {
+        self.repo
+            .as_ref()?
+            .full_name
+            .as_deref()
+            .filter(|name| !name.is_empty())
+    }
 }
 
 /// gitcode CLI 评论响应类型，兼容两种已观测形态：
@@ -181,9 +191,9 @@ impl From<PrApiResponse> for PrData {
             cross_repository: api
                 .head
                 .as_ref()
-                .and_then(|h| h.repo.as_ref())
-                .zip(api.base.as_ref().and_then(|b| b.repo.as_ref()))
-                .map(|(head, base)| head.full_name != base.full_name),
+                .and_then(PrBranchApi::repository_name)
+                .zip(api.base.as_ref().and_then(PrBranchApi::repository_name))
+                .map(|(head, base)| head != base),
             head_sha: api.head.as_ref().and_then(|h| h.sha.clone()),
             base_branch: api.base.map_or_else(String::new, |b| b.branch_ref),
             head_branch: api.head.map_or_else(String::new, |h| h.branch_ref),
