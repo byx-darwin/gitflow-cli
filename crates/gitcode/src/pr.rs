@@ -737,7 +737,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
 
     /// 获取指定 PR 的统一差异格式（unified diff）文本。
     ///
-    /// 调用 `gc mr diff <number> -R <repo>` 获取平台原生的 diff 输出，
+    /// 调用 `gitcode pr diff <number> -R <repo>` 获取平台原生的 diff 输出，
     /// 可直接用于 `git apply`。
     ///
     /// # Errors
@@ -746,13 +746,13 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
     async fn diff(&self, number: u64) -> Result<String> {
         let binary = crate::gitcode_binary();
         let number_str = number.to_string();
-        debug!(repo = %self.repo, number, "spawning `gc mr diff`");
+        debug!(repo = %self.repo, number, "spawning `gitcode pr diff`");
 
         let output = self
             .runner
-            .run(&binary, &["mr", "diff", &number_str, "-R", &self.repo])
+            .run(&binary, &["pr", "diff", &number_str, "-R", &self.repo])
             .await
-            .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode mr diff: {e}")))?;
+            .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode pr diff: {e}")))?;
 
         if !output.status.success() {
             return Err(parse_gitcode_error(&output.stderr).into());
@@ -763,7 +763,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
 
     /// 获取指定 PR 的 patch 格式文本（含邮件头信息）。
     ///
-    /// 调用 `gc mr patch <number> -R <repo>` 获取包含 commit 元数据的
+    /// 调用 GitCode PR patch API 获取包含 commit 元数据的
     /// patch 格式输出，可用于 `git am`。
     ///
     /// # Errors
@@ -771,14 +771,24 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
     /// 当 PR 不存在或 `gitcode` CLI 调用失败时返回错误。
     async fn patch(&self, number: u64) -> Result<String> {
         let binary = crate::gitcode_binary();
-        let number_str = number.to_string();
-        debug!(repo = %self.repo, number, "spawning `gc mr patch`");
+        let endpoint = format!("repos/{}/pulls/{number}/patch", self.repo);
+        debug!(repo = %self.repo, number, "fetching the GitCode PR patch");
 
         let output = self
             .runner
-            .run(&binary, &["mr", "patch", &number_str, "-R", &self.repo])
+            .run(
+                &binary,
+                &[
+                    "api",
+                    &endpoint,
+                    "-H",
+                    "Accept: application/vnd.github.v3.patch",
+                ],
+            )
             .await
-            .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode mr patch: {e}")))?;
+            .map_err(|e| {
+                CoreError::Platform(format!("Failed to spawn gitcode api for PR patch: {e}"))
+            })?;
 
         if !output.status.success() {
             return Err(parse_gitcode_error(&output.stderr).into());
@@ -1511,20 +1521,24 @@ mod tests {
     // --- diff() tests ---
 
     #[tokio::test]
-    async fn test_should_fetch_mr_diff() {
+    async fn test_should_fetch_pr_diff() {
         use gitflow_core::pr::PrProvider;
 
         let diff_output = "diff --git a/src/main.rs b/src/main.rs\nindex 1234567..abcdefg \
                            100644\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n";
         let runner = MockCommandRunner::success(diff_output);
-        let provider = GitCodePrProvider::with_runner("owner/repo", runner);
+        let provider = GitCodePrProvider::with_runner("owner/repo", runner.clone());
 
         let result = provider.diff(42).await.expect("diff should succeed");
         assert_eq!(result, diff_output);
+        assert_eq!(
+            runner.recorded_calls()[0].1,
+            ["pr", "diff", "42", "-R", "owner/repo"]
+        );
     }
 
     #[tokio::test]
-    async fn test_should_return_error_when_mr_diff_fails() {
+    async fn test_should_return_error_when_pr_diff_fails() {
         use gitflow_core::pr::PrProvider;
 
         let runner = MockCommandRunner::failure("404 not found", 256);
@@ -1540,20 +1554,29 @@ mod tests {
     // --- patch() tests ---
 
     #[tokio::test]
-    async fn test_should_fetch_mr_patch() {
+    async fn test_should_fetch_pr_patch() {
         use gitflow_core::pr::PrProvider;
 
         let patch_output =
             "From abc123\nSubject: [PATCH] Update file\n\ndiff --git a/src/main.rs b/src/main.rs\n";
         let runner = MockCommandRunner::success(patch_output);
-        let provider = GitCodePrProvider::with_runner("owner/repo", runner);
+        let provider = GitCodePrProvider::with_runner("owner/repo", runner.clone());
 
         let result = provider.patch(42).await.expect("patch should succeed");
         assert_eq!(result, patch_output);
+        assert_eq!(
+            runner.recorded_calls()[0].1,
+            [
+                "api",
+                "repos/owner/repo/pulls/42/patch",
+                "-H",
+                "Accept: application/vnd.github.v3.patch"
+            ]
+        );
     }
 
     #[tokio::test]
-    async fn test_should_return_error_when_mr_patch_fails() {
+    async fn test_should_return_error_when_pr_patch_fails() {
         use gitflow_core::pr::PrProvider;
 
         let runner = MockCommandRunner::failure("404 not found", 256);
