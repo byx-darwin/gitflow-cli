@@ -3,7 +3,13 @@
 ## Pending Derivation Algorithm
 
 ```
-open = rgf issue list --state open --output json   # array of {number, url, title, labels}
+response = rgf issue list --state open --output json
+while query succeeded and response.pagination.truncated == true:
+    increase the query --limit (up to 100000) and fetch again
+    if the limit cannot be increased: abort with incomplete coverage
+if query failed or response.success != true or response.pagination.truncated is not false:
+    abort with incomplete coverage
+open_issues = response.data   # shared snapshot for this round
 covered = set()
 for contract in glob(".cache/workflows/active/*.json") + glob(".cache/workflows/archive/**/*.json"):
     # a contract aborted before Phase 1 finished may lack phases["1"] or
@@ -15,7 +21,7 @@ for contract in glob(".cache/workflows/active/*.json") + glob(".cache/workflows/
         covered.add(("title", contract.title))
 
 pending = []
-for issue in open:
+for issue in open_issues:
     if issue.url in covered: continue
     if ("title", issue.title) in covered: continue
     if --label filter set and issue.labels does not contain it: continue
@@ -54,7 +60,7 @@ in this iteration).
 
 ## Discussion Mode
 
-Triggered only when `pending` is empty after the derivation above.
+Triggered only when the complete, successfully fetched snapshot yields an empty `pending` list.
 
 1. Invoke `superpowers:brainstorming` with the user's original ask (or ask
    what they'd like to work on next, if none was given). Follow that
@@ -80,12 +86,7 @@ pending Issue's blocker, or a cycle member, and would be missed if only
 ```python
 import re
 
-open_issues = rgf_issue_list_open()                     # existing, unchanged;
-                                                         # already includes `body`
-                                                         # (gh/glab/gc issue list shares
-                                                         # the same field set as `view`,
-                                                         # see crates/github/src/issue.rs
-                                                         # ISSUE_FIELDS)
+# Reuse the verified open_issues snapshot from Pending Derivation.
 bodies = {i.number: i.body for i in open_issues}        # reuse — no extra `rgf issue view` calls
 
 def extract_edges(body: str) -> set[int]:
@@ -220,7 +221,8 @@ attempted = set()             # in-memory only, scoped to this invocation, never
                                # an Issue that aborted before it became "covered"
 loop:
     if limit is set and dispatched >= limit: break
-    pending = derive_pending()   # recomputed every iteration, see above
+    open_issues = fetch_complete_open_issues()  # abort this run on incomplete coverage
+    pending = derive_pending(open_issues)
     if pending is empty:
         if not discussion_attempted:
             run_discussion_mode()
@@ -228,14 +230,14 @@ loop:
             continue   # recompute pending, which now includes new Issues
         else:
             break       # nothing left even after discussion mode
-    ready = resolve_dependencies(pending)   # only runs when there's something to
+    ready = resolve_dependencies(pending, open_issues)   # only runs when there's something to
                                              # dispatch this round — an empty `pending`
                                              # means every open Issue is already
                                              # covered by some contract, so a cycle or
                                              # bad reference among them is irrelevant
                                              # to this round and must not block
-                                             # Discussion Mode above. Re-lists open
-                                             # Issues itself, every round; see
+                                             # Discussion Mode above. Reuses open
+                                             # Issues from this round; see
                                              # Dependency Resolution above; raises
                                              # WorkflowBatchError → abort the whole run,
                                              # no dispatch this run
