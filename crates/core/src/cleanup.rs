@@ -158,6 +158,18 @@ pub fn check_safety(pr: &PrData, current_branch: &str, force: bool) -> crate::Re
     Ok(())
 }
 
+fn cleanup_head(pr: &PrData) -> crate::Result<&str> {
+    if pr.cross_repository != Some(false) {
+        return Err(crate::CoreError::App(
+            "Cannot clean up a fork or unverified source repository".into(),
+        ));
+    }
+    pr.head_sha
+        .as_deref()
+        .filter(|sha| matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| crate::CoreError::App("Missing verified PR head commit".into()))
+}
+
 /// Service for coordinating PR cleanup operations.
 ///
 /// Orchestrates safety checks, git operations, and worktree handling.
@@ -192,20 +204,19 @@ impl CleanupService {
             )));
         }
 
+        let sha = cleanup_head(&pr)?;
+        let local_exists =
+            args.local && crate::git_ops::matching_local_branch(&pr.head_branch, sha).await?;
+
         // 4. Delete remote branch (if requested and not dry-run)
         let mut remote_deleted = false;
         if args.remote && !args.dry_run {
-            if let Err(e) = crate::git_ops::delete_remote_branch(&pr.head_branch).await {
-                // Log error but continue (branch might not exist)
-                tracing::warn!("Failed to delete remote branch: {}", e);
-            } else {
-                remote_deleted = true;
-            }
+            remote_deleted = crate::git_ops::delete_matching_remote(&pr.head_branch, sha).await?;
         }
 
         // 5. Delete local branch (if requested and not dry-run)
         let mut local_deleted = false;
-        if args.local && !args.dry_run {
+        if local_exists && !args.dry_run {
             crate::git_ops::delete_local_branch(&pr.head_branch, args.force).await?;
             local_deleted = true;
         }
@@ -532,6 +543,8 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
             created_at: Some(jiff::Timestamp::now()),
             updated_at: Some(jiff::Timestamp::now()),
@@ -556,6 +569,8 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "main".to_string(),
             created_at: Some(jiff::Timestamp::now()),
             merged_at: None,
@@ -582,6 +597,8 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
             merged_at: None,
             created_at: Some(jiff::Timestamp::now()),
@@ -609,6 +626,8 @@ mod tests {
             },
             base_branch: "main".to_string(),
             merged_at: None,
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
             created_at: Some(jiff::Timestamp::now()),
             updated_at: Some(jiff::Timestamp::now()),
@@ -635,6 +654,8 @@ mod tests {
             },
             merged_at: None,
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
             created_at: Some(jiff::Timestamp::now()),
             updated_at: Some(jiff::Timestamp::now()),
@@ -657,6 +678,8 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: format!("feature/{number}"),
             created_at: Some(jiff::Timestamp::now()),
             updated_at: Some(jiff::Timestamp::now()),
@@ -668,6 +691,17 @@ mod tests {
             url: format!("https://github.com/test/repo/pull/{number}"),
             milestone: None,
         }
+    }
+
+    #[test]
+    fn require_same_repository_and_full_commit_for_cleanup() {
+        let mut pr = pr_fixture(1, State::Closed, true);
+        assert!(cleanup_head(&pr).is_err());
+        pr.head_sha = Some("a".repeat(40));
+        pr.cross_repository = Some(true);
+        assert!(cleanup_head(&pr).is_err());
+        pr.cross_repository = Some(false);
+        assert!(cleanup_head(&pr).is_ok());
     }
 
     fn picked(prs: &[&PrData]) -> Vec<u64> {

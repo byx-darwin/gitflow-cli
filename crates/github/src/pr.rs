@@ -20,7 +20,7 @@ use crate::{
 
 /// `gh pr` 请求的 JSON 字段列表。
 const PR_FIELDS: &str = "number,title,body,state,isDraft,author,baseRefName,headRefName,createdAt,\
-                         updatedAt,mergedAt,milestone,url";
+                         updatedAt,mergedAt,milestone,url,isCrossRepository,headRefOid";
 
 /// `gh repo view --json defaultBranchRef` 的响应类型。
 #[derive(Debug, Deserialize)]

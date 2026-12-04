@@ -103,6 +103,13 @@ struct PrUserApi {
 struct PrBranchApi {
     #[serde(default, rename = "ref")]
     branch_ref: String,
+    sha: Option<String>,
+    repo: Option<PrRepoApi>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct PrRepoApi {
+    full_name: String,
 }
 
 /// gitcode CLI 评论响应类型，兼容两种已观测形态：
@@ -171,6 +178,13 @@ impl From<PrApiResponse> for PrData {
                     id: u.id.unwrap_or_default(),
                 },
             ),
+            cross_repository: api
+                .head
+                .as_ref()
+                .and_then(|h| h.repo.as_ref())
+                .zip(api.base.as_ref().and_then(|b| b.repo.as_ref()))
+                .map(|(head, base)| head.full_name != base.full_name),
+            head_sha: api.head.as_ref().and_then(|h| h.sha.clone()),
             base_branch: api.base.map_or_else(String::new, |b| b.branch_ref),
             head_branch: api.head.map_or_else(String::new, |h| h.branch_ref),
             created_at: parse_time(api.created_at),

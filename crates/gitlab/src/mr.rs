@@ -276,6 +276,9 @@ struct MrApiResponse {
     author: Option<ApiUser>,
     #[serde(default)]
     source_branch: String,
+    source_project_id: Option<u64>,
+    target_project_id: Option<u64>,
+    sha: Option<String>,
     #[serde(default)]
     target_branch: String,
     #[serde(default)]
@@ -316,6 +319,11 @@ impl From<MrApiResponse> for PrData {
             author,
             base_branch: api.target_branch,
             head_branch: api.source_branch,
+            cross_repository: api
+                .source_project_id
+                .zip(api.target_project_id)
+                .map(|(head, base)| head != base),
+            head_sha: api.sha,
             created_at: api.created_at,
             updated_at: api.updated_at,
             merged_at: api.merged_at,

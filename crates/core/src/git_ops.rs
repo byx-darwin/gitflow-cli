@@ -64,6 +64,68 @@ pub async fn delete_remote_branch(branch: &str) -> Result<()> {
     Ok(())
 }
 
+async fn git_text(args: &[&str]) -> Result<String> {
+    let output = Command::new("git")
+        .args(args)
+        .output()
+        .await
+        .map_err(|e| crate::CoreError::App(format!("Failed to run git: {e}")))?;
+    if !output.status.success() {
+        return Err(crate::CoreError::App(format!(
+            "git {} failed",
+            args.first().unwrap_or(&"")
+        )));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+fn matches_tip(tip: &str, expected: &str) -> Result<bool> {
+    if tip.is_empty() {
+        return Ok(false);
+    }
+    if tip != expected {
+        return Err(crate::CoreError::App(
+            "Branch now points to a different commit; refusing cleanup".into(),
+        ));
+    }
+    Ok(true)
+}
+
+pub(crate) async fn matching_local_branch(branch: &str, expected: &str) -> Result<bool> {
+    let reference = format!("refs/heads/{branch}");
+    git_text(&["check-ref-format", &reference]).await?;
+    let refs = git_text(&[
+        "for-each-ref",
+        "--format=%(objectname) %(refname)",
+        &reference,
+    ])
+    .await?;
+    let tip = refs
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .find(|(_, name)| *name == reference);
+    matches_tip(tip.map_or("", |(oid, _)| oid), expected)
+}
+
+pub(crate) async fn delete_matching_remote(branch: &str, expected: &str) -> Result<bool> {
+    let reference = format!("refs/heads/{branch}");
+    git_text(&["check-ref-format", &reference]).await?;
+    let fetch = git_text(&["remote", "get-url", "origin"]).await?;
+    let push = git_text(&["remote", "get-url", "--push", "--all", "origin"]).await?;
+    if fetch != push {
+        return Err(crate::CoreError::App(
+            "Origin uses a different push destination; refusing cleanup".into(),
+        ));
+    }
+    let refs = git_text(&["ls-remote", "--refs", "origin", &reference]).await?;
+    if !matches_tip(refs.split_whitespace().next().unwrap_or(""), expected)? {
+        return Ok(false);
+    }
+    let lease = format!("--force-with-lease={reference}:{expected}");
+    git_text(&["push", &lease, "origin", &format!(":{reference}")]).await?;
+    Ok(true)
+}
+
 /// Check if the current directory is inside a git worktree.
 ///
 /// A worktree is detected by checking if `.git` is a file (not a directory).

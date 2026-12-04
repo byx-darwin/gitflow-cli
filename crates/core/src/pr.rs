@@ -44,6 +44,12 @@ pub struct PrData {
     /// 来源分支。
     #[serde(alias = "headRefName")]
     pub head_branch: String,
+    /// Provider-confirmed fork status. Missing identity prevents automatic cleanup.
+    #[serde(alias = "isCrossRepository", skip_serializing_if = "Option::is_none")]
+    pub cross_repository: Option<bool>,
+    /// Full source commit recorded by the platform.
+    #[serde(alias = "headRefOid", skip_serializing_if = "Option::is_none")]
+    pub head_sha: Option<String>,
     /// 创建时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub created_at: Option<Timestamp>,
