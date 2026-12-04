@@ -67,29 +67,51 @@ async fn test_should_read_pr_changes_and_release_assets() {
     );
 }
 
-#[tokio::test]
-async fn test_should_read_actions_jobs_and_logs_by_native_id() {
-    let config = TestConfig::from_env_lenient();
-    if config.gitcode_test_repo.is_none() {
-        return;
-    }
-
-    let scratch = scratch_repo_dir("https://gitcode.com/atomgit-cli/cli.git")
-        .await
-        .expect("scratch repo");
-    let runner = runner(&config, scratch.path());
-    let runs = read(&runner, &["pipeline", "status", "--branch", "main"]).await;
-    let id = runs
-        .as_array()
+async fn successful_actions_run(runner: &TtyRunner, branch: &str) -> String {
+    let runs = read(runner, &["pipeline", "status", "--branch", branch]).await;
+    runs.as_array()
         .expect("run list")
         .iter()
         .filter(|run| run["status"] == "success")
         .find_map(|run| run["id"].as_str())
-        .expect("successful Actions run with native ID");
+        .expect("successful Actions run with native ID")
+        .to_owned()
+}
 
-    let jobs = read(&runner, &["pipeline", "jobs", "--pipeline-id", id]).await;
+#[tokio::test]
+async fn test_should_read_actions_jobs_by_native_id() {
+    let config = TestConfig::from_env_lenient();
+    let Some(repo) = config.gitcode_test_repo.as_deref() else {
+        return;
+    };
+    let branch = fixture("E2E_GITCODE_ACTIONS_BRANCH", "main");
+
+    let scratch = scratch_repo_dir(&format!("https://gitcode.com/{repo}.git"))
+        .await
+        .expect("scratch repo");
+    let runner = runner(&config, scratch.path());
+    let id = successful_actions_run(&runner, &branch).await;
+
+    let jobs = read(&runner, &["pipeline", "jobs", "--pipeline-id", &id]).await;
     assert!(jobs.as_array().is_some_and(|jobs| !jobs.is_empty()));
-    let logs = read(&runner, &["pipeline", "logs", "--pipeline-id", id]).await;
+}
+
+#[tokio::test]
+#[ignore = "requires a runner that can download GitCode log archives"]
+async fn test_should_download_actions_logs_by_native_id() {
+    let config = TestConfig::from_env_lenient();
+    let Some(repo) = config.gitcode_test_repo.as_deref() else {
+        return;
+    };
+    let branch = fixture("E2E_GITCODE_ACTIONS_BRANCH", "main");
+
+    let scratch = scratch_repo_dir(&format!("https://gitcode.com/{repo}.git"))
+        .await
+        .expect("scratch repo");
+    let runner = runner(&config, scratch.path());
+    let id = successful_actions_run(&runner, &branch).await;
+
+    let logs = read(&runner, &["pipeline", "logs", "--pipeline-id", &id]).await;
     assert_eq!(logs["pipeline_id"], id);
     assert!(
         logs["logs"]
