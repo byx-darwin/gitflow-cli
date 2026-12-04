@@ -797,18 +797,40 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
-    /// 查询仓库配置的默认分支。
-    ///
-    /// GitCode CLI 无对应查询能力（先例：`merge --auto`），直接返回
-    /// [`CoreError::Platform`]，不发起任何 CLI 调用。
+    /// 查询目标仓库配置的默认分支。
     ///
     /// # Errors
     ///
-    /// 恒定返回错误：GitCode 平台不支持此查询。
+    /// 当仓库元数据无法读取或没有有效的默认分支时返回错误。
     async fn default_branch(&self) -> Result<String> {
-        Err(CoreError::Platform(
-            "GitCode CLI 不支持查询仓库默认分支。请显式传入 --base，或改用 GitHub/GitLab。".into(),
-        ))
+        #[derive(Deserialize)]
+        struct RepositoryMetadata {
+            default_branch: Option<String>,
+        }
+
+        let output = self
+            .runner
+            .run(
+                &crate::gitcode_binary(),
+                &["repo", "view", &self.repo, "--json"],
+            )
+            .await
+            .map_err(|e| CoreError::Platform(format!("Failed to read GitCode repository: {e}")))?;
+        if !output.status.success() {
+            return Err(parse_gitcode_error(&output.stderr).into());
+        }
+
+        let metadata: RepositoryMetadata =
+            serde_json::from_slice(&output.stdout).map_err(CoreError::Serialization)?;
+        metadata
+            .default_branch
+            .filter(|branch| !branch.trim().is_empty())
+            .ok_or_else(|| {
+                CoreError::Platform(format!(
+                    "GitCode repository {} has no default branch",
+                    self.repo
+                ))
+            })
     }
 }
 
@@ -1831,19 +1853,22 @@ mod tests {
     // --- default_branch() tests ---
 
     #[tokio::test]
-    async fn test_should_error_without_cli_call_for_default_branch() {
-        use crate::runner::RecordingMockRunner;
-
-        let runner = RecordingMockRunner::success("should not be called");
+    async fn test_should_read_default_branch_from_repository_metadata() {
+        let runner = MockCommandRunner::success(r#"{"default_branch":"dev"}"#);
         let provider = GitCodePrProvider::with_runner("group/project", runner.clone());
 
-        let result = provider.default_branch().await;
-
-        assert!(result.is_err());
+        assert_eq!(provider.default_branch().await.unwrap(), "dev");
         assert_eq!(
-            runner.calls(),
-            [] as [std::vec::Vec<std::string::String>; 0]
+            runner.recorded_calls()[0].1,
+            ["repo", "view", "group/project", "--json"]
         );
+    }
+
+    #[tokio::test]
+    async fn test_should_reject_unset_default_branch() {
+        let runner = MockCommandRunner::success(r#"{"default_branch":null}"#);
+        let provider = GitCodePrProvider::with_runner("group/project", runner);
+        assert!(provider.default_branch().await.is_err());
     }
 }
 

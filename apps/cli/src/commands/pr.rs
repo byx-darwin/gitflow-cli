@@ -276,7 +276,17 @@ pub async fn handle(
                 Box::new(GitLabMrProvider::with_remote_url(repo, remote_url))
             }
         }
-        "gitcode" => Box::new(GitCodePrProvider::new(repo)),
+        "gitcode" => {
+            let base_repo = if let PrCommand::Create {
+                repo: Some(target), ..
+            } = &command
+            {
+                target.as_str()
+            } else {
+                repo
+            };
+            Box::new(GitCodePrProvider::new(base_repo))
+        }
         other => {
             return Err(miette::miette!(
                 "Platform '{other}' not yet supported for pr commands"
@@ -716,7 +726,7 @@ fn resolve_head(head: Option<String>) -> miette::Result<String> {
 
 /// 将 provider 查询到的默认分支结果落地为最终使用的 base 分支名。
 ///
-/// 查询失败（含平台不支持，如 GitCode）时回退 `"main"`，不中断 `pr create` 流程。
+/// 查询失败时回退 `"main"`，不中断 `pr create` 流程。
 fn resolve_default_branch(detected: gitflow_core::Result<String>) -> String {
     detected.unwrap_or_else(|e| {
         tracing::debug!(error = %e, "default_branch query failed, falling back to \"main\"");
