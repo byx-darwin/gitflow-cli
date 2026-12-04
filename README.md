@@ -106,7 +106,7 @@ rgf pr create --title "fix: xxx" --body "..."
 |------|---------|------|
 | **GitHub** | `gh` (v2.0.0+) | Issue / PR / Release / Review / Pipeline / Repo（含 Enterprise） |
 | **GitLab** | `glab` (v1.30.0+) | Issue / PR(MR) / Release / Review / Pipeline / Repo（含自建实例） |
-| **GitCode** | `gitcode` (v0.6.0+) | Issue / PR(MR) / Release / Review / Pipeline / Repo |
+| **GitCode** | `gitcode` (v0.6.0+) | Issue / PR / Release / Review / Commit / Label / Milestone / Actions (tested with 0.19.0) |
 
 ```bash
 rgf issue list                                  # 自动检测（基于 git remote）

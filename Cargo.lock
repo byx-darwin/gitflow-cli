@@ -1029,6 +1029,7 @@ dependencies = [
  "tokio",
  "tracing",
  "which",
+ "zip",
 ]
 
 [[package]]
