@@ -206,7 +206,9 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitHubPrProvider<R> {
         })?;
 
         // Fetch full PR details via view
-        self.view(pr_number).await
+        Self::with_runner(repo, self.runner.clone())
+            .view(pr_number)
+            .await
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {

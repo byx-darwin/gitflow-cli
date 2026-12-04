@@ -437,7 +437,13 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitLabMrProvider<R> {
         })?;
 
         // Fetch full MR details via view
-        self.view(mr_iid).await
+        Self::with_runner_and_repo_target(
+            args.repo.as_deref().unwrap_or(&self.repo),
+            repo,
+            self.runner.clone(),
+        )
+        .view(mr_iid)
+        .await
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {

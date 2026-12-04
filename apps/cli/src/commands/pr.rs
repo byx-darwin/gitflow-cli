@@ -267,26 +267,22 @@ pub async fn handle(
         let output = CliOutput::success(report, "local", "pr precheck");
         return print_output(&output, &output_format);
     }
+    let target_repo = match &command {
+        PrCommand::Create {
+            repo: Some(target), ..
+        } => target.as_str(),
+        _ => repo,
+    };
     let provider: Box<dyn PrProvider> = match platform {
-        "github" => Box::new(GitHubPrProvider::new(repo)),
+        "github" => Box::new(GitHubPrProvider::new(target_repo)),
         "gitlab" => {
-            if remote_url.is_empty() {
-                Box::new(GitLabMrProvider::new(repo))
+            if remote_url.is_empty() || target_repo != repo {
+                Box::new(GitLabMrProvider::new(target_repo))
             } else {
                 Box::new(GitLabMrProvider::with_remote_url(repo, remote_url))
             }
         }
-        "gitcode" => {
-            let base_repo = if let PrCommand::Create {
-                repo: Some(target), ..
-            } = &command
-            {
-                target.as_str()
-            } else {
-                repo
-            };
-            Box::new(GitCodePrProvider::new(base_repo))
-        }
+        "gitcode" => Box::new(GitCodePrProvider::new(target_repo)),
         other => {
             return Err(miette::miette!(
                 "Platform '{other}' not yet supported for pr commands"
