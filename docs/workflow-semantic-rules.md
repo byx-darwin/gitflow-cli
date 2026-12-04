@@ -1,6 +1,6 @@
 # Workflow semantic rule checks (Issue #388)
 
-`gf workflow semantic-check` adds optional Jev observations at the planning, execution, and delivery phases. It reads the repository's versioned allowlist at `config/workflow-semantic-rules.json` and records results in the active workflow contract's `semantic_checks` array. The contract's normal phase gates, tests, lint, security checks, user approvals, and permissions remain authoritative.
+`rgf workflow semantic-check` adds optional Jev observations at the planning, execution, and delivery phases. It reads the repository's versioned allowlist at `config/workflow-semantic-rules.json` and records results in the active workflow contract's `semantic_checks` array. The contract's normal phase gates, tests, lint, security checks, user approvals, and permissions remain authoritative.
 
 ## Write a rule
 
@@ -25,8 +25,8 @@ Prepare an input file:
 Then run from the repository root, with an active contract in phase 3:
 
 ```sh
-gf workflow semantic-check --workflow-id wf-2026-09-22-001 --input .cache/workflows/semantic-input.json
-GF_DECISION_PROVIDER=jev gf workflow semantic-check --workflow-id wf-2026-09-22-001 --input .cache/workflows/semantic-input.json --live
+rgf workflow semantic-check --workflow-id wf-2026-09-22-001 --input .cache/workflows/semantic-input.json
+GF_DECISION_PROVIDER=jev rgf workflow semantic-check --workflow-id wf-2026-09-22-001 --input .cache/workflows/semantic-input.json --live
 ```
 
 The first invocation records `unavailable` for matched rules because live provider use is opt-in. `--response FILE` accepts a JSON object keyed by rule ID, with each value a provider-neutral `DecisionResponse`, for offline replay. `--rules FILE` selects a different versioned repository policy during testing. Omit `--live` to disable Jev immediately. To disable all semantic checks, set `rules` to `[]` in the policy; the command records `not_applicable` with the policy version. Missing/failed Jev calls return successfully with `unavailable`; they do not pause the workflow.
@@ -35,4 +35,4 @@ Each audit record contains the actual policy version, phase, rule ID, matched pa
 
 ## Test and rollout
 
-Run `cargo test -p gitflow-core workflow_semantic`, `cargo test -p gitflow-cli --bin gf`, and validate both JSON schema files. Replay labeled cases through `gf decide eval` and `gf decide calibrate` before considering stronger policy. Check hit/miss/not-applicable paths, high and low confidence, malformed responses, provider timeouts, and prompt injection summaries. The included examples and synthetic tests establish plumbing only; they do not measure real-world accuracy or justify `require_review`.
+Run `cargo test -p gitflow-core workflow_semantic`, `cargo test -p gitflow-cli --bin rgf`, and validate both JSON schema files. Replay labeled cases through `rgf decide eval` and `rgf decide calibrate` before considering stronger policy. Check hit/miss/not-applicable paths, high and low confidence, malformed responses, provider timeouts, and prompt injection summaries. The included examples and synthetic tests establish plumbing only; they do not measure real-world accuracy or justify `require_review`.

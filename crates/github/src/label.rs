@@ -4,7 +4,6 @@
 //! [`MilestoneProvider`] trait，支持标签和里程碑的完整生命周期管理。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, fetch_capped,
     label::{
@@ -13,6 +12,7 @@ use gitflow_core::{
     },
     types::State,
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -345,9 +345,7 @@ impl From<MilestoneApiResponse> for MilestoneData {
             } else {
                 State::Open
             },
-            due_on: api.due_on.and_then(|s| {
-                DateTime::parse_from_rfc3339(&s).map_or(None, |dt| Some(dt.with_timezone(&Utc)))
-            }),
+            due_on: api.due_on.and_then(|s| s.parse::<Timestamp>().ok()),
             closed_issues: api.closed_issues,
             open_issues: api.open_issues,
         }
@@ -371,7 +369,10 @@ impl<R: CommandRunner + 'static> MilestoneProvider for GitHubMilestoneProvider<R
         }
 
         if let Some(ref due) = args.due_on {
-            cmd.arg("-f").arg(format!("due_on={}", due.to_rfc3339()));
+            cmd.arg("-f").arg(format!(
+                "due_on={}",
+                due.display_with_offset(jiff::tz::Offset::UTC)
+            ));
         }
 
         let output = cmd
@@ -437,7 +438,10 @@ impl<R: CommandRunner + 'static> MilestoneProvider for GitHubMilestoneProvider<R
         }
 
         if let Some(ref due) = args.due_on {
-            cmd.arg("-f").arg(format!("due_on={}", due.to_rfc3339()));
+            cmd.arg("-f").arg(format!(
+                "due_on={}",
+                due.display_with_offset(jiff::tz::Offset::UTC)
+            ));
         }
 
         let output = cmd.output().await.map_err(|e| {

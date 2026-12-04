@@ -13,12 +13,23 @@ use std::{fs, path::Path, process::Command};
 
 use serde_json::json;
 
+fn fixture_command(program: &str, root: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.current_dir(root);
+    for var in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_CEILING_DIRECTORIES",
+    ] {
+        command.env_remove(var);
+    }
+    command
+}
+
 fn git(root: &Path, args: &[&str]) {
-    let output = Command::new("git")
-        .args(args)
-        .current_dir(root)
-        .output()
-        .unwrap();
+    let output = fixture_command("git", root).args(args).output().unwrap();
     assert!(
         output.status.success(),
         "git failed: {}",
@@ -26,10 +37,9 @@ fn git(root: &Path, args: &[&str]) {
     );
 }
 
-fn gf(root: &Path, args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_gf"))
+fn rgf(root: &Path, args: &[&str]) -> std::process::Output {
+    fixture_command(env!("CARGO_BIN_EXE_rgf"), root)
         .args(args)
-        .current_dir(root)
         .output()
         .unwrap()
 }
@@ -65,13 +75,13 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         json!({"schemaVersion":1,"requiredIds":["item_0","item_1"]}).to_string(),
     )
     .unwrap();
-    git(root, &["init", "-q"]);
+    git(root, &["init", "-q", "--template="]);
     git(root, &["config", "user.name", "Context Test"]);
     git(root, &["config", "user.email", "context@example.invalid"]);
     git(root, &["add", "."]);
     git(root, &["commit", "-qm", "fixture"]);
 
-    let built = gf(
+    let built = rgf(
         root,
         &[
             "workflow",
@@ -122,7 +132,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         contract
     );
 
-    let restored = gf(
+    let restored = rgf(
         root,
         &[
             "workflow",
@@ -147,7 +157,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         ("--source", "docs/item_1.md"),
         ("--keyword", "Archive item 1"),
     ] {
-        let recovered = gf(
+        let recovered = rgf(
             root,
             &[
                 "workflow",
@@ -177,7 +187,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
         response.to_string(),
     )
     .unwrap();
-    let inferred = gf(
+    let inferred = rgf(
         root,
         &[
             "workflow",
@@ -213,7 +223,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
     assert!(!persisted.contains("answers"));
 
     fs::write(root.join("docs/item_1.md"), "Changed evidence 1\n").unwrap();
-    let stale = gf(
+    let stale = rgf(
         root,
         &[
             "workflow",

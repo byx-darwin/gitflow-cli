@@ -130,7 +130,7 @@ def render_dashboard(input_dir, output_path):
         "<!DOCTYPE html>\n"
         '<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n'
         '<meta http-equiv="refresh" content="5">\n'
-        "<title>gf-workflow Dashboard</title>\n"
+        "<title>rgf-workflow Dashboard</title>\n"
         f"<style>{STYLE}</style>\n</head>\n<body>\n"
         f'<div class="banner">{html.escape(BANNER_TEXT)}</div>\n'
         f"{body}\n</body>\n</html>\n"

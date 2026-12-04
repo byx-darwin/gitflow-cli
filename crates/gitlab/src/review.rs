@@ -13,12 +13,12 @@
 //! 构造符合 [`ReviewData`] 的返回值。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, Result,
     review::{ReviewData, ReviewProvider, ReviewState},
     types::UserSummary,
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -94,7 +94,7 @@ struct NoteApiResponse {
     #[serde(default)]
     author: Option<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
 }
 
 /// JSON 输出中的用户信息。
@@ -189,9 +189,9 @@ impl<R: CommandRunner + 'static> ReviewProvider for GitLabReviewProvider<R> {
             // `glab mr approve` returns no timestamp of its own, but approval
             // is a synchronous action happening at this exact instant — this
             // is NOT backfilling an unknown historical value (the #380/#366
-            // bug class), so Utc::now() is correct here and intentionally
+            // bug class), so Timestamp::now() is correct here and intentionally
             // stays a plain value, not a fallback (#380 design §3.3).
-            submitted_at: Some(Utc::now()),
+            submitted_at: Some(Timestamp::now()),
         })
     }
 

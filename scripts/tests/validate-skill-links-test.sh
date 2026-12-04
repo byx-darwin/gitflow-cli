@@ -31,19 +31,19 @@ expect_exit() { # $1=expected code, $2=test name
 
 # --- Case 1: all references resolve -> exit 0 ---
 setup_fixture
-mkdir -p "$fixture_root/gf-demo/references"
-cat > "$fixture_root/gf-demo/SKILL.md" <<'EOF'
+mkdir -p "$fixture_root/rgf-demo/references"
+cat > "$fixture_root/rgf-demo/SKILL.md" <<'EOF'
 See [checklist](references/rust.md) for details.
 Load `references/rust.md` when Cargo.toml is present.
 EOF
-touch "$fixture_root/gf-demo/references/rust.md"
+touch "$fixture_root/rgf-demo/references/rust.md"
 expect_exit 0 "resolving link and load target pass"
 teardown_fixture
 
 # --- Case 2: broken backticked load target -> exit 1 ---
 setup_fixture
-mkdir -p "$fixture_root/gf-demo/references"
-cat > "$fixture_root/gf-demo/references/detector.md" <<'EOF'
+mkdir -p "$fixture_root/rgf-demo/references"
+cat > "$fixture_root/rgf-demo/references/detector.md" <<'EOF'
 | `Gemfile` | Ruby | `references/ruby.md` |
 EOF
 expect_exit 1 "broken load target detected"
@@ -51,8 +51,8 @@ teardown_fixture
 
 # --- Case 3: broken markdown link -> exit 1 ---
 setup_fixture
-mkdir -p "$fixture_root/gf-demo"
-cat > "$fixture_root/gf-demo/SKILL.md" <<'EOF'
+mkdir -p "$fixture_root/rgf-demo"
+cat > "$fixture_root/rgf-demo/SKILL.md" <<'EOF'
 See [taxonomy](../references/missing.md).
 EOF
 expect_exit 1 "broken markdown link detected"
@@ -60,8 +60,8 @@ teardown_fixture
 
 # --- Case 4: non-reference paths are skipped -> exit 0 ---
 setup_fixture
-mkdir -p "$fixture_root/gf-demo"
-cat > "$fixture_root/gf-demo/SKILL.md" <<'EOF'
+mkdir -p "$fixture_root/rgf-demo"
+cat > "$fixture_root/rgf-demo/SKILL.md" <<'EOF'
 Visit [site](https://example.com/x.md) or [anchor](#section).
 Write output to `/tmp/report.md` — absolute, not a reference.
 Template path `docs/report-<YYYY-MM-DD>.md` uses a placeholder.
@@ -73,11 +73,11 @@ teardown_fixture
 
 # --- Case 5: load target resolves against skill root, not container dir -> exit 0 ---
 setup_fixture
-mkdir -p "$fixture_root/gf-demo/references"
-cat > "$fixture_root/gf-demo/references/detector.md" <<'EOF'
+mkdir -p "$fixture_root/rgf-demo/references"
+cat > "$fixture_root/rgf-demo/references/detector.md" <<'EOF'
 | `Cargo.toml` | Rust | `references/rust.md` |
 EOF
-touch "$fixture_root/gf-demo/references/rust.md"
+touch "$fixture_root/rgf-demo/references/rust.md"
 expect_exit 0 "load target resolves against skill root"
 teardown_fixture
 

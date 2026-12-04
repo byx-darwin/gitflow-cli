@@ -9,12 +9,12 @@
 //! 反序列化，然后通过 `From` 实现转换为核心类型 [`IssueData`]。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, fetch_capped,
     issue::{CreateIssueArgs, EditIssueArgs, IssueData, IssueProvider, ListIssueArgs},
     types::{CommentData, Label, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -230,9 +230,9 @@ struct IssueApiResponse {
     #[serde(default)]
     assignees: Vec<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
     #[serde(default)]
     web_url: Option<String>,
     #[serde(default)]
@@ -287,7 +287,7 @@ struct CommentApiResponse {
     #[serde(default)]
     author: Option<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
 }
 
 impl From<CommentApiResponse> for CommentData {
@@ -1011,11 +1011,11 @@ mod tests {
         assert_eq!(issue.author.id, "0");
         assert!(
             issue.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             issue.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1032,7 +1032,7 @@ mod tests {
         let comment: CommentData = api.into();
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1063,20 +1063,20 @@ mod tests {
     fn test_should_deserialize_issue_with_milestone() {
         // Real shape captured from `glab issue view --output json` against
         // http://192.168.230.23/iproost/iproost-docs issue #10 (milestone iid 2,
-        // title "gf-357-test-milestone") on 2026-09-21. Trimmed to the fields
+        // title "rgf-357-test-milestone") on 2026-09-21. Trimmed to the fields
         // this module reads; GitLab's full milestone object also has
         // `group_id`, `project_id`, `start_date`, `due_date`, `web_url`,
         // `updated_at`, `created_at`, `expired`, all ignored here.
         let json = r#"{
             "iid": 10,
-            "title": "gf-357 milestone test issue",
+            "title": "rgf-357 milestone test issue",
             "description": "temp test issue for milestone shape investigation",
             "state": "opened",
             "labels": [],
             "milestone": {
                 "id": 2,
                 "iid": 2,
-                "title": "gf-357-test-milestone",
+                "title": "rgf-357-test-milestone",
                 "state": "active"
             },
             "web_url": "http://192.168.230.23/iproost/iproost-docs/-/work_items/10"
@@ -1087,7 +1087,7 @@ mod tests {
             issue.milestone,
             Some(gitflow_core::types::MilestoneRef {
                 number: 2,
-                title: "gf-357-test-milestone".into(),
+                title: "rgf-357-test-milestone".into(),
             })
         );
     }
@@ -1845,7 +1845,7 @@ mod tests {
     fn test_should_return_empty_when_no_label_not_found_in_glab_stderr() {
         let stderr = b"glab: Not logged in";
         let missing = extract_missing_labels_from_error(stderr);
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     // --- add_labels: auto-create missing labels ---
@@ -2235,7 +2235,7 @@ mod contract_tests {
         assert_eq!(issues.len(), 1);
         let issue = &issues[0];
         assert_eq!(issue.number, 10);
-        assert!(!issue.title.is_empty());
+        assert_ne!(issue.title, "");
         assert_eq!(issue.state, gitflow_core::types::State::Open);
     }
 }

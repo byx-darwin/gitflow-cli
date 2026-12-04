@@ -22,7 +22,7 @@ ruvector.db
 .gemini/
 .copilot/
 
-# Git worktrees (created by gf-workflow Phase 3)
+# Git worktrees (created by rgf-workflow Phase 3)
 .worktree/
 
 # Secrets and credentials

@@ -1,4 +1,4 @@
-//! `gf skills` 子命令实现。
+//! `rgf skills` 子命令实现。
 //!
 //! 管理 gitflow Skills 的安装、列出和卸载。
 //! Skills 可以从仓库的 `skills/` 目录复制，也可以从编译时嵌入的
@@ -105,7 +105,7 @@ impl AgentPlatform {
 /// Skills 管理命令集合。
 #[derive(Debug, Subcommand)]
 pub enum SkillsCommand {
-    /// Suggest known gf skills for a task without installing or invoking them.
+    /// Suggest known rgf skills for a task without installing or invoking them.
     Suggest(SuggestArgs),
     /// 安装 skills（默认项目级 `.claude/skills/`，-g 切换全局）
     Install(InstallArgs),
@@ -113,7 +113,7 @@ pub enum SkillsCommand {
     List(ListArgs),
     /// 卸载已安装的 skills
     Uninstall(UninstallArgs),
-    /// 更新已安装的 skills（等价于 install --force，覆盖所有 `gf-*` skills）
+    /// 更新已安装的 skills（等价于 install --force，覆盖所有 `rgf-*` skills）
     Update(SkillsUpdateArgs),
 }
 
@@ -199,7 +199,7 @@ pub struct UninstallArgs {
     pub custom_path: Option<String>,
 }
 
-/// `gf skills update` 参数。
+/// `rgf skills update` 参数。
 #[derive(Debug, Args)]
 pub struct SkillsUpdateArgs {
     /// 从全局用户目录更新
@@ -288,7 +288,7 @@ fn skills_source_dir() -> PathBuf {
 
 /// 技能来源类型。
 ///
-/// 与运行时检测（`skills/gf-workflow/references.md` 哨兵表）共享同一份权威定义；
+/// 与运行时检测（`skills/rgf-workflow/references.md` 哨兵表）共享同一份权威定义；
 /// 修改哨兵规则时两处必须同步（测试 `test_sentinel_rules_match_references` 守护）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SkillSourceKind {
@@ -364,7 +364,7 @@ pub fn detect_skill_sources(home: &Path) -> Vec<SkillSourceKind> {
 /// 安装时技能来源前置检查（`install_skills` Step 0，Issue #141）。
 ///
 /// 仅 Claude 平台执行；其他平台提示跳过。两来源皆无时返回错误（非 0 退出码）
-/// 并打印三条安装引导——硬阻断，保证「装了 gf-workflow 就必然能跑」。
+/// 并打印三条安装引导——硬阻断，保证「装了 rgf-workflow 就必然能跑」。
 ///
 /// # Errors
 ///
@@ -384,7 +384,7 @@ fn check_skill_source(platform: AgentPlatform) -> miette::Result<()> {
 /// `mattpocock-skills` / `npx skills` 均要求 Node.js ≥ 22.20.0，
 /// 早期文档缺此说明导致用户装技能来源时踩坑（Issue #192）。
 const SKILL_SOURCE_GUIDANCE: &str = "\
-⛔ 未检测到任何技能来源，gf-workflow 无法运行。请先安装其一：
+⛔ 未检测到任何技能来源，rgf-workflow 无法运行。请先安装其一：
   · claude plugins install superpowers
   · claude plugins install mattpocock-skills
   · npx skills@latest add mattpocock/skills
@@ -406,7 +406,7 @@ fn check_skill_source_at(home: &Path) -> miette::Result<()> {
 // Command handlers
 // ---------------------------------------------------------------------------
 
-/// 处理 `gf skills` 命令。
+/// 处理 `rgf skills` 命令。
 pub async fn handle(command: &SkillsCommand, output: crate::OutputFormat) -> miette::Result<()> {
     match command {
         SkillsCommand::Suggest(args) => super::skills_suggest::handle(args, output).await,
@@ -482,7 +482,7 @@ struct CopySkillsResult {
     failures: Vec<String>,
 }
 
-/// 将源目录下的 `gf-*` skills 复制到目标目录。
+/// 将源目录下的 `rgf-*` skills 复制到目标目录。
 ///
 /// `force` 为 `true` 时覆盖已存在项；否则跳过。
 /// 单个 skill 复制失败时跳过并记录到 `failures`，不中止整体流程。
@@ -505,7 +505,7 @@ fn copy_skills_dir(source: &Path, target: &Path, force: bool) -> miette::Result<
         let name = entry.file_name();
         let name_str = name.to_string_lossy();
 
-        if !name_str.starts_with("gf-") {
+        if !name_str.starts_with("rgf-") {
             continue;
         }
 
@@ -543,8 +543,8 @@ fn copy_skills_dir(source: &Path, target: &Path, force: bool) -> miette::Result<
     Ok(result)
 }
 
-/// 更新已安装的 skills：从当前 binary 内嵌数据覆盖所有 `gf-*` skills。
-/// 等价于 `gf skills install --force`，但不做技能来源检查。
+/// 更新已安装的 skills：从当前 binary 内嵌数据覆盖所有 `rgf-*` skills。
+/// 等价于 `rgf skills install --force`，但不做技能来源检查。
 ///
 /// # Errors
 ///
@@ -616,7 +616,7 @@ fn install_skills_bundled(target: &std::path::Path, args: &InstallArgs) -> miett
     for (path, data) in SKILLS {
         let parts: Vec<&str> = path.split('/').collect();
         if parts.len() >= 2
-            && parts.first().is_some_and(|f| f.starts_with("gf-"))
+            && parts.first().is_some_and(|f| f.starts_with("rgf-"))
             && let Some(&first) = parts.first()
         {
             let relative = &path[first.len() + 1..];
@@ -802,14 +802,14 @@ fn list_skills(args: &ListArgs) -> miette::Result<()> {
     {
         let entry = entry.map_err(|e| miette::miette!("读取目录项失败: {e}"))?;
         let name_str = entry.file_name().to_string_lossy().into_owned();
-        if name_str.starts_with("gf-") {
+        if name_str.starts_with("rgf-") {
             println!("  {name_str}");
             found += 1;
         }
     }
 
     if found == 0 {
-        println!("(未安装任何 gf skills)");
+        println!("(未安装任何 rgf skills)");
     } else {
         println!();
         println!("共 {found} 个 skills");
@@ -839,7 +839,7 @@ fn uninstall_skills(args: &UninstallArgs) -> miette::Result<()> {
     {
         let entry = entry.map_err(|e| miette::miette!("读取目录项失败: {e}"))?;
         let name_str = entry.file_name().to_string_lossy().into_owned();
-        if name_str.starts_with("gf-") {
+        if name_str.starts_with("rgf-") {
             let path = entry.path();
             if path.is_dir() {
                 std::fs::remove_dir_all(&path)
@@ -854,7 +854,7 @@ fn uninstall_skills(args: &UninstallArgs) -> miette::Result<()> {
     }
 
     if removed == 0 {
-        println!("(未安装任何 gf skills)");
+        println!("(未安装任何 rgf skills)");
     } else {
         println!();
         println!("已卸载 {removed} 个 skills");
@@ -1301,7 +1301,7 @@ mod tests {
     #[test]
     fn test_detect_empty_home_finds_nothing() {
         let tmp = tempfile::tempdir().expect("temp dir");
-        assert!(detect_skill_sources(tmp.path()).is_empty());
+        assert_eq!(detect_skill_sources(tmp.path()), [] as [SkillSourceKind; 0]);
     }
 
     #[test]
@@ -1373,17 +1373,17 @@ mod tests {
     // skills update tests
     // -----------------------------------------------------------------------
 
-    /// 构造临时源目录，写入若干 gf-* skills 与一个非 gf 目录。
+    /// 构造临时源目录，写入若干 rgf-* skills 与一个非 rgf 目录。
     fn seed_source(tmp: &tempfile::TempDir, names: &[&str]) {
         for name in names {
             let dir = tmp.path().join("source").join(name);
             std::fs::create_dir_all(&dir).expect("create source skill dir");
             std::fs::write(dir.join("SKILL.md"), format!("# {name}\n")).expect("write SKILL.md");
         }
-        std::fs::create_dir_all(tmp.path().join("source/not-a-skill")).expect("create non-gf dir");
+        std::fs::create_dir_all(tmp.path().join("source/not-a-skill")).expect("create non-rgf dir");
     }
 
-    /// 构造临时目标目录，写入若干已安装 gf-* skills。
+    /// 构造临时目标目录，写入若干已安装 rgf-* skills。
     fn seed_target(tmp: &tempfile::TempDir, names: &[&str]) {
         for name in names {
             let dir = tmp.path().join("target").join(name);
@@ -1395,40 +1395,40 @@ mod tests {
     #[test]
     fn test_copy_skills_dir_overwrites_existing() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        seed_source(&tmp, &["gf-alpha"]);
-        seed_target(&tmp, &["gf-alpha"]);
+        seed_source(&tmp, &["rgf-alpha"]);
+        seed_target(&tmp, &["rgf-alpha"]);
 
         let result = copy_skills_dir(&tmp.path().join("source"), &tmp.path().join("target"), true)
             .expect("copy");
         assert_eq!(result.installed, 0);
         assert_eq!(result.overwritten, 1);
         assert_eq!(result.skipped, 0);
-        assert!(result.failures.is_empty());
+        assert_eq!(result.failures, [] as [String; 0]);
 
-        let content = std::fs::read_to_string(tmp.path().join("target/gf-alpha/SKILL.md"))
+        let content = std::fs::read_to_string(tmp.path().join("target/rgf-alpha/SKILL.md"))
             .expect("read updated");
-        assert_eq!(content, "# gf-alpha\n", "content must be replaced");
+        assert_eq!(content, "# rgf-alpha\n", "content must be replaced");
     }
 
     #[test]
     fn test_copy_skills_dir_installs_new() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        seed_source(&tmp, &["gf-alpha", "gf-beta"]);
-        seed_target(&tmp, &["gf-alpha"]);
+        seed_source(&tmp, &["rgf-alpha", "rgf-beta"]);
+        seed_target(&tmp, &["rgf-alpha"]);
 
         let result = copy_skills_dir(&tmp.path().join("source"), &tmp.path().join("target"), true)
             .expect("copy");
-        assert_eq!(result.installed, 1, "gf-beta must be newly installed");
+        assert_eq!(result.installed, 1, "rgf-beta must be newly installed");
         assert_eq!(result.overwritten, 1);
-        assert!(result.failures.is_empty());
-        assert!(tmp.path().join("target/gf-beta/SKILL.md").exists());
+        assert_eq!(result.failures, [] as [String; 0]);
+        assert!(tmp.path().join("target/rgf-beta/SKILL.md").exists());
     }
 
     #[test]
     fn test_copy_skills_dir_preserves_other_dirs() {
         let tmp = tempfile::tempdir().expect("tempdir");
-        seed_source(&tmp, &["gf-alpha"]);
-        seed_target(&tmp, &["gf-alpha"]);
+        seed_source(&tmp, &["rgf-alpha"]);
+        seed_target(&tmp, &["rgf-alpha"]);
         let other = tmp.path().join("target/not-a-skill");
         std::fs::create_dir_all(&other).expect("create other dir");
         std::fs::write(other.join("README.md"), "keep me\n").expect("write other dir");
@@ -1438,7 +1438,7 @@ mod tests {
 
         assert!(
             other.join("README.md").exists(),
-            "non-gf-* dirs must be left untouched"
+            "non-rgf-* dirs must be left untouched"
         );
     }
 
@@ -1446,27 +1446,27 @@ mod tests {
     fn test_copy_skills_dir_collects_failures_and_continues() {
         let tmp = tempfile::tempdir().expect("tempdir");
         // 源: 3 个 skills
-        seed_source(&tmp, &["gf-alpha", "gf-beta", "gf-gamma"]);
-        // 目标: gf-beta 位置放一个普通文件（非目录），使 remove_dir_all 失败
+        seed_source(&tmp, &["rgf-alpha", "rgf-beta", "rgf-gamma"]);
+        // 目标: rgf-beta 位置放一个普通文件（非目录），使 remove_dir_all 失败
         std::fs::create_dir_all(tmp.path().join("target")).expect("create target");
-        std::fs::write(tmp.path().join("target/gf-beta"), "i am a file, not a dir")
+        std::fs::write(tmp.path().join("target/rgf-beta"), "i am a file, not a dir")
             .expect("write file where skill dir should be");
 
         let result = copy_skills_dir(&tmp.path().join("source"), &tmp.path().join("target"), true)
             .expect("copy_skills_dir must not abort on individual skill failure");
 
-        // gf-alpha 和 gf-gamma 必须成功安装
+        // rgf-alpha 和 rgf-gamma 必须成功安装
         assert!(
-            tmp.path().join("target/gf-alpha/SKILL.md").exists(),
-            "gf-alpha must be installed despite gf-beta failure"
+            tmp.path().join("target/rgf-alpha/SKILL.md").exists(),
+            "rgf-alpha must be installed despite rgf-beta failure"
         );
         assert!(
-            tmp.path().join("target/gf-gamma/SKILL.md").exists(),
-            "gf-gamma must be installed despite gf-beta failure"
+            tmp.path().join("target/rgf-gamma/SKILL.md").exists(),
+            "rgf-gamma must be installed despite rgf-beta failure"
         );
-        // gf-beta 必须在失败列表中
+        // rgf-beta 必须在失败列表中
         assert_eq!(result.failures.len(), 1, "exactly one failure");
-        assert_eq!(result.failures[0], "gf-beta");
+        assert_eq!(result.failures[0], "rgf-beta");
         // 计数: 2 新增 (alpha, gamma), 0 覆盖, 0 跳过
         assert_eq!(result.installed, 2);
         assert_eq!(result.overwritten, 0);

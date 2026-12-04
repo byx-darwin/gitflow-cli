@@ -4,7 +4,6 @@
 //! [`MilestoneProvider`] trait，支持标签和里程碑的完整生命周期管理。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
     label::{
@@ -331,18 +330,10 @@ impl From<MilestoneApiResponse> for MilestoneData {
             } else {
                 State::Open
             },
-            due_on: api.due_on.and_then(|s| {
-                // GitCode returns due_on as either full RFC3339 or a pure
-                // "YYYY-MM-DD" date (issue #377); fall back to the latter,
-                // anchored at midnight UTC, before giving up.
-                if let Ok(dt) = DateTime::parse_from_rfc3339(&s) {
-                    return Some(dt.with_timezone(&Utc));
-                }
-                chrono::NaiveDate::parse_from_str(&s, "%Y-%m-%d")
-                    .ok()
-                    .and_then(|d| d.and_hms_opt(0, 0, 0))
-                    .map(|naive_dt| DateTime::<Utc>::from_naive_utc_and_offset(naive_dt, Utc))
-            }),
+            due_on: api
+                .due_on
+                .as_deref()
+                .and_then(gitflow_core::label::parse_milestone_due_date),
             closed_issues: api.closed_issues,
             open_issues: api.open_issues,
         }
@@ -367,7 +358,7 @@ impl<R: CommandRunner + 'static> MilestoneProvider for GitCodeMilestoneProvider<
 
         if let Some(ref due) = args.due_on {
             cmd.arg("--due-date")
-                .arg(due.format("%Y-%m-%d").to_string());
+                .arg(due.strftime("%Y-%m-%d").to_string());
         }
 
         let output = cmd.output().await.map_err(|e| {
@@ -453,7 +444,7 @@ impl<R: CommandRunner + 'static> MilestoneProvider for GitCodeMilestoneProvider<
 
         if let Some(ref due) = args.due_on {
             cmd.arg("--due-date")
-                .arg(due.format("%Y-%m-%d").to_string());
+                .arg(due.strftime("%Y-%m-%d").to_string());
         }
 
         let output = cmd.output().await.map_err(|e| {
@@ -702,9 +693,9 @@ mod tests {
         assert_eq!(
             data.due_on,
             Some(
-                chrono::DateTime::parse_from_rfc3339("2026-08-31T00:00:00Z")
+                "2026-08-31T00:00:00Z"
+                    .parse::<jiff::Timestamp>()
                     .expect("valid rfc3339")
-                    .with_timezone(&Utc)
             ),
             "纯日期格式的 due_on 应解析为当天 UTC 零点，而不是静默丢弃为 None（#377）"
         );

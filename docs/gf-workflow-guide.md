@@ -1,6 +1,6 @@
-# gf Workflow — 完整流程指南
+# rgf Workflow — 完整流程指南
 
-基于 `gf-workflow` 四阶段闸门编排器的实操指南。配合 [CLAUDE.md](../CLAUDE.md) 的强制规则阅读。
+基于 `rgf-workflow` 四阶段闸门编排器的实操指南。配合 [CLAUDE.md](../CLAUDE.md) 的强制规则阅读。
 
 ## TL;DR
 
@@ -19,7 +19,7 @@
 
 三种模式：
 
-开始新流程时，可先运行只读的 [`gf workflow recommend`](./workflow-recommendation.md) 查看现有规则模式与可选 Jev 建议；实际模式仍在确认后写入合同。
+开始新流程时，可先运行只读的 [`rgf workflow recommend`](./workflow-recommendation.md) 查看现有规则模式与可选 Jev 建议；实际模式仍在确认后写入合同。
 
 | 模式 | 适用场景 | 必选子技能 |
 |---|---|---|
@@ -29,19 +29,19 @@
 
 ## 技能来源适配（Issue #141）
 
-gf-workflow 支持两种外部技能来源：**superpowers** 与 **mattpocock/skills**。启动时自动检测
+rgf-workflow 支持两种外部技能来源：**superpowers** 与 **mattpocock/skills**。启动时自动检测
 （技能清单探测 + 哨兵规则），结果写入契约 `skill_source`，跨会话沿用。
 
 | | superpowers（全自动流水线） | mattpocock（人工驾驶流水线） |
 |---|---|---|
 | Phase 1 澄清 | `brainstorming` | `grilling` → ✋ `/to-spec`（只写本地） |
-| Phase 1 Issue | 复用已核实的 open Issue；没有匹配项才用 `gf-issue-create` | 相同；`/to-spec` 只写本地 |
+| Phase 1 Issue | 复用已核实的 open Issue；没有匹配项才用 `rgf-issue-create` | 相同；`/to-spec` 只写本地 |
 | Phase 2 计划 | `writing-plans` | ✋ `/to-tickets`（票据图 + blocking edges） |
 | Phase 3 执行 | SDD / executing-plans / 后台代理（GO 闸门选择） | ✋ `/implement` 逐票据（内部 `/tdd`） |
-| Phase 4 交付 | gf-* 骨架 | 完全相同 |
+| Phase 4 交付 | rgf-* 骨架 | 完全相同 |
 | 人的触点 | 2 个（Gate 2→3、Branch Finish） | 5 个（✋×3 + 审批 + 确认） |
 
-**安装前置**：`gf skills install` 会检测来源，两者皆无时硬阻断并给出安装引导
+**安装前置**：`rgf skills install` 会检测来源，两者皆无时硬阻断并给出安装引导
 （`claude plugins install superpowers` / `claude plugins install mattpocock-skills` /
 `npx skills@latest add mattpocock/skills`）。其中 `mattpocock-skills` 与 `npx skills`
 两条路径要求 **Node.js ≥ 22.20.0**，安装前先 `node --version` 确认。
@@ -49,18 +49,18 @@ gf-workflow 支持两种外部技能来源：**superpowers** 与 **mattpocock/sk
 **Phase 3 GO 闸门**：Gate 2→3 批准后选择执行模式——后台代理（默认，仅 superpowers）/
 手动新窗口 / 同会话（仅显式要求）。mattpocock 来源菜单自动裁剪。
 
-检测规则、映射表与分支细节：`skills/gf-workflow/references.md`（单点维护）。
+检测规则、映射表与分支细节：`skills/rgf-workflow/references.md`（单点维护）。
 
 ## 前置条件
 
 ```bash
-# 安装 gf
+# 安装 rgf
 cargo install --path apps/cli
-# 或 brew install byx-darwin/gitflow-cli/gf
+# 或 brew install byx-darwin/gitflow-cli/rgf
 
 # 认证（GitHub / GitLab / GitCode 任选其一）
-gf auth status
-gf auth login --platform github
+rgf auth status
+rgf auth login --platform github
 
 # 确认在 git 仓库内
 git rev-parse --show-toplevel
@@ -69,7 +69,7 @@ git rev-parse --show-toplevel
 claude plugins install superpowers
 
 # 安装本仓库的 skills（一次性）
-gf skills install --agent claude --force
+rgf skills install --agent claude --force
 # 或 codex / gemini / open-code / copilot
 ```
 
@@ -81,17 +81,17 @@ gf skills install --agent claude --force
 
 ```bash
 # 1.1 列出所有 Open Issues
-gf issue list --state open --output json
+rgf issue list --state open --output json
 
 # 1.2 讨论需求（完整模式必须调 brainstorming）
 #    快速模式：直接分析 bug 根因，可跳过 brainstorming
 
 # 1.3 用户给了编号时，先确认它属于当前仓库且仍为 open
-gf issue view <N> --output json
-gf issue comments <N>
+rgf issue view <N> --output json
+rgf issue comments <N>
 
 # 未给编号时，先在 open Issues 中查找同一任务；没有匹配项才创建
-gf issue create \
+rgf issue create \
   --title "fix(skills): 项目级 install 不识别 --agent" \
   --body "$(cat <<'EOF'
 ## 背景
@@ -132,7 +132,7 @@ EOF
 
 | 来源 | 内容 |
 |---|---|
-| Phase 1 产出 | Issue URL / 编号 / 验收标准 / 需求分析报告（`gf-issue-review` 生成） |
+| Phase 1 产出 | Issue URL / 编号 / 验收标准 / 需求分析报告（`rgf-issue-review` 生成） |
 | 代码上下文 | 相关文件清单（`rg`/`fd`/LSP 扫出来） |
 | CLAUDE.md 约束 | TDD、错误处理、依赖策略等硬规则 |
 
@@ -174,7 +174,7 @@ REFACTOR: 死分支 / 冗余 detect() / unreachable fallback 清理
 
 #### 2.3 Quality Gate 承诺
 
-从 `gf-quality` 的 6 道闸门里挑出**本次必须过的**：
+从 `rgf-quality` 的 6 道闸门里挑出**本次必须过的**：
 
 | Gate | 验证命令 | 必过？ |
 |---|---|---|
@@ -189,8 +189,8 @@ REFACTOR: 死分支 / 冗余 detect() / unreachable fallback 清理
 
 ```
 Gate 2 → 3（计划 → 执行）的必备证据：
-  ✓ Issue URL 可访问           gf issue view <n>
-  ✓ 需求分析已作为 comment 回贴  gf issue view <n> 看评论
+  ✓ Issue URL 可访问           rgf issue view <n>
+  ✓ 需求分析已作为 comment 回贴  rgf issue view <n> 看评论
   ✓ 计划文档存在               路径或内联计划
   ✓ Quality gate 任务已列入计划   plan.md 中 Task N+1
 
@@ -219,7 +219,7 @@ Gate 2 → 3（计划 → 执行）的必备证据：
 - [ ] Commit: git add + commit -m "..."
 
 ### Task N+1: Quality Gate
-- [ ] 调 gf-quality 跑 6 项检查
+- [ ] 调 rgf-quality 跑 6 项检查
 - [ ] 报告 = ALL CHECKS PASSED
 - [ ] 失败：修 → 重跑
 
@@ -269,8 +269,8 @@ Gate 2 → 3（计划 → 执行）的必备证据：
 #    REFACTOR: make clippy + make fmt 干净
 
 # 3.3 E2E 验证（若涉及 CLI 行为）
-cargo build --bin gf
-./target/debug/gf <scenario>
+cargo build --bin rgf
+./target/debug/rgf <scenario>
 
 # 3.4 Code Review（subagent）
 #    必选：至少跑一次代码审查
@@ -288,7 +288,7 @@ Fixes #<N>
 
 <详细说明>"
 git push -u origin HEAD
-gf pr create --head HEAD --base main \
+rgf pr create --head HEAD --base main \
   --title "<commit subject>" \
   --body "<PR body>"
 ```
@@ -329,16 +329,16 @@ PR:     #63 squash merge 到 main
 make build && make test && make fmt && make clippy
 
 # 4.2 流水线分析（必选）
-#    调用 gf-pipeline-analyzer：
+#    调用 rgf-pipeline-analyzer：
 #    - 列出 PR 触发的所有 CI workflow 运行
-gf pipeline status --branch fix/issue-62-skills-agent-matrix
+rgf pipeline status --branch fix/issue-62-skills-agent-matrix
 
 # 4.3 Issue 分类（必选）
-#    调用 gf-issue-triage：
+#    调用 rgf-issue-triage：
 #    - 给本次改动的 issue 打标签 / 分类 / 更新状态
 
 # 4.4 代码审查报告（必选）
-#    调用 gf-review：
+#    调用 rgf-review：
 #    - 综合 Phase 3 的审查 findings
 #    - 输出最终审查结论
 
@@ -350,9 +350,9 @@ gf pipeline status --branch fix/issue-62-skills-agent-matrix
 #    - 任一 ❌ → 返回 Phase 3
 
 # 4.6 Merge（需用户确认策略）
-gf pr merge <N> --strategy squash   # 推荐
-gf pr merge <N> --strategy merge    # 保留 commit 历史
-gf pr merge <N> --strategy rebase   # 线性历史
+rgf pr merge <N> --strategy squash   # 推荐
+rgf pr merge <N> --strategy merge    # 保留 commit 历史
+rgf pr merge <N> --strategy rebase   # 线性历史
 
 # 4.7 收尾
 git checkout main && git pull --ff-only origin main
@@ -377,7 +377,7 @@ git branch -d fix/issue-<N>-<short-name>
 | 4 | Dogfooding 检查 | ✅ | ❌ | ❌ |
 | 5 | Branch Finish | ✅ | ✅ | ✅ |
 
-**执行流程：**（同一方括号内的步骤在一条消息内并行派发，全部返回后再继续；见 `skills/gf-workflow/gates.md → get_phase4_steps`）
+**执行流程：**（同一方括号内的步骤在一条消息内并行派发，全部返回后再继续；见 `skills/rgf-workflow/gates.md → get_phase4_steps`）
 - Full: [Pipeline ∥ Triage ∥ Review] → Dogfooding → Branch Finish → Archive
 - Standard: [Pipeline ∥ Review] → Branch Finish → Archive
 - Fast: Pipeline → Branch Finish → Archive
@@ -396,28 +396,28 @@ git branch -d fix/issue-<N>-<short-name>
 
 ```bash
 # Issue 操作
-gf issue list --state open --output json
-gf issue view <N>
-gf issue create --title "..." --body "..."
+rgf issue list --state open --output json
+rgf issue view <N>
+rgf issue create --title "..." --body "..."
 
 # PR 操作
-gf pr list --state open
-gf pr create --head <branch> --base main --title "..." --body "..."
-gf pr merge <N> --strategy squash
-gf pr view <N>
+rgf pr list --state open
+rgf pr create --head <branch> --base main --title "..." --body "..."
+rgf pr merge <N> --strategy squash
+rgf pr view <N>
 
 # Pipeline 操作
-gf pipeline status --branch <branch>
-gf pipeline logs <run-id>
+rgf pipeline status --branch <branch>
+rgf pipeline logs <run-id>
 
 # Skills 管理
-gf skills install --agent <claude|codex|gemini|open-code|copilot> --force
-gf skills list --agent <agent>
-gf skills uninstall --agent <agent>
+rgf skills install --agent <claude|codex|gemini|open-code|copilot> --force
+rgf skills list --agent <agent>
+rgf skills uninstall --agent <agent>
 
 # 认证
-gf auth status
-gf auth login --platform <github|gitlab|gitcode>
+rgf auth status
+rgf auth login --platform <github|gitlab|gitcode>
 ```
 
 ## 常见陷阱

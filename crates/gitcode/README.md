@@ -4,7 +4,7 @@
 [![Documentation](https://docs.rs/gitflow-gitcode/badge.svg)](https://docs.rs/gitflow-gitcode)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-GitCode platform implementation for [gf](https://github.com/byx-darwin/gitflow-cli) — Issue, PR, Release, and Review providers via `gc` CLI.
+GitCode platform implementation for [rgf](https://github.com/byx-darwin/gitflow-cli) — Issue, PR, Release, and Review providers via `gc` CLI.
 
 ## Overview
 
@@ -46,8 +46,8 @@ gc auth login
 ### Creating a GitCode Provider
 
 ```rust
-use gf_gitcode::GitCodeProvider;
-use gf_core::IssueProvider;
+use rgf_gitcode::GitCodeProvider;
+use rgf_core::IssueProvider;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -66,8 +66,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ### Working with Issues
 
 ```rust
-use gf_gitcode::GitCodeProvider;
-use gf_core::{IssueProvider, IssueState};
+use rgf_gitcode::GitCodeProvider;
+use rgf_core::{IssueProvider, IssueState};
 
 let provider = GitCodeProvider::new()?;
 
@@ -90,8 +90,8 @@ provider.update_issue_state(
 ### Working with Pull Requests
 
 ```rust
-use gf_gitcode::GitCodeProvider;
-use gf_core::PrProvider;
+use rgf_gitcode::GitCodeProvider;
+use rgf_core::PrProvider;
 
 let provider = GitCodeProvider::new()?;
 
@@ -130,11 +130,11 @@ provider.merge_pr("owner/repo", pr.number).await?;
 
 ## Error Handling
 
-All operations return `Result<T, gf_core::Error>`:
+All operations return `Result<T, rgf_core::Error>`:
 
 ```rust
-use gf_gitcode::GitCodeProvider;
-use gf_core::Error;
+use rgf_gitcode::GitCodeProvider;
+use rgf_core::Error;
 
 let provider = GitCodeProvider::new()?;
 match provider.list_issues("owner/repo", "open").await {
@@ -152,13 +152,13 @@ match provider.list_issues("owner/repo", "open").await {
 
 ## Ecosystem
 
-This crate is part of the gf workspace:
+This crate is part of the rgf workspace:
 
 - [gitflow-core](https://crates.io/crates/gitflow-core) — Core types and traits
 - [gitflow-github](https://crates.io/crates/gitflow-github) — GitHub platform implementation
 - [gitflow-gitlab](https://crates.io/crates/gitflow-gitlab) — GitLab platform implementation
 - **gitflow-gitcode** (this crate) — GitCode platform implementation
-- [gf](https://crates.io/crates/gf) — CLI application
+- [rgf](https://crates.io/crates/gitflow-cli) — CLI application
 
 ## Documentation
 

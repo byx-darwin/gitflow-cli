@@ -3,7 +3,7 @@ digraph gitflow_architecture {
     fontname="Helvetica";
     node [fontname="Helvetica", fontsize=10, shape=box];
     edge [fontname="Helvetica", fontsize=8];
-    label="gitflow-cli (gf) Architecture Overview — dependency-derived (cargo metadata)";
+    label="gitflow-cli (rgf) Architecture Overview — dependency-derived (cargo metadata)";
     labelloc=t;
     fontsize=14;
     nodesep=0.5;
@@ -12,7 +12,7 @@ digraph gitflow_architecture {
 
     // ── CLI Layer ──
     subgraph cluster_cli {
-        label="apps/cli (gf binary)";
+        label="apps/cli (rgf binary)";
         style=filled;
         color="#dae8fc";
         "gitflow-cli" [fillcolor="#dae8fc", style=filled];

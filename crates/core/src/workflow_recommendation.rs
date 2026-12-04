@@ -229,9 +229,9 @@ pub fn recommend(
         complexity_score: None,
         risk_flags: deterministic_risk_flags(input),
         suggested_skills: if effective_mode == WorkflowMode::Fast {
-            vec!["gf-quality".to_string()]
+            vec!["rgf-quality".to_string()]
         } else {
-            vec!["gf-issue-review".to_string(), "gf-quality".to_string()]
+            vec!["rgf-issue-review".to_string(), "rgf-quality".to_string()]
         },
         candidate_phases: vec![1, 2, 3, 4],
         model: None,
@@ -282,11 +282,11 @@ pub fn recommend(
         && !result
             .suggested_skills
             .iter()
-            .any(|skill| skill == "gf-security-check")
+            .any(|skill| skill == "rgf-security-check")
     {
         result
             .suggested_skills
-            .push("gf-security-check".to_string());
+            .push("rgf-security-check".to_string());
     }
     Ok(result)
 }

@@ -7,12 +7,12 @@
 //! 与 `gh` 不同，统一经 `PrApiResponse` 映射为 core 的 [`PrData`]。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
     pr::{CreatePrArgs, ListPrArgs, PrData, PrProvider},
     types::{CommentData, MergeResult, MergeStrategy, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -134,15 +134,10 @@ impl From<PrCommentApiResponse> for CommentData {
                 id: u.id.unwrap_or_default(),
             },
         );
-        let created_at = api.created_at.as_deref().and_then(|s| {
-            DateTime::parse_from_rfc3339(s)
-                .map(|dt| dt.with_timezone(&Utc))
-                .or_else(|_| {
-                    chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-                        .map(|ndt| ndt.and_utc())
-                })
-                .ok()
-        });
+        let created_at = api
+            .created_at
+            .as_deref()
+            .and_then(crate::parse_comment_timestamp);
         Self {
             id: api.id,
             body: api.body,
@@ -156,10 +151,7 @@ impl From<PrApiResponse> for PrData {
     fn from(api: PrApiResponse) -> Self {
         // A missing timestamp stays None — never filled in as "now", which
         // would misreport an unknown creation/update/merge time (#380).
-        let parse_time = |s: Option<String>| {
-            s.and_then(|v| DateTime::parse_from_rfc3339(&v).ok())
-                .map(|dt| dt.with_timezone(&Utc))
-        };
+        let parse_time = |s: Option<String>| s.and_then(|v| v.parse::<Timestamp>().ok());
         Self {
             number: api.number,
             title: api.title,
@@ -885,7 +877,8 @@ mod tests {
             "https://gitcode.com/byx-darwin/go-beniofit/merge_requests/52"
         );
         assert_eq!(
-            pr.created_at.map(|dt| dt.to_rfc3339()),
+            pr.created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-07-30T04:40:46+00:00".to_string())
         );
     }
@@ -914,11 +907,11 @@ mod tests {
         assert_eq!(pr.author.login, "dev");
         assert!(
             pr.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             pr.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -979,7 +972,7 @@ mod tests {
         let comment = CommentData::from(api);
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1805,7 +1798,9 @@ mod tests {
         let comment: CommentData = api.into();
         assert_eq!(comment.author.login, "alice");
         assert_eq!(
-            comment.created_at.map(|dt| dt.to_rfc3339()),
+            comment
+                .created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-07-07T10:40:20+00:00".to_string())
         );
     }
@@ -1822,7 +1817,10 @@ mod tests {
         let result = provider.default_branch().await;
 
         assert!(result.is_err());
-        assert!(runner.calls().is_empty());
+        assert_eq!(
+            runner.calls(),
+            [] as [std::vec::Vec<std::string::String>; 0]
+        );
     }
 }
 

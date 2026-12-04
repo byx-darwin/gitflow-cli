@@ -9,10 +9,10 @@ import CopyCommand from "../components/CopyCommand.astro";
 const base = import.meta.env.BASE_URL;
 
 const contractTerminal: TermLine[] = [
-  { type: "cmd", text: 'gf workflow create --title "feat: 双技能来源" --mode full' },
+  { type: "cmd", text: 'rgf workflow create --title "feat: 双技能来源" --mode full' },
   { type: "success", text: "✔ Workflow 已创建: wf-2026-08-09-001" },
   { type: "out", text: "  合同: .cache/workflows/active/wf-2026-08-09-001.json" },
-  { type: "cmd", text: "gf workflow status wf-2026-08-09-001" },
+  { type: "cmd", text: "rgf workflow status wf-2026-08-09-001" },
   { type: "out", text: "current_phase: 1 · mode: full · skill_source: superpowers" },
   { type: "hl", text: "需求澄清 → 计划制定 → 执行 → 交付检查" },
 ];
@@ -40,10 +40,10 @@ const skillSourceRows = [
   { capability: "规格 Spec", sp: "合并进设计文档", mp: "/to-spec（本地文件，用户触发）" },
   { capability: "计划 Planning", sp: "writing-plans（模型调用）", mp: "/to-tickets（用户触发）" },
   { capability: "执行引擎 Execution", sp: "subagent-driven-development / executing-plans", mp: "/implement（按 ticket，内部 /tdd 强制）" },
-  { capability: "Issue 创建", sp: "gf-issue-create", mp: "gf-issue-create（权威统一）" },
-  { capability: "Issue 审查", sp: "gf-issue-review", mp: "gf-issue-review" },
-  { capability: "质量门禁", sp: "gf-quality", mp: "gf-quality" },
-  { capability: "交付审查", sp: "gf-review", mp: "gf-review" },
+  { capability: "Issue 创建", sp: "rgf-issue-create", mp: "rgf-issue-create（权威统一）" },
+  { capability: "Issue 审查", sp: "rgf-issue-review", mp: "rgf-issue-review" },
+  { capability: "质量门禁", sp: "rgf-quality", mp: "rgf-quality" },
+  { capability: "交付审查", sp: "rgf-review", mp: "rgf-review" },
 ];
 
 const execModes = [
@@ -51,7 +51,7 @@ const execModes = [
     num: "①",
     name: "手动新窗口",
     tag: "默认 · 两种来源均可用",
-    body: "打印开启指引：worktree 路径（或创建命令）+ 契约恢复命令（gf workflow status &lt;id&gt; 与计划文档路径）。新窗口自行创建分支/worktree 并运行执行引擎；用户回报后编排器校验证据。",
+    body: "打印开启指引：worktree 路径（或创建命令）+ 契约恢复命令（rgf workflow status &lt;id&gt; 与计划文档路径）。新窗口自行创建分支/worktree 并运行执行引擎；用户回报后编排器校验证据。",
     avail: "superpowers 与 mattpocock 均可用",
   },
   {
@@ -70,15 +70,15 @@ const gateRows = [
 ];
 ---
 
-<Base title="gf-workflow — 四阶段 AI 编程工程工作流编排">
+<Base title="rgf-workflow — 四阶段 AI 编程工程工作流编排">
   <main class="narrow page">
     <!-- Hero -->
     <section class="wf-hero">
       <span class="hero-kicker">工作流编排 · Contract-Driven Orchestrator</span>
-      <h1 class="page-title">gf-workflow — 四阶段 AI 编程工程工作流编排</h1>
+      <h1 class="page-title">rgf-workflow — 四阶段 AI 编程工程工作流编排</h1>
       <p class="page-lede">
-        gf-workflow 是一个契约驱动的四阶段闸门编排器：
-        <strong style="color:var(--gf-text)">需求澄清 → 计划制定 → 执行 → 交付检查</strong>。
+        rgf-workflow 是一个契约驱动的四阶段闸门编排器：
+        <strong style="color:var(--rgf-text)">需求澄清 → 计划制定 → 执行 → 交付检查</strong>。
         每个阶段之间由 JSON 契约与质量门禁把关；状态可跨会话、跨代理恢复，闸门从不被跳过。
       </p>
       <div class="hero-ctas">
@@ -109,10 +109,10 @@ const gateRows = [
           </div>
           <ol class="wf-phase-steps">
             <li><strong>Bootstrap：</strong>创建契约 <code>.cache/workflows/active/&lt;workflow_id&gt;.json</code>，写入 mode / title / current_phase</li>
-            <li><strong>读取 open issues：</strong><code>gf issue list --state open</code>，并读取评论 <code>gf issue comments &lt;number&gt;</code> 补充上下文</li>
+            <li><strong>读取 open issues：</strong><code>rgf issue list --state open</code>，并读取评论 <code>rgf issue comments &lt;number&gt;</code> 补充上下文</li>
             <li><strong>澄清 skill：</strong>按技能来源调用 brainstorming / grilling / inline 自访谈，产出设计文档 → <code>design_doc_path</code></li>
-            <li><strong>issue-create（必做）：</strong><code>gf-issue-create</code> 创建或复用 Issue，正文引用设计文档 → <code>issue_url</code></li>
-            <li><strong>issue-review（必做）：</strong><code>gf-issue-review</code> 审查 Issue 质量并添加审查评论 → <code>comment_id</code></li>
+            <li><strong>issue-create（必做）：</strong><code>rgf-issue-create</code> 创建或复用 Issue，正文引用设计文档 → <code>issue_url</code></li>
+            <li><strong>issue-review（必做）：</strong><code>rgf-issue-review</code> 审查 Issue 质量并添加审查评论 → <code>comment_id</code></li>
             <li><strong>更新契约：</strong>写入证据字段，标记 Phase 1 complete</li>
           </ol>
           <div class="wf-phase-evidence">
@@ -136,7 +136,7 @@ const gateRows = [
           </div>
           <ol class="wf-phase-steps">
             <li><strong>计划 skill：</strong>按技能来源调用 writing-plans / /to-tickets，产出计划文档 → <code>spec_path</code></li>
-            <li><strong>quality 门禁：</strong><code>gf-quality</code> 运行 build / test / coverage / fmt / static / pre-commit 全部检查</li>
+            <li><strong>quality 门禁：</strong><code>rgf-quality</code> 运行 build / test / coverage / fmt / static / pre-commit 全部检查</li>
             <li><strong>更新契约：</strong>写入 <code>spec_path</code>，<code>user_approved: false</code></li>
             <li><strong>人工审批（暂停）：</strong>approved → 进入执行模式选择；changes → 修改计划；rejected → 终止</li>
           </ol>
@@ -162,7 +162,7 @@ const gateRows = [
           <ol class="wf-phase-steps">
             <li><strong>工作区：</strong>先分类未提交内容并记录 <code>base_branch</code>，worktree 固定在 <code>.worktree/&lt;branch-name&gt;</code>，分支名 <code>feat/&lt;issue-number&gt;-&lt;short-description&gt;</code></li>
             <li><strong>执行引擎：</strong>按技能来源 + 执行模式运行 SDD / executing-plans / /implement，全程 TDD RED → GREEN → REFACTOR</li>
-            <li><strong>风险检查：</strong>按改动面触发 <code>gf-security-check</code> / <code>gf-regression</code>，失败会阻断交付</li>
+            <li><strong>风险检查：</strong>按改动面触发 <code>rgf-security-check</code> / <code>rgf-regression</code>，失败会阻断交付</li>
             <li><strong>交付选择：</strong>本地合并写入 <code>merge_commit</code>；推送并创建 PR 则写入 <code>pr_url</code>，PR 正文必须包含 <code>Closes #&lt;issue-number&gt;</code></li>
             <li><strong>测试：</strong><code>make test</code> / <code>cargo test</code> → <code>tests_passed</code></li>
             <li><strong>更新契约：</strong>写入工作区、风险检查、交付方式与测试证据</li>
@@ -187,9 +187,9 @@ const gateRows = [
             <span><strong>终态：</strong>归档契约，工作流结束</span>
           </div>
           <ol class="wf-phase-steps">
-            <li><strong>流水线分析：</strong>进入阶段时询问是否运行，默认运行 <code>gf-pipeline-analyzer</code>；跳过该项不等于跳过 Phase 4</li>
-            <li><strong>Issue 分流：</strong><code>gf-issue-triage</code> 产出分流报告（full 模式）</li>
-            <li><strong>代码审查：</strong><code>gf-review</code> 生成审查报告（full + standard）→ <code>review_report_path</code></li>
+            <li><strong>流水线分析：</strong>进入阶段时询问是否运行，默认运行 <code>rgf-pipeline-analyzer</code>；跳过该项不等于跳过 Phase 4</li>
+            <li><strong>Issue 分流：</strong><code>rgf-issue-triage</code> 产出分流报告（full 模式）</li>
+            <li><strong>代码审查：</strong><code>rgf-review</code> 生成审查报告（full + standard）→ <code>review_report_path</code></li>
             <li><strong>Dogfooding：</strong>dogfooding 清单检查（full 模式）→ <code>dogfooding_passed</code></li>
             <li><strong>Branch Finish：</strong>检测 PR 合并状态，用户确认后清理分支与 worktree</li>
             <li><strong>归档契约：</strong>移动到 <code>.cache/workflows/archive/YYYY-MM/</code></li>
@@ -207,7 +207,7 @@ const gateRows = [
     <section class="section">
       <div class="reveal"><h2 class="section-heading">三种工作流模式</h2></div>
       <p class="section-lede">
-        启动时自动检测模式，也可用 <code style="font-family:var(--font-mono);color:var(--gf-teal)">--mode &lt;mode&gt;</code>
+        启动时自动检测模式，也可用 <code style="font-family:var(--font-mono);color:var(--rgf-teal)">--mode &lt;mode&gt;</code>
         手动覆盖。优先级：显式覆盖 &gt; Issue 标签 &gt; Issue 标题前缀（conventional commits）&gt; 默认 standard。
       </p>
       <div class="wf-scroll">
@@ -239,7 +239,7 @@ const gateRows = [
     <section class="section">
       <div class="reveal"><h2 class="section-heading">技能来源：superpowers / mattpocock</h2></div>
       <p class="section-lede">
-        gf-workflow 运行在<b>一个</b>外部技能来源之上：superpowers 或 mattpocock/skills。启动时检测
+        rgf-workflow 运行在<b>一个</b>外部技能来源之上：superpowers 或 mattpocock/skills。启动时检测
         会话内可用 skills；两源同时在时询问用户，两源皆无时询问继续 inline 或中止。
         Skill 名称通过 references.md 中的映射表解析（单一维护点）。
       </p>
@@ -261,9 +261,9 @@ const gateRows = [
           </tbody>
         </table>
       </div>
-      <p style="color:var(--gf-text-dim);font-size:14px;margin-top:16px">
-        mattpocock 路径中 <code style="font-family:var(--font-mono);color:var(--gf-amber)">/to-spec</code>、<code style="font-family:var(--font-mono);color:var(--gf-amber)">/to-tickets</code>、<code style="font-family:var(--font-mono);color:var(--gf-amber)">/implement</code>
-        均为 <code style="font-family:var(--font-mono);color:var(--gf-teal)">disable-model-invocation</code>——编排器必须暂停并等待用户手动执行。
+      <p style="color:var(--rgf-text-dim);font-size:14px;margin-top:16px">
+        mattpocock 路径中 <code style="font-family:var(--font-mono);color:var(--rgf-amber)">/to-spec</code>、<code style="font-family:var(--font-mono);color:var(--rgf-amber)">/to-tickets</code>、<code style="font-family:var(--font-mono);color:var(--rgf-amber)">/implement</code>
+        均为 <code style="font-family:var(--font-mono);color:var(--rgf-teal)">disable-model-invocation</code>——编排器必须暂停并等待用户手动执行。
       </p>
     </section>
 
@@ -284,16 +284,16 @@ const gateRows = [
                 </h3>
                 <p>{m.body}</p>
                 <div class="badge-row">
-                  <span class="bento-badge" style="color:var(--gf-teal)">{m.avail}</span>
+                  <span class="bento-badge" style="color:var(--rgf-teal)">{m.avail}</span>
                 </div>
               </div>
             </div>
           ))
         }
       </div>
-      <p style="color:var(--gf-text-dim);font-size:14px;margin-top:16px">
-        质量补偿：executing-plans（轻量路径）缺少逐任务审查，由门禁补偿：交付前 <code style="font-family:var(--font-mono);color:var(--gf-teal)">make test</code>
-        + 阶段 4 的 <code style="font-family:var(--font-mono);color:var(--gf-teal)">gf-review</code>；SDD 自带内置逐任务审查。
+      <p style="color:var(--rgf-text-dim);font-size:14px;margin-top:16px">
+        质量补偿：executing-plans（轻量路径）缺少逐任务审查，由门禁补偿：交付前 <code style="font-family:var(--font-mono);color:var(--rgf-teal)">make test</code>
+        + 阶段 4 的 <code style="font-family:var(--font-mono);color:var(--rgf-teal)">rgf-review</code>；SDD 自带内置逐任务审查。
       </p>
     </section>
 
@@ -306,27 +306,27 @@ const gateRows = [
       </p>
 
       <div class="wf-visual-grid">
-        <Terminal lines={contractTerminal} title="gf workflow — contract" />
+        <Terminal lines={contractTerminal} title="rgf workflow — contract" />
         <FileTree rows={contractTree} />
       </div>
 
       <h3 class="wf-subhead">状态机</h3>
       <pre class="wf-state-flow">[Start] → Bootstrap → <span class="wf-phase-flow">Phase 1</span> → [<span class="wf-gate">Gate 1→2</span>] AUTO → <span class="wf-phase-flow">Phase 2</span>
          → [<span class="wf-gate">Gate 2→3</span>] PAUSE → <span class="wf-phase-flow">Phase 3</span> → [<span class="wf-gate">Gate 3→4</span>] AUTO → <span class="wf-phase-flow">Phase 4</span> → [Archive] → [Complete]</pre>
-      <p style="color:var(--gf-text-dim);font-size:14px;margin-top:12px">
+      <p style="color:var(--rgf-text-dim);font-size:14px;margin-top:12px">
         Gate 2→3 是唯一的阶段间强制暂停点。执行中的脏工作区、安全检查选择、交付方式与 Branch Finish 仍可能按场景请求确认。
       </p>
 
       <h3 class="wf-subhead">契约结构</h3>
       <p>
-        契约文件遵循 <code style="font-family:var(--font-mono);color:var(--gf-teal)">contract.schema.json</code>（v1.1），
-        顶层字段：<code style="font-family:var(--font-mono);color:var(--gf-amber)">version</code>、
-        <code style="font-family:var(--font-mono);color:var(--gf-amber)">workflow_id</code>（wf-YYYY-MM-DD-NNN，由 CLI 原子分配）、
-        <code style="font-family:var(--font-mono);color:var(--gf-amber)">title</code>、
-        <code style="font-family:var(--font-mono);color:var(--gf-amber)">mode</code>、
-        <code style="font-family:var(--font-mono);color:var(--gf-amber)">skill_source</code>、
-        <code style="font-family:var(--font-mono);color:var(--gf-amber)">current_phase</code> 与四个
-        <code style="font-family:var(--font-mono);color:var(--gf-amber)">phases</code>。每个阶段记录
+        契约文件遵循 <code style="font-family:var(--font-mono);color:var(--rgf-teal)">contract.schema.json</code>（v1.1），
+        顶层字段：<code style="font-family:var(--font-mono);color:var(--rgf-amber)">version</code>、
+        <code style="font-family:var(--font-mono);color:var(--rgf-amber)">workflow_id</code>（wf-YYYY-MM-DD-NNN，由 CLI 原子分配）、
+        <code style="font-family:var(--font-mono);color:var(--rgf-amber)">title</code>、
+        <code style="font-family:var(--font-mono);color:var(--rgf-amber)">mode</code>、
+        <code style="font-family:var(--font-mono);color:var(--rgf-amber)">skill_source</code>、
+        <code style="font-family:var(--font-mono);color:var(--rgf-amber)">current_phase</code> 与四个
+        <code style="font-family:var(--font-mono);color:var(--rgf-amber)">phases</code>。每个阶段记录
         name / status / started_at / completed_at / executor / evidence。
       </p>
 
@@ -352,7 +352,7 @@ const gateRows = [
 
       <h3 class="wf-subhead">跨会话恢复</h3>
       <p>
-        工作流可随时被打断。新会话读取 <code style="font-family:var(--font-mono);color:var(--gf-teal)">.cache/workflows/active/</code>
+        工作流可随时被打断。新会话读取 <code style="font-family:var(--font-mono);color:var(--rgf-teal)">.cache/workflows/active/</code>
         下状态不为 complete 的契约，按 current_phase 加载上下文并继续，无需从头开始。契约是代理无关的——
         任何 Agent 都能从 current_phase + evidence 恢复。
       </p>
@@ -363,9 +363,9 @@ const gateRows = [
       <div class="reveal">
         <h2 class="wf-subhead" style="font-size:28px">快速开始</h2>
         <ol class="wf-quickstart">
-          <li><strong>安装 gf：</strong><CopyCommand command="cargo install gitflow-cli" /></li>
-          <li><strong>安装 skills：</strong><CopyCommand command="gf skills install" /></li>
-          <li><strong>触发工作流：</strong>在项目根目录对 Claude Code 输入 <code style="font-family:var(--font-mono);color:var(--gf-amber)">/gf-workflow</code></li>
+          <li><strong>安装 rgf：</strong><CopyCommand command="cargo install gitflow-cli" /></li>
+          <li><strong>安装 skills：</strong><CopyCommand command="rgf skills install" /></li>
+          <li><strong>触发工作流：</strong>在项目根目录对 Claude Code 输入 <code style="font-family:var(--font-mono);color:var(--rgf-amber)">/rgf-workflow</code></li>
           <li><strong>确认模式与来源：</strong>确认自动检测出的 full / standard / fast 模式与技能来源</li>
           <li><strong>跟随编排器：</strong>走完需求澄清 → 计划制定 → 执行 → 交付检查，Gate 2→3 等待人工审批</li>
         </ol>
@@ -373,12 +373,12 @@ const gateRows = [
       </div>
     </section>
 
-    <section class="reveal" style="margin: 48px 0 0; padding: 24px; background: var(--gf-ink-2); border-radius: 12px; border: 1px solid var(--gf-line);">
+    <section class="reveal" style="margin: 48px 0 0; padding: 24px; background: var(--rgf-ink-2); border-radius: 12px; border: 1px solid var(--rgf-line);">
       <h2 class="wf-subhead" style="font-size: 24px; margin-bottom: 16px;">相关内容</h2>
       <ul style="list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-        <li><a href={`${base}/architecture/`} style="color: var(--gf-orange); text-decoration: none;">→ 架构设计</a> — 了解 gf 的技术架构</li>
-        <li><a href={`${base}/quickstart/`} style="color: var(--gf-orange); text-decoration: none;">→ 快速上手</a> — 5 分钟开始使用</li>
-        <li><a href={`${base}/compare/`} style="color: var(--gf-orange); text-decoration: none;">→ 对比分析</a> — gf vs gh vs glab</li>
+        <li><a href={`${base}/architecture/`} style="color: var(--rgf-orange); text-decoration: none;">→ 架构设计</a> — 了解 rgf 的技术架构</li>
+        <li><a href={`${base}/quickstart/`} style="color: var(--rgf-orange); text-decoration: none;">→ 快速上手</a> — 5 分钟开始使用</li>
+        <li><a href={`${base}/compare/`} style="color: var(--rgf-orange); text-decoration: none;">→ 对比分析</a> — rgf vs gh vs glab</li>
       </ul>
     </section>
   </main>
@@ -391,37 +391,37 @@ const gateRows = [
 
   .wf-phases { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 8px; }
   .wf-phase {
-    border: 1px solid var(--gf-line);
+    border: 1px solid var(--rgf-line);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--gf-ink-2) 90%, transparent);
+    background: color-mix(in srgb, var(--rgf-ink-2) 90%, transparent);
     padding: 22px 24px;
     transition: border-color 0.2s ease, transform 0.2s ease;
   }
-  .wf-phase:hover { border-color: var(--gf-orange); transform: translateY(-3px); }
+  .wf-phase:hover { border-color: var(--rgf-orange); transform: translateY(-3px); }
   .wf-phase-head { margin-bottom: 12px; }
-  .wf-phase-title { font-size: 19px; color: var(--gf-text); margin: 0 0 6px; }
-  .wf-phase-en { color: var(--gf-text-dim); font-family: var(--font-mono); font-size: 13px; margin-left: 6px; font-weight: 400; }
-  .wf-phase-tagline { color: var(--gf-text-dim); margin: 0; font-size: 14px; }
+  .wf-phase-title { font-size: 19px; color: var(--rgf-text); margin: 0 0 6px; }
+  .wf-phase-en { color: var(--rgf-text-dim); font-family: var(--font-mono); font-size: 13px; margin-left: 6px; font-weight: 400; }
+  .wf-phase-tagline { color: var(--rgf-text-dim); margin: 0; font-size: 14px; }
   .wf-phase-meta {
     display: flex;
     flex-direction: column;
     gap: 3px;
     font-size: 13.5px;
-    color: var(--gf-text-dim);
-    border-top: 1px solid var(--gf-line);
-    border-bottom: 1px solid var(--gf-line);
+    color: var(--rgf-text-dim);
+    border-top: 1px solid var(--rgf-line);
+    border-bottom: 1px solid var(--rgf-line);
     padding: 10px 0;
     margin: 0 0 12px;
   }
-  .wf-phase-meta strong { color: var(--gf-teal); font-weight: 600; }
-  .wf-phase-steps { margin: 0 0 14px; padding-left: 1.25em; color: var(--gf-text-dim); font-size: 13.5px; line-height: 1.7; }
+  .wf-phase-meta strong { color: var(--rgf-teal); font-weight: 600; }
+  .wf-phase-steps { margin: 0 0 14px; padding-left: 1.25em; color: var(--rgf-text-dim); font-size: 13.5px; line-height: 1.7; }
   .wf-phase-steps li { margin: 0.45em 0; }
-  .wf-phase-steps li strong { color: var(--gf-text); }
+  .wf-phase-steps li strong { color: var(--rgf-text); }
   .wf-phase-steps code {
     font-family: var(--font-mono);
-    color: var(--gf-amber);
-    background: var(--gf-ink-3);
-    border: 1px solid var(--gf-line);
+    color: var(--rgf-amber);
+    background: var(--rgf-ink-3);
+    border: 1px solid var(--rgf-line);
     border-radius: 4px;
     padding: 0 4px;
     font-size: 0.9em;
@@ -432,17 +432,17 @@ const gateRows = [
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--gf-text-dim);
+    color: var(--rgf-text-dim);
   }
   .wf-phase-evidence code {
     font-family: var(--font-mono);
     font-size: 12px;
-    color: var(--gf-teal);
-    background: var(--gf-ink-3);
+    color: var(--rgf-teal);
+    background: var(--rgf-ink-3);
     border-radius: 4px;
     padding: 1px 6px;
   }
-  .wf-phase-note { font-size: 13px; color: var(--gf-text-dim); margin: 0; border-left: 2px solid var(--gf-orange); padding-left: 10px; }
+  .wf-phase-note { font-size: 13px; color: var(--rgf-text-dim); margin: 0; border-left: 2px solid var(--rgf-orange); padding-left: 10px; }
 
   .wf-scroll { overflow-x: auto; }
   .wf-scroll .matrix-table { min-width: 640px; }
@@ -453,22 +453,22 @@ const gateRows = [
     font-family: var(--font-mono);
     font-size: 13px;
     line-height: 2;
-    background: var(--gf-ink-2);
-    border: 1px solid var(--gf-line);
+    background: var(--rgf-ink-2);
+    border: 1px solid var(--rgf-line);
     border-radius: 10px;
     padding: 18px 20px;
     overflow-x: auto;
-    color: var(--gf-text-dim);
+    color: var(--rgf-text-dim);
     margin: 12px 0 0;
   }
-  .wf-state-flow .wf-gate { color: var(--gf-amber); }
-  .wf-state-flow .wf-phase-flow { color: var(--gf-text); font-weight: 600; }
+  .wf-state-flow .wf-gate { color: var(--rgf-amber); }
+  .wf-state-flow .wf-phase-flow { color: var(--rgf-text); font-weight: 600; }
 
-  .wf-subhead { font-size: 20px; color: var(--gf-text); margin: 34px 0 10px; }
+  .wf-subhead { font-size: 20px; color: var(--rgf-text); margin: 34px 0 10px; }
 
-  .wf-quickstart { margin: 16px 0 0; padding-left: 1.35em; color: var(--gf-text-dim); font-size: 15px; line-height: 1.8; }
+  .wf-quickstart { margin: 16px 0 0; padding-left: 1.35em; color: var(--rgf-text-dim); font-size: 15px; line-height: 1.8; }
   .wf-quickstart li { margin: 0.6em 0; }
-  .wf-quickstart li strong { color: var(--gf-text); }
+  .wf-quickstart li strong { color: var(--rgf-text); }
   .wf-quickstart .copy-command { margin-top: 6px; }
 
   @media (max-width: 900px) {

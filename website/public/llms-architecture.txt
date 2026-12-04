@@ -1,4 +1,4 @@
-# gf 架构说明
+# rgf 架构说明
 
 ## 设计原则
 
@@ -9,7 +9,7 @@
 
 ## Crate 结构
 
-### gf-core（核心库）
+### gitflow-core（核心库）
 
 核心库，定义 Platform trait 与跨平台适配器契约。
 
@@ -21,7 +21,7 @@
 
 **公开 API**：约 68 项（保持克制）
 
-### gf-github / gf-gitlab / gf-gitcode（平台适配器）
+### gitflow-github / gitflow-gitlab / gitflow-gitcode（平台适配器）
 
 三平台适配器，分别基于 gh / glab / gitcode CLI。
 
@@ -35,7 +35,7 @@
 - GitLab：glab >= 1.30.0
 - GitCode：gitcode >= 0.6.0
 
-### gf（CLI 应用）
+### rgf（CLI 应用）
 
 命令路由、输出格式化、Skills 安装。
 
@@ -49,14 +49,14 @@
 ## 依赖关系
 
 ```
-gf (app)
-├── gf-core
-├── gf-github
-├── gf-gitlab
-└── gf-gitcode
+rgf (app)
+├── gitflow-core
+├── gitflow-github
+├── gitflow-gitlab
+└── gitflow-gitcode
 ```
 
-所有适配器依赖 gf-core，应用依赖所有适配器。依赖单向流动，禁止循环。
+所有适配器依赖 gitflow-core，应用依赖所有适配器。依赖单向流动，禁止循环。
 
 ## 扩展点
 
@@ -84,7 +84,7 @@ gf (app)
 ## 分发渠道
 
 - **crates.io**：5 个 crate（gitflow-cli / -core / -github / -gitlab / -gitcode）
-- **Homebrew**：`brew tap byx-darwin/tap && brew install gf`
+- **Homebrew**：`brew tap byx-darwin/tap && brew install rgf`
 - **源码编译**：`cargo install --path apps/cli`
 
 ## Agent 生态集成
@@ -98,4 +98,4 @@ gf (app)
 - Qoder
 - Pi
 
-Skills 是 Markdown 文件。`gf skills install` 默认安装到 Claude Code 的 `.claude/skills/`；其他 Agent 通过 `--agent` 显式选择，并写入各自约定的项目级目录。
+Skills 是 Markdown 文件。`rgf skills install` 默认安装到 Claude Code 的 `.claude/skills/`；其他 Agent 通过 `--agent` 显式选择，并写入各自约定的项目级目录。

@@ -11,10 +11,11 @@ use crate::fixture::FixtureError;
 /// 时,git 会为 hook 进程设置 `GIT_DIR`/`GIT_WORK_TREE` 指向被 push 的仓库),会让
 /// `git init`/`git remote add` 忽略 `current_dir()`,转而操作被继承的那个仓库——
 /// 这正是本模块存在的意义(隔离出一个"干净"的仓库)要防止的情况。
-const GIT_ENV_VARS_TO_CLEAR: [&str; 4] = [
+pub(crate) const GIT_ENV_VARS_TO_CLEAR: [&str; 5] = [
     "GIT_DIR",
     "GIT_WORK_TREE",
     "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
     "GIT_CEILING_DIRECTORIES",
 ];
 
@@ -31,7 +32,7 @@ fn git_command(dir: &std::path::Path) -> tokio::process::Command {
 /// 创建一个临时 git 仓库,`origin` 指向 `remote_url`。
 ///
 /// 用于让 [`crate::TtyRunner`] 在一个"remote 指向目标平台仓库"的工作目录中执行
-/// `gf`,绕过 `gf` 仅从 `git remote get-url origin` 解析仓库路径、`list` 类命令
+/// `rgf`,绕过 `rgf` 仅从 `git remote get-url origin` 解析仓库路径、`list` 类命令
 /// 无 `--repo` 覆盖的限制(详见设计文档
 /// `docs/superpowers/specs/2026-09-03-e2e-gitlab-gitcode-coverage-design.md`)。
 ///

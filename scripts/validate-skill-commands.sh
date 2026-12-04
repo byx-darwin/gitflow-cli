@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# validate-skill-commands.sh — Validate that gf CLI commands referenced in skill docs exist.
+# validate-skill-commands.sh — Validate that rgf CLI commands referenced in skill docs exist.
 #
 # Usage: ./scripts/validate-skill-commands.sh [--verbose]
 # Exit codes: 0 = all references valid, 1 = mismatches found, 2 = internal error
 #
 # This script:
-# 1. Extracts all valid gf subcommands by recursively scanning --help output
-# 2. Scans skills/*/SKILL.md for `gf <command>` patterns
+# 1. Extracts all valid rgf subcommands by recursively scanning --help output
+# 2. Scans skills/*/SKILL.md for `rgf <command>` patterns
 # 3. Reports references to non-existent commands
 # 4. Excludes skill files with a [PLANNED] banner
 
@@ -17,13 +17,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SKILLS_DIR="$REPO_ROOT/skills"
 
-# Determine the gf binary path
-GF_BIN="${GF_BIN:-$REPO_ROOT/target/debug/gf}"
+# Determine the rgf binary path
+GF_BIN="${GF_BIN:-$REPO_ROOT/target/debug/rgf}"
 if [[ ! -x "$GF_BIN" ]]; then
-    GF_BIN="$(command -v gf 2>/dev/null || true)"
+    GF_BIN="$(command -v rgf 2>/dev/null || true)"
 fi
 if [[ -z "${GF_BIN:-}" || ! -x "$GF_BIN" ]]; then
-    echo "ERROR: gf binary not found. Set GF_BIN or build with 'cargo build'." >&2
+    echo "ERROR: rgf binary not found. Set GF_BIN or build with 'cargo build'." >&2
     exit 2
 fi
 
@@ -31,13 +31,13 @@ fi
 VALID_CMDS_FILE="$(mktemp)"
 trap 'rm -f "$VALID_CMDS_FILE"' EXIT
 
-# Known top-level gf commands (includes planned but not-yet-implemented ones)
+# Known top-level rgf commands (includes planned but not-yet-implemented ones)
 TOP_LEVEL_COMMANDS="issue pr release review auth label milestone commit pipeline workflow skills update run repo"
 
 # Words that indicate prose, not commands (filter these out)
 PROSE_WORDS="is are was were be been being have has had do does did will would could should may might can shall must the a an this that these those not no all each every some any none more most less least very just only also still already even"
 
-# --- Step 1: Extract all valid gf commands ---
+# --- Step 1: Extract all valid rgf commands ---
 
 extract_commands() {
     local cmd_prefix="$1"
@@ -79,12 +79,12 @@ extract_commands ""
 
 cmd_count="$(wc -l < "$VALID_CMDS_FILE" | tr -d ' ')"
 if [[ "$cmd_count" -eq 0 ]]; then
-    echo "ERROR: No commands extracted from gf --help" >&2
+    echo "ERROR: No commands extracted from rgf --help" >&2
     exit 2
 fi
 
 if [[ "$VERBOSE" == "--verbose" ]]; then
-    echo "=== Valid gf commands ($cmd_count) ==="
+    echo "=== Valid rgf commands ($cmd_count) ==="
     sort "$VALID_CMDS_FILE" | sed 's/^/  /'
     echo ""
 fi
@@ -110,7 +110,7 @@ is_valid_command() {
     fi
 
     # Check if it's a valid prefix (command exists but has subcommands we didn't specify)
-    # e.g., "gf issue" is valid even though "gf issue list" is the full command
+    # e.g., "rgf issue" is valid even though "rgf issue list" is the full command
     if grep -q "^${cmd_path} " "$VALID_CMDS_FILE" 2>/dev/null; then
         return 0
     fi
@@ -118,7 +118,7 @@ is_valid_command() {
     return 1
 }
 
-# --- Step 2: Scan skill files for gf command references ---
+# --- Step 2: Scan skill files for rgf command references ---
 
 mismatches=0
 files_scanned=0
@@ -146,10 +146,10 @@ check_skill_file() {
             continue
         fi
 
-        # Extract potential gf command references
-        # Pattern: `gf` followed by 1-3 hyphenated-lowercase words
+        # Extract potential rgf command references
+        # Pattern: `rgf` followed by 1-3 hyphenated-lowercase words
         local refs
-        refs="$(echo "$line" | grep -oE 'gf[[:space:]]+[a-z][a-z-]*([[:space:]]+[a-z][a-z-]*){0,2}' 2>/dev/null || true)"
+        refs="$(echo "$line" | grep -oE 'rgf[[:space:]]+[a-z][a-z-]*([[:space:]]+[a-z][a-z-]*){0,2}' 2>/dev/null || true)"
 
         if [[ -z "$refs" ]]; then
             continue
@@ -157,8 +157,8 @@ check_skill_file() {
 
         while IFS= read -r ref; do
             [[ -z "$ref" ]] && continue
-            # Strip leading "gf "
-            local cmd_path="${ref#gf }"
+            # Strip leading "rgf "
+            local cmd_path="${ref#rgf }"
             cmd_path="$(echo "$cmd_path" | sed 's/[[:space:]]*$//')"
 
             # Split into words
@@ -191,12 +191,12 @@ check_skill_file() {
 
             # Validate: check if the command path exists
             if ! is_valid_command "$cmd_path"; then
-                # Also check 2-word prefix (for cases like "gf issue label <n>" where we captured 3 words)
+                # Also check 2-word prefix (for cases like "rgf issue label <n>" where we captured 3 words)
                 if [[ -n "$word3" ]] && is_valid_command "$word1 $word2"; then
                     # The 2-word prefix is valid, so this is a valid command with extra args
                     continue
                 fi
-                echo "MISMATCH: $skill_file:$line_num — 'gf $cmd_path' does not exist"
+                echo "MISMATCH: $skill_file:$line_num — 'rgf $cmd_path' does not exist"
                 mismatches=$((mismatches + 1))
             fi
         done <<< "$refs"

@@ -1,10 +1,10 @@
 # Superpowers 集成指南
 
-本指南说明如何将 gf 的 Skills 与 [Superpowers](https://github.com/anthropics/superpowers) 的 SDD（Specification-Driven Development）工作流深度集成，实现从需求到交付的全流程自动化。
+本指南说明如何将 rgf 的 Skills 与 [Superpowers](https://github.com/anthropics/superpowers) 的 SDD（Specification-Driven Development）工作流深度集成，实现从需求到交付的全流程自动化。
 
 ## 概览
 
-gf 与 Superpowers 形成**互补分层**的协作关系：
+rgf 与 Superpowers 形成**互补分层**的协作关系：
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -19,12 +19,12 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
            │               │                   │
            ▼               ▼                   ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                    gf Skills 层                         │
+│                    rgf Skills 层                         │
 │  (平台交互能力: Issue / PR / Review / Release)                   │
 │                                                                   │
-│  gf-issue-create ──► gf-pr-create ──► gf-release  │
+│  rgf-issue-create ──► rgf-pr-create ──► rgf-release  │
 │       │                        │                     │            │
-│  gf-issue            gf-pr-review     gf-pr       │
+│  rgf-issue            rgf-pr-review     rgf-pr       │
 └─────────────────────────────────────────────────────────────────┘
            │               │                   │
            ▼               ▼                   ▼
@@ -37,7 +37,7 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
 **核心原则:**
 
 - **Superpowers 负责「怎么做」** — 本地开发流程、代码生成、质量保证。
-- **gf 负责「在哪做」** — 平台交互、Issue/PR 管理、跨平台适配。
+- **rgf 负责「在哪做」** — 平台交互、Issue/PR 管理、跨平台适配。
 - **Skills 是桥梁** — 将两层能力编排为端到端的自动化工作流。
 
 ## 开发流程集成
@@ -56,9 +56,9 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
 └──────────────────────────────┬────────────────────────────────┘
                                │
                                ▼
-┌─ gf-issue-create ──────────────────────────────────────┐
+┌─ rgf-issue-create ──────────────────────────────────────┐
 │  • 引导 Issue 标题、正文、标签、里程碑                         │
-│  • 调用 gf issue create --platform github               │
+│  • 调用 rgf issue create --platform github               │
 │  • 输出: Issue URL (如 #42)                                  │
 └──────────────────────────────┬────────────────────────────────┘
                                │
@@ -66,7 +66,7 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
                     Issue #42 已创建
 ```
 
-**触发方式:** 用户说「创建一个 Issue」或 `gf-workflow` Phase 1 自动触发。
+**触发方式:** 用户说「创建一个 Issue」或 `rgf-workflow` Phase 1 自动触发。
 
 ### Phase 2: 计划制定 → 原子任务
 
@@ -92,7 +92,7 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
 ### Phase 3: 质量闸门
 
 ```
-┌─ gf-quality ────────────────────────────────────────────┐
+┌─ rgf-quality ────────────────────────────────────────────┐
 │  6 项检查，快速失败:                                          │
 │                                                               │
 │  1. build     cargo build --workspace              ✅/❌      │
@@ -115,20 +115,20 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
               Phase 4            返回 Phase 2 修复
 ```
 
-**触发方式:** `gf-workflow` Phase 3 自动触发，或用户手动调用「运行质量检查」。
+**触发方式:** `rgf-workflow` Phase 3 自动触发，或用户手动调用「运行质量检查」。
 
 ### Phase 4: 交付
 
 ```
-┌─ gf-pr-create ──────────────────────────────────────────┐
+┌─ rgf-pr-create ──────────────────────────────────────────┐
 │  • 自动生成 PR 标题、正文 (引用 Issue #42)                     │
 │  • 关联 Issue: closes #42                                    │
-│  • 调用 gf pr create --platform github                  │
+│  • 调用 rgf pr create --platform github                  │
 │  • 输出: PR URL (如 #43)                                     │
 └──────────────────────────────┬────────────────────────────────┘
                                │
                                ▼
-┌─ gf-pr-review ─────────────────────────────────────────┐
+┌─ rgf-pr-review ─────────────────────────────────────────┐
 │  • 6 维度代码审查:                                            │
 │    正确性 / 安全性 / 性能 / 可维护性 / 测试覆盖 / 文档         │
 │  • 输出: 审查评论或 approve                                   │
@@ -146,15 +146,15 @@ gf 与 Superpowers 形成**互补分层**的协作关系：
 
 | 阶段 | Superpowers 技能 | gitflow 技能 | 输出物 |
 |------|------------------|-------------|--------|
-| 需求 | `brainstorming` | `gf-issue-create` | Issue URL |
+| 需求 | `brainstorming` | `rgf-issue-create` | Issue URL |
 | 计划 | `writing-plans` | — | 实现计划文档 |
 | 实现 | `TDD` + `subagent-dev` | — | 通过测试的代码 |
-| 质量 | — | `gf-quality` | 质量报告 |
-| 交付 | `finishing-a-branch` | `gf-pr-create` + `gf-pr-review` | 已合并 PR |
+| 质量 | — | `rgf-quality` | 质量报告 |
+| 交付 | `finishing-a-branch` | `rgf-pr-create` + `rgf-pr-review` | 已合并 PR |
 
 ## mattpocock/skills 集成（Issue #141）
 
-gf-workflow 同样支持 [mattpocock/skills](https://github.com/mattpocock/skills)
+rgf-workflow 同样支持 [mattpocock/skills](https://github.com/mattpocock/skills)
 （plugin 名 `mattpocock-skills`）作为技能来源，与 Superpowers 互斥检测、按来源分支。
 
 ### 与 Superpowers 的关键差异
@@ -168,17 +168,17 @@ gf-workflow 同样支持 [mattpocock/skills](https://github.com/mattpocock/skill
 ### 前置条件
 
 运行 `setup-mattpocock-skills` 生成 `docs/agents/issue-tracker.md`（tracker 与 triage
-标签词表配置）。缺失时 gf-workflow 会询问：先配置或中止。
+标签词表配置）。缺失时 rgf-workflow 会询问：先配置或中止。
 
 ### 集成要点
 
-- `to-spec` 受约束**只写本地** spec 文件、不发布 tracker；Issue 创建权统一归 `gf-issue-create`
+- `to-spec` 受约束**只写本地** spec 文件、不发布 tracker；Issue 创建权统一归 `rgf-issue-create`
 - Phase 3 逐票据 ✋ `/implement`（内部强制 `/tdd` + `/code-review`）；Gate 2→3 执行模式
   菜单裁剪为「手动新窗口 / 同会话」（后台代理无法调用 user-invoked 技能）
-- Phase 4 骨架不变：`gf-pipeline-analyzer` / `gf-issue-triage` / `gf-review` 照常
+- Phase 4 骨架不变：`rgf-pipeline-analyzer` / `rgf-issue-triage` / `rgf-review` 照常
 - 检测哨兵：`to-spec` + `grilling` 双命中（plugin 形 `mattpocock-skills:*` 或裸名）
 
-完整映射表见 `skills/gf-workflow/references.md` → Dual-Source Skill Resolution。
+完整映射表见 `skills/rgf-workflow/references.md` → Dual-Source Skill Resolution。
 
 ## 配置示例
 
@@ -186,20 +186,20 @@ gf-workflow 同样支持 [mattpocock/skills](https://github.com/mattpocock/skill
 
 #### 1. 平台选择
 
-gf 支持多平台，根据你的代码托管平台配置:
+rgf 支持多平台，根据你的代码托管平台配置:
 
 ```bash
 # GitHub (默认)
-gf auth login --platform github
+rgf auth login --platform github
 
 # GitLab
-gf auth login --platform gitlab
+rgf auth login --platform gitlab
 
 # Gitee
-gf auth login --platform gitee
+rgf auth login --platform gitee
 
 # GitCode
-gf auth login --platform gitcode
+rgf auth login --platform gitcode
 ```
 
 #### 2. 质量闸门阈值
@@ -232,13 +232,13 @@ export APP_LOG_LEVEL=debug
 
 - 每个仓库独立配置 `.claude/settings.json`。
 - 共享 `_common.sh` 通过 symlink 或 git submodule 引入。
-- 使用 `gf auth status` 确认各仓库的认证状态。
+- 使用 `rgf auth status` 确认各仓库的认证状态。
 
 ## 常见问题
 
 ### Q: Skill 之间的调用顺序是固定的吗?
 
-`gf-workflow` 定义了推荐的 4 阶段流程，但每个 Skill 也可以独立使用。例如:
+`rgf-workflow` 定义了推荐的 4 阶段流程，但每个 Skill 也可以独立使用。例如:
 
-- 单独运行 `gf-quality` 做质量检查，不一定要在 workflow 中。
-- 单独运行 `gf-pr-create` 创建 PR，不需要从 Issue 开始。
+- 单独运行 `rgf-quality` 做质量检查，不一定要在 workflow 中。
+- 单独运行 `rgf-pr-create` 创建 PR，不需要从 Issue 开始。

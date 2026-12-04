@@ -4,7 +4,7 @@ import faqData from "../data/faq.json";
 import howtoData from "../data/howto.json";
 import { BLOG_POSTS, JEV_BLOG_POST } from "../data/blog";
 
-/** Schema.org representation of the gf application. */
+/** Schema.org representation of the rgf application. */
 export interface SoftwareAppJsonLd {
   "@context": "https://schema.org";
   "@type": "SoftwareApplication";
@@ -70,7 +70,7 @@ export interface JevWebPageJsonLd {
   primaryImageOfPage: { "@type": "ImageObject"; url: string; caption: string };
 }
 
-/** Schema.org metadata for one gf engineering article. */
+/** Schema.org metadata for one rgf engineering article. */
 export interface BlogPostingJsonLd {
   "@context": "https://schema.org";
   "@type": "BlogPosting";
@@ -88,7 +88,7 @@ export interface BlogPostingJsonLd {
   isPartOf: { "@type": "Blog"; name: string; url: string };
 }
 
-/** Schema.org metadata for the gf blog and its article collection. */
+/** Schema.org metadata for the rgf blog and its article collection. */
 export interface BlogJsonLd {
   "@context": "https://schema.org";
   "@type": "Blog";
@@ -114,7 +114,7 @@ export function generateSoftwareAppJsonLd(): SoftwareAppJsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "gf",
+    name: "rgf",
     description: CANONICAL_POSITIONING,
     applicationCategory: "DeveloperApplication",
     operatingSystem: "macOS, Linux, Windows",
@@ -162,24 +162,24 @@ export function generateJevWebPageJsonLd(): JevWebPageJsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Jev 类型化 AI 决策层 | gf",
+    name: "Jev 类型化 AI 决策层 | rgf",
     description:
-      "Jev 是 gf 可选的 TypeSafe AI 决策适配器，以 Noul、Choice、Score 和 Batch 类型提供只读语义判断，并保留确定性门禁与人工授权。",
+      "Jev 是 rgf 可选的 TypeSafe AI 决策适配器，以 Noul、Choice、Score 和 Batch 类型提供只读语义判断，并保留确定性门禁与人工授权。",
     url: "https://byx-darwin.github.io/gitflow-cli/jev/",
     isPartOf: {
       "@type": "WebSite",
-      name: "gf",
+      name: "rgf",
       url: "https://byx-darwin.github.io/gitflow-cli/",
     },
     about: {
       "@type": "SoftwareApplication",
-      name: "Jev for gf",
+      name: "Jev for rgf",
       description: "面向工程工作流的可选 TypeSafe AI 决策适配器。",
       applicationCategory: "DeveloperApplication",
       url: "https://byx-darwin.github.io/gitflow-cli/jev/",
       isSoftwareAddonFor: {
         "@type": "SoftwareApplication",
-        name: "gf",
+        name: "rgf",
         url: "https://byx-darwin.github.io/gitflow-cli/",
       },
     },
@@ -212,22 +212,22 @@ export function generateJevBlogPostingJsonLd(): BlogPostingJsonLd {
     },
     publisher: {
       "@type": "Organization",
-      name: "gf",
+      name: "rgf",
       url: "https://byx-darwin.github.io/gitflow-cli/",
     },
     about: [
       {
         "@type": "Thing",
         name: "Jev",
-        description: "TypeSafe AI 的类型化决策模型，在 gf 中作为可选、只读的语义判断层。",
+        description: "TypeSafe AI 的类型化决策模型，在 rgf 中作为可选、只读的语义判断层。",
       },
       { "@type": "Thing", name: "AI 工程工作流" },
       { "@type": "Thing", name: "类型化 AI 决策" },
     ],
-    keywords: [...article.tags, "TypeSafe AI", "gf", "AI 工程工作流", "类型化决策"],
+    keywords: [...article.tags, "TypeSafe AI", "rgf", "AI 工程工作流", "类型化决策"],
     isPartOf: {
       "@type": "Blog",
-      name: "gf 博客",
+      name: "rgf 博客",
       url: "https://byx-darwin.github.io/gitflow-cli/blog/",
     },
   };
@@ -238,13 +238,13 @@ export function generateBlogJsonLd(): BlogJsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: "gf 博客",
-    description: "gf 的工程实践、设计取舍与评估记录。",
+    name: "rgf 博客",
+    description: "rgf 的工程实践、设计取舍与评估记录。",
     url: "https://byx-darwin.github.io/gitflow-cli/blog/",
     inLanguage: "zh-CN",
     publisher: {
       "@type": "Organization",
-      name: "gf",
+      name: "rgf",
       url: "https://byx-darwin.github.io/gitflow-cli/",
     },
     blogPost: BLOG_POSTS.map((article) => ({

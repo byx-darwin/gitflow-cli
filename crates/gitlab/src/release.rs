@@ -9,12 +9,12 @@
 //! [`ReleaseData`]。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, fetch_capped,
     release::{CreateReleaseArgs, ReleaseData, ReleaseProvider},
     types::UserSummary,
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -153,9 +153,9 @@ struct ReleaseApiResponse {
     #[serde(default)]
     author: Option<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    released_at: Option<DateTime<Utc>>,
+    released_at: Option<Timestamp>,
     #[serde(default)]
     url: Option<String>,
     /// GitLab uses `upcoming_release` instead of a numeric id in some versions.
@@ -810,7 +810,7 @@ mod tests {
         assert_eq!(release.url, ""); // defaults to empty string
         assert!(
             release.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 

@@ -107,13 +107,13 @@ impl Shell {
         Ok(dir)
     }
 
-    /// Return the conventional completion-file name for `gf` in this shell.
+    /// Return the conventional completion-file name for `rgf` in this shell.
     #[must_use]
     pub fn completion_filename(self) -> &'static str {
         match self {
-            Shell::Bash => "gf.bash",
-            Shell::Zsh => "_gf",
-            Shell::Fish => "gf.fish",
+            Shell::Bash => "rgf.bash",
+            Shell::Zsh => "_rgf",
+            Shell::Fish => "rgf.fish",
         }
     }
 }
@@ -333,34 +333,34 @@ mod tests {
 
     #[test]
     fn test_should_return_correct_bash_filename() {
-        assert_eq!(Shell::Bash.completion_filename(), "gf.bash");
+        assert_eq!(Shell::Bash.completion_filename(), "rgf.bash");
     }
 
     #[test]
     fn test_should_return_correct_zsh_filename() {
-        assert_eq!(Shell::Zsh.completion_filename(), "_gf");
+        assert_eq!(Shell::Zsh.completion_filename(), "_rgf");
     }
 
     #[test]
     fn test_should_return_correct_fish_filename() {
-        assert_eq!(Shell::Fish.completion_filename(), "gf.fish");
+        assert_eq!(Shell::Fish.completion_filename(), "rgf.fish");
     }
 
     #[test]
     fn test_should_return_correct_bash_install_dir() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = Shell::Bash
             .install_dir(Some(home))
             .expect("override provided");
         assert_eq!(
             dir,
-            PathBuf::from("/tmp/gf-test-home/.local/share/bash-completion/completions")
+            PathBuf::from("/tmp/rgf-test-home/.local/share/bash-completion/completions")
         );
     }
 
     #[test]
     fn test_should_return_correct_zsh_install_dir() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = Shell::Zsh
             .install_dir(Some(home))
             .expect("override provided");
@@ -369,56 +369,56 @@ mod tests {
         // regardless of whether the runner has a system zsh installation.
         assert_eq!(
             dir,
-            PathBuf::from("/tmp/gf-test-home/.local/share/zsh/site-functions")
+            PathBuf::from("/tmp/rgf-test-home/.local/share/zsh/site-functions")
         );
     }
 
     #[test]
     fn test_should_return_correct_fish_install_dir() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = Shell::Fish
             .install_dir(Some(home))
             .expect("override provided");
         assert_eq!(
             dir,
-            PathBuf::from("/tmp/gf-test-home/.config/fish/completions")
+            PathBuf::from("/tmp/rgf-test-home/.config/fish/completions")
         );
     }
 
     #[test]
     fn test_should_return_home_zsh_dir_on_override_even_when_system_dir_exists() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = zsh_install_dir(home, true, true);
         assert_eq!(
             dir,
-            PathBuf::from("/tmp/gf-test-home/.local/share/zsh/site-functions")
+            PathBuf::from("/tmp/rgf-test-home/.local/share/zsh/site-functions")
         );
     }
 
     #[test]
     fn test_should_return_home_zsh_dir_on_override_when_system_dir_missing() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = zsh_install_dir(home, true, false);
         assert_eq!(
             dir,
-            PathBuf::from("/tmp/gf-test-home/.local/share/zsh/site-functions")
+            PathBuf::from("/tmp/rgf-test-home/.local/share/zsh/site-functions")
         );
     }
 
     #[test]
     fn test_should_prefer_system_zsh_dir_without_override_when_available() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = zsh_install_dir(home, false, true);
         assert_eq!(dir, PathBuf::from("/usr/local/share/zsh/site-functions"));
     }
 
     #[test]
     fn test_should_fall_back_to_home_zsh_dir_without_override_when_system_missing() {
-        let home = std::path::Path::new("/tmp/gf-test-home");
+        let home = std::path::Path::new("/tmp/rgf-test-home");
         let dir = zsh_install_dir(home, false, false);
         assert_eq!(
             dir,
-            PathBuf::from("/tmp/gf-test-home/.local/share/zsh/site-functions")
+            PathBuf::from("/tmp/rgf-test-home/.local/share/zsh/site-functions")
         );
     }
 
@@ -426,7 +426,7 @@ mod tests {
     fn test_should_generate_bash_completion_contains_function() {
         let mut cmd = crate::Cli::command();
         let mut output = Vec::new();
-        write_completion(&mut cmd, Shell::Bash, "gf", &mut output);
+        write_completion(&mut cmd, Shell::Bash, "rgf", &mut output);
         let output = String::from_utf8(output).expect("completion should be valid UTF-8");
         assert!(
             output.contains("complete -F"),
@@ -438,7 +438,7 @@ mod tests {
     fn test_should_generate_zsh_completion_contains_compdef() {
         let mut cmd = crate::Cli::command();
         let mut output = Vec::new();
-        write_completion(&mut cmd, Shell::Zsh, "gf", &mut output);
+        write_completion(&mut cmd, Shell::Zsh, "rgf", &mut output);
         let output = String::from_utf8(output).expect("completion should be valid UTF-8");
         assert!(
             output.contains("#compdef"),
@@ -450,7 +450,7 @@ mod tests {
     fn test_should_generate_fish_completion_contains_complete() {
         let mut cmd = crate::Cli::command();
         let mut output = Vec::new();
-        write_completion(&mut cmd, Shell::Fish, "gf", &mut output);
+        write_completion(&mut cmd, Shell::Fish, "rgf", &mut output);
         let output = String::from_utf8(output).expect("completion should be valid UTF-8");
         assert!(
             output.contains("complete -c"),
@@ -463,7 +463,7 @@ mod tests {
         for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
             let mut cmd = crate::Cli::command();
             let mut output = Vec::new();
-            write_completion(&mut cmd, shell, "gf", &mut output);
+            write_completion(&mut cmd, shell, "rgf", &mut output);
             assert!(
                 !output.is_empty(),
                 "completion for {shell:?} should not be empty"
@@ -475,11 +475,11 @@ mod tests {
     fn test_should_produce_different_output_per_shell() {
         let mut cmd_bash = crate::Cli::command();
         let mut bash_out = Vec::new();
-        write_completion(&mut cmd_bash, Shell::Bash, "gf", &mut bash_out);
+        write_completion(&mut cmd_bash, Shell::Bash, "rgf", &mut bash_out);
 
         let mut cmd_zsh = crate::Cli::command();
         let mut zsh_out = Vec::new();
-        write_completion(&mut cmd_zsh, Shell::Zsh, "gf", &mut zsh_out);
+        write_completion(&mut cmd_zsh, Shell::Zsh, "rgf", &mut zsh_out);
 
         assert_ne!(bash_out, zsh_out, "bash and zsh completions should differ");
     }

@@ -39,11 +39,11 @@ Use `rustfmt.toml`, `clippy.toml`, `eslintrc`, etc. to infer convention where in
 
 ## Issue Publishing Behavior
 
-When `.claude/gh-issue/current-issue.txt` exists and `gf` is on `PATH`:
+When `.claude/gh-issue/current-issue.txt` exists and `rgf` is on `PATH`:
 
 1. Render report to temp file `quality-report.md`.
 2. Ask user to confirm publish.
-3. On yes: `gf issue comment "${ISSUE_NUMBER}" --body-file quality-report.md`, then `rm -f quality-report.md`.
+3. On yes: `rgf issue comment "${ISSUE_NUMBER}" --body-file quality-report.md`, then `rm -f quality-report.md`.
 
 Otherwise: output report to terminal only.
 
@@ -82,11 +82,11 @@ After detecting marker files, the skill checks for workspace configurations:
 
 ### Project Tree Output
 
-Before running gates, the skill outputs a visual tree showing detected languages and their paths. See `skills/gf-quality/references/detector.md` for the full detection rules and tree generation commands.
+Before running gates, the skill outputs a visual tree showing detected languages and their paths. See `skills/rgf-quality/references/detector.md` for the full detection rules and tree generation commands.
 
 ## Configuration Guide Structure
 
-Each language reference (`skills/gf-quality/references/<lang>.md`) includes a `## Configuration` section with the following subsections:
+Each language reference (`skills/rgf-quality/references/<lang>.md`) includes a `## Configuration` section with the following subsections:
 
 ```markdown
 ## Configuration
@@ -127,7 +127,7 @@ Each language reference (`skills/gf-quality/references/<lang>.md`) includes a `#
 
 ## Troubleshooting Section Structure
 
-Each language reference (`skills/gf-quality/references/<lang>.md`) includes a `## Troubleshooting` section with the following subsections:
+Each language reference (`skills/rgf-quality/references/<lang>.md`) includes a `## Troubleshooting` section with the following subsections:
 
 ```markdown
 ## Troubleshooting
@@ -230,21 +230,21 @@ When multiple languages are detected in a project, the skill generates an enhanc
 - **Consolidated Actions:** All required fixes across languages are gathered into a single actionable checklist
 - **Clear Overall Result:** Single PASS/FAIL verdict with a one-line summary
 
-This format is defined in `skills/gf-quality/SKILL.md` Step 3 and `skills/gf-quality/references/detector.md`.
+This format is defined in `skills/rgf-quality/SKILL.md` Step 3 and `skills/rgf-quality/references/detector.md`.
 
 ## Cross-Reference Index
 
 | Document | Path | Purpose |
 |----------|------|---------|
-| SKILL.md | `skills/gf-quality/SKILL.md` | Core skill definition and execution flow |
-| Detector | `skills/gf-quality/references/detector.md` | Language detection rules, workspace detection, project tree |
-| Rust Reference | `skills/gf-quality/references/rust.md` | Rust gate commands, configuration, troubleshooting |
-| Go Reference | `skills/gf-quality/references/go.md` | Go gate commands, configuration, troubleshooting |
-| Node.js Reference | `skills/gf-quality/references/node.md` | Node.js gate commands, configuration, troubleshooting |
-| Python Reference | `skills/gf-quality/references/python.md` | Python gate commands, configuration, troubleshooting |
-| Java Reference | `skills/gf-quality/references/java.md` | Java gate commands, configuration, troubleshooting |
-| Design Spec | `docs/superpowers/specs/2026-08-10-gf-quality-multi-language-enhancement-design.md` | Feature design and decisions |
-| Implementation Plan | `docs/superpowers/plans/2026-08-10-gf-quality-multi-language-enhancement.md` | Task-by-task implementation guide |
+| SKILL.md | `skills/rgf-quality/SKILL.md` | Core skill definition and execution flow |
+| Detector | `skills/rgf-quality/references/detector.md` | Language detection rules, workspace detection, project tree |
+| Rust Reference | `skills/rgf-quality/references/rust.md` | Rust gate commands, configuration, troubleshooting |
+| Go Reference | `skills/rgf-quality/references/go.md` | Go gate commands, configuration, troubleshooting |
+| Node.js Reference | `skills/rgf-quality/references/node.md` | Node.js gate commands, configuration, troubleshooting |
+| Python Reference | `skills/rgf-quality/references/python.md` | Python gate commands, configuration, troubleshooting |
+| Java Reference | `skills/rgf-quality/references/java.md` | Java gate commands, configuration, troubleshooting |
+| Design Spec | `docs/superpowers/specs/2026-08-10-rgf-quality-multi-language-enhancement-design.md` | Feature design and decisions |
+| Implementation Plan | `docs/superpowers/plans/2026-08-10-rgf-quality-multi-language-enhancement.md` | Task-by-task implementation guide |
 | Skill Analysis | `docs/research/skill-analysis-gf-quality.md` | Original skill audit (2026-07-07) and Issue #171 resolution (2026-08-10) |
 | Dogfooding (Go) | `docs/research/dogfooding-go.md` | Real-world validation against zerolog |
 | Dogfooding (Node) | `docs/research/dogfooding-node.md` | Real-world validation against cookie |

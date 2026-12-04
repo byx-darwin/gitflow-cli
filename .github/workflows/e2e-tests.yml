@@ -44,7 +44,7 @@ jobs:
       # build the workspace binary target on its own, so keep the debug binary
       # available for the harness-level resolution tests as well.
       - name: Build debug binary for test harness
-        run: cargo build --bin gf
+        run: cargo build --bin rgf
 
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH
@@ -96,9 +96,9 @@ jobs:
           set -euo pipefail
           # `go install .../glab@latest` builds without gitlab-org/cli's own
           # release ldflags, so `glab --version` prints "glab DEV ()" — no
-          # semver substring, which breaks gf's version parser
+          # semver substring, which breaks rgf's version parser
           # (`apps/cli/src/commands/prerequisites.rs::extract_semver`) and makes
-          # every `gf ... --platform gitlab` call fail with "glab 版本信息解析
+          # every `rgf ... --platform gitlab` call fail with "glab 版本信息解析
           # 失败" instead of running/skipping normally. Install the official
           # release tarball instead, which embeds a real version string.
           GLAB_VERSION=$(curl -fsSL "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases" \
@@ -115,7 +115,7 @@ jobs:
         run: cargo build --release
 
       - name: Build debug binary for test harness
-        run: cargo build --bin gf
+        run: cargo build --bin rgf
 
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH
@@ -170,7 +170,7 @@ jobs:
         run: cargo build --release
 
       - name: Build debug binary for test harness
-        run: cargo build --bin gf
+        run: cargo build --bin rgf
 
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH

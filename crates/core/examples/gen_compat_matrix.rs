@@ -54,7 +54,7 @@ fn main() {
     md.push_str("# 兼容性矩阵\n\n");
     md.push_str(&format!(
         "> 自动生成，请勿手动编辑。数据源：`crates/core/resources/compatibility-matrix.json`\n> \
-         更新时间：{} · gf v{}\n\n",
+         更新时间：{} · rgf v{}\n\n",
         root.updated_at,
         env!("CARGO_PKG_VERSION")
     ));

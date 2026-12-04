@@ -5,7 +5,7 @@
 //! 需实现该 trait，使上层命令层可统一消费。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -44,10 +44,10 @@ pub struct IssueData {
     pub milestone: Option<crate::types::MilestoneRef>,
     /// 创建时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
     /// 最近更新时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// Issue 的 Web URL。
     pub url: String,
 }
@@ -301,7 +301,7 @@ mod tests {
     fn test_list_issue_args_default_is_empty() {
         let args = ListIssueArgs::default();
         assert!(args.state.is_none());
-        assert!(args.labels.is_empty());
+        assert_eq!(args.labels, [] as [std::string::String; 0]);
         assert!(args.search.is_none());
         assert!(args.limit.is_none());
     }

@@ -4,11 +4,11 @@
 [![Documentation](https://docs.rs/gitflow-core/badge.svg)](https://docs.rs/gitflow-core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-Core domain types, traits, and business logic for the [gf](https://github.com/byx-darwin/gitflow-cli) workspace.
+Core domain types, traits, and business logic for the [rgf](https://github.com/byx-darwin/gitflow-cli) workspace.
 
 ## Overview
 
-`gitflow-core` provides the foundational types and abstractions used across the gf ecosystem. This crate is designed to be platform-agnostic, defining the core interfaces that platform-specific implementations (GitHub, GitLab, GitCode) must implement.
+`gitflow-core` provides the foundational types and abstractions used across the rgf ecosystem. This crate is designed to be platform-agnostic, defining the core interfaces that platform-specific implementations (GitHub, GitLab, GitCode) must implement.
 
 ## Features
 
@@ -33,7 +33,7 @@ gitflow-core = "0.8"
 ### Domain Types
 
 ```rust
-use gf_core::{Issue, IssueState, IssueProvider};
+use rgf_core::{Issue, IssueState, IssueProvider};
 
 // Work with issues
 let issue = Issue {
@@ -47,7 +47,7 @@ let issue = Issue {
 ### Platform Traits
 
 ```rust
-use gf_core::{IssueProvider, PrProvider, ReleaseProvider};
+use rgf_core::{IssueProvider, PrProvider, ReleaseProvider};
 
 // Implement platform-specific providers
 struct MyPlatform;
@@ -64,7 +64,7 @@ impl PrProvider for MyPlatform {
 ### Error Handling
 
 ```rust
-use gf_core::Error;
+use rgf_core::Error;
 
 fn do_something() -> Result<(), Error> {
     // Use the core error type
@@ -75,7 +75,7 @@ fn do_something() -> Result<(), Error> {
 ### Output Formatting
 
 ```rust
-use gf_core::{CliOutput, CliError};
+use rgf_core::{CliOutput, CliError};
 
 // Format CLI output
 let output = CliOutput::success("Operation completed");
@@ -137,13 +137,13 @@ Authentication types and checking:
 
 ## Ecosystem
 
-This crate is part of the gf workspace:
+This crate is part of the rgf workspace:
 
 - **gitflow-core** (this crate) - Core types and traits
 - [gitflow-github](https://crates.io/crates/gitflow-github) - GitHub platform implementation
 - [gitflow-gitlab](https://crates.io/crates/gitflow-gitlab) - GitLab platform implementation
 - [gitflow-gitcode](https://crates.io/crates/gitflow-gitcode) - GitCode platform implementation
-- [gf](https://crates.io/crates/gf) - CLI application
+- [rgf](https://crates.io/crates/gitflow-cli) - CLI application
 
 ## Documentation
 

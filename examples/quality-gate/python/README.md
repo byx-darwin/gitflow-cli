@@ -1,6 +1,6 @@
 # Python Quality Gate Example
 
-Minimal Python project for validating `gf-quality` gates.
+Minimal Python project for validating `rgf-quality` gates.
 
 ## Setup
 
@@ -14,7 +14,7 @@ pip install -e ".[dev]"
 ## Validate
 
 ```bash
-gf quality
+rgf quality
 ```
 
 Expected: ALL CHECKS PASSED

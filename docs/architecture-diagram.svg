@@ -9,11 +9,11 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 803.69)">
 <title>gitflow_architecture</title>
 <polygon fill="white" stroke="none" points="-28.8,28.8 -28.8,-803.69 1794.8,-803.69 1794.8,28.8 -28.8,28.8"/>
-<text xml:space="preserve" text-anchor="middle" x="883" y="-757.59" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (gf) Architecture Overview</text>
+<text xml:space="preserve" text-anchor="middle" x="883" y="-757.59" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (rgf) Architecture Overview</text>
 <g id="clust1" class="cluster">
 <title>cluster_cli</title>
 <polygon fill="#dae8fc" stroke="#dae8fc" points="8,-197.64 8,-743.89 462,-743.89 462,-197.64 8,-197.64"/>
-<text xml:space="preserve" text-anchor="middle" x="235" y="-726.59" font-family="Helvetica,sans-Serif" font-size="14.00">apps/cli (gf binary)</text>
+<text xml:space="preserve" text-anchor="middle" x="235" y="-726.59" font-family="Helvetica,sans-Serif" font-size="14.00">apps/cli (rgf binary)</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_ecosystem</title>
@@ -180,7 +180,7 @@
 <polyline fill="none" stroke="black" points="489.25,-577.98 493.25,-577.98 493.25,-573.98 489.25,-573.98"/>
 <polyline fill="none" stroke="black" points="489.25,-553.98 493.25,-553.98 493.25,-549.98 489.25,-549.98"/>
 <text xml:space="preserve" text-anchor="middle" x="525" y="-565.73" font-family="Helvetica,sans-Serif" font-size="10.00">26+ AI Skills</text>
-<text xml:space="preserve" text-anchor="middle" x="525" y="-554.48" font-family="Helvetica,sans-Serif" font-size="10.00">(gf&#45;*)</text>
+<text xml:space="preserve" text-anchor="middle" x="525" y="-554.48" font-family="Helvetica,sans-Serif" font-size="10.00">(rgf&#45;*)</text>
 </g>
 <!-- skills&#45;&gt;commands -->
 <g id="edge20" class="edge">

@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn test_should_handle_empty_stderr() {
         let err = parse_gitcode_error(b"");
-        assert!(!err.user_message.is_empty());
+        assert_ne!(err.user_message, "");
         assert!(err.hint.is_some());
     }
 

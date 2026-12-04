@@ -1,4 +1,4 @@
-//! Build script for `gf`.
+//! Build script for `rgf`.
 //!
 //! Generates build-time metadata (version, commit, target triple, etc.)
 //! via the `built` crate and writes it to `OUT_DIR/built.rs` for inclusion
@@ -99,7 +99,7 @@ fn main() {
 /// Also arranges for cargo to rerun this script whenever `HEAD` moves —
 /// via `git rev-parse --git-path`, which resolves to the correct file for
 /// both the main worktree and any linked worktree (e.g. the ones
-/// `gf-workflow` creates under `.worktree/`) — so the embedded sha never
+/// `rgf-workflow` creates under `.worktree/`) — so the embedded sha never
 /// goes stale relative to the source it was actually built from.
 fn write_git_sha(manifest_dir: &Path, out_dir: &Path) {
     let git_dir_relative_paths = ["HEAD", "logs/HEAD"];

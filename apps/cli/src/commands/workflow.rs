@@ -1,4 +1,4 @@
-//! `gf workflow` 子命令实现。
+//! `rgf workflow` 子命令实现。
 //!
 //! 管理工作流合同的创建、读取、归档和清理。
 //! 合同存储在 `.cache/workflows/active/` 和 `.cache/workflows/archive/`。
@@ -17,8 +17,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::{DateTime, TimeDelta, Utc};
 use clap::{Subcommand, ValueEnum};
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
 /// 工作流模式：完整模式（四阶段）、标准模式（平衡安全与效率）或快速模式（跳过阶段二）。
@@ -308,7 +308,7 @@ pub enum WorkflowCommand {
     },
 }
 
-/// 处理 `gf workflow` 子命令。
+/// 处理 `rgf workflow` 子命令。
 ///
 /// # Errors
 ///
@@ -471,7 +471,7 @@ fn create_workflow_at(
     if title.trim().is_empty() {
         return Err(miette::miette!("title 不能为空"));
     }
-    let date = Utc::now().format("%Y-%m-%d").to_string();
+    let date = Timestamp::now().strftime("%Y-%m-%d").to_string();
     let mut seq = max_existing_seq(active_dir, archive_root, &date)?.saturating_add(1);
     loop {
         if seq > 999 {
@@ -555,8 +555,15 @@ fn max_existing_seq(active_dir: &Path, archive_root: &Path, date: &str) -> miett
 }
 
 /// 构造全新合同对象（Phase 1 进行中，Phase 2-4 待处理）。
+/// Render a workflow timestamp with the UTC offset used in saved contracts.
+pub(super) fn current_workflow_timestamp() -> String {
+    Timestamp::now()
+        .display_with_offset(jiff::tz::Offset::UTC)
+        .to_string()
+}
+
 fn new_contract(workflow_id: &str, title: &str, mode: WorkflowMode) -> WorkflowContract {
-    let now = Utc::now().to_rfc3339();
+    let now = current_workflow_timestamp();
     let phase = |name: &str, status: PhaseStatus, started_at: Option<&str>| Phase {
         name: name.to_string(),
         status,
@@ -638,8 +645,8 @@ fn archive_workflow_at(
         ));
     }
     // 按月归档
-    let now = Utc::now();
-    let month_dir = archive_root.join(now.format("%Y-%m").to_string());
+    let now = Timestamp::now();
+    let month_dir = archive_root.join(now.strftime("%Y-%m").to_string());
     std::fs::create_dir_all(&month_dir).map_err(|e| miette::miette!("创建归档目录失败: {e}"))?;
     let dst = month_dir.join(format!("{workflow_id}.json"));
     if dst.exists() {
@@ -670,9 +677,12 @@ fn cleanup_archives_at(dir: &Path, older_than_days: i64) -> miette::Result<()> {
         println!("(无归档)");
         return Ok(());
     }
-    let duration = TimeDelta::try_days(older_than_days)
+    let seconds = older_than_days
+        .checked_mul(86_400)
         .ok_or_else(|| miette::miette!("无效的天数: {older_than_days}"))?;
-    let threshold = Utc::now() - duration;
+    let threshold = Timestamp::now()
+        .checked_sub(SignedDuration::from_secs(seconds))
+        .map_err(|e| miette::miette!("无效的天数 {older_than_days}: {e}"))?;
     let mut cleaned = 0;
     for month_entry in
         std::fs::read_dir(dir).map_err(|e| miette::miette!("读取归档目录失败: {e}"))?
@@ -694,8 +704,8 @@ fn cleanup_archives_at(dir: &Path, older_than_days: i64) -> miette::Result<()> {
                 std::fs::read_to_string(&path).map_err(|e| miette::miette!("读取合同失败: {e}"))?;
             let contract: WorkflowContract =
                 serde_json::from_str(&content).map_err(|e| miette::miette!("解析合同失败: {e}"))?;
-            if let Ok(created) = DateTime::parse_from_rfc3339(&contract.created_at)
-                && created.with_timezone(&Utc) < threshold
+            if let Ok(created) = contract.created_at.parse::<Timestamp>()
+                && created < threshold
             {
                 std::fs::remove_file(&path)
                     .map_err(|e| miette::miette!("删除过期归档失败: {e}"))?;
@@ -1043,7 +1053,7 @@ mod tests {
             !active.join(format!("{id}.json")).exists(),
             "active contract should be removed after archive"
         );
-        let month = Utc::now().format("%Y-%m").to_string();
+        let month = Timestamp::now().strftime("%Y-%m").to_string();
         assert!(
             archive.join(&month).join(format!("{id}.json")).exists(),
             "contract should be archived under YYYY-MM"
@@ -1079,7 +1089,7 @@ mod tests {
         let tmp = tempfile::TempDir::new().expect("temp dir");
         let archive = tmp.path().join("archive");
         let old_month = archive.join("2020-01");
-        let fresh_month = archive.join(Utc::now().format("%Y-%m").to_string());
+        let fresh_month = archive.join(Timestamp::now().strftime("%Y-%m").to_string());
         std::fs::create_dir_all(&old_month).expect("create old month");
         std::fs::create_dir_all(&fresh_month).expect("create fresh month");
 
@@ -1094,7 +1104,7 @@ mod tests {
 
         // 新合同（刚创建，应保留）
         let mut fresh = base_contract("full");
-        fresh.created_at = Utc::now().to_rfc3339();
+        fresh.created_at = current_workflow_timestamp();
         std::fs::write(
             fresh_month.join("wf-fresh-001.json"),
             serde_json::to_string(&fresh).expect("serialize"),
@@ -1119,7 +1129,7 @@ mod tests {
 
     /// 今日日期（UTC），与 `create_workflow_at` 使用的日期一致。
     fn today() -> String {
-        Utc::now().format("%Y-%m-%d").to_string()
+        Timestamp::now().strftime("%Y-%m-%d").to_string()
     }
 
     /// 在归档目录预置一个今日日期、指定序号的合同文件。
@@ -1254,7 +1264,7 @@ mod tests {
         std::fs::write(active.join(format!("{id}.json")), &serialized).expect("write active");
 
         // 预置同名归档目标（哨兵内容，验证不被覆盖）
-        let month = Utc::now().format("%Y-%m").to_string();
+        let month = Timestamp::now().strftime("%Y-%m").to_string();
         let month_dir = archive.join(&month);
         std::fs::create_dir_all(&month_dir).expect("create month dir");
         let dst = month_dir.join(format!("{id}.json"));

@@ -1,4 +1,4 @@
-//! Structure verification tests for Phase 1 (needs clarification) of the gf-workflow SKILL.md.
+//! Structure verification tests for Phase 1 (needs clarification) of the rgf-workflow SKILL.md.
 
 mod common;
 
@@ -37,14 +37,14 @@ fn test_should_contain_full_and_fast_mode_in_phase1() {
 #[test]
 fn test_should_contain_issue_list_commands() {
     let content = common::load_skill_md();
-    // Phase 1 must show gf issue list commands
+    // Phase 1 must show rgf issue list commands
     assert!(
-        content.contains("gf issue list"),
-        "SKILL.md must contain 'gf issue list' command"
+        content.contains("rgf issue list"),
+        "SKILL.md must contain 'rgf issue list' command"
     );
     // Full mode lists all open issues
     assert!(
-        content.contains("gf issue list --state open"),
+        content.contains("rgf issue list --state open"),
         "SKILL.md must contain open state filter for issue list"
     );
 }
@@ -62,8 +62,8 @@ fn test_should_contain_brainstorming_skill_reference() {
 fn test_should_contain_issue_create_skill_reference() {
     let content = common::load_skill_md();
     assert!(
-        content.contains("gf-issue-create"),
-        "SKILL.md must reference 'gf-issue-create' skill"
+        content.contains("rgf-issue-create"),
+        "SKILL.md must reference 'rgf-issue-create' skill"
     );
 }
 
@@ -71,7 +71,7 @@ fn test_should_contain_issue_create_skill_reference() {
 fn test_should_contain_issue_review_skill_reference() {
     let content = common::load_skill_md();
     assert!(
-        content.contains("gf-issue-review"),
-        "SKILL.md must reference 'gf-issue-review' skill"
+        content.contains("rgf-issue-review"),
+        "SKILL.md must reference 'rgf-issue-review' skill"
     );
 }

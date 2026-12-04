@@ -7,7 +7,7 @@
 # Scope — only navigational references the skill runtime actually follows:
 #   1. Markdown link syntax `[text](path)` with a relative target
 #   2. Backticked `references/*.md` progressive-disclosure load targets
-#   3. Backticked cross-skill `gf-quality/references/*.md` load targets
+#   3. Backticked cross-skill `rgf-quality/references/*.md` load targets
 # Paths merely *mentioned* (a skill's own output path, a conditional
 # prerequisite) are not references and are deliberately out of scope.
 #
@@ -83,7 +83,7 @@ while IFS= read -r file; do
     while IFS= read -r ref; do
         is_skippable "$ref" && continue
         check_ref "$file" "$ref" shared-load
-    done < <(grep -oE '`gf-quality/references/[A-Za-z0-9_./-]+\.md`' "$file" 2>/dev/null | tr -d '`' || true)
+    done < <(grep -oE '`rgf-quality/references/[A-Za-z0-9_./-]+\.md`' "$file" 2>/dev/null | tr -d '`' || true)
 done < <(find "$ROOT" -name '*.md' -type f | sort)
 
 echo ""

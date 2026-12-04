@@ -1,6 +1,6 @@
 # Node.js Quality Gate Example
 
-Minimal Node.js project for validating `gf-quality` gates.
+Minimal Node.js project for validating `rgf-quality` gates.
 
 ## Setup
 
@@ -12,7 +12,7 @@ npm install
 ## Validate
 
 ```bash
-gf quality
+rgf quality
 ```
 
 Expected: ALL CHECKS PASSED

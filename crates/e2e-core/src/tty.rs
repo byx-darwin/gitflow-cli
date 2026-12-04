@@ -38,9 +38,9 @@ pub struct CommandOutput {
     pub status: ExitStatus,
 }
 
-/// Resolve the `gf` binary that e2e tests exercise.
+/// Resolve the `rgf` binary that e2e tests exercise.
 ///
-/// Returns the binary built from this workspace — never whatever `gf` happens
+/// Returns the binary built from this workspace — never whatever `rgf` happens
 /// to be on `PATH`. Resolving through `PATH` made e2e results depend on when
 /// the developer last ran `cargo install`, so a branch could be tested against
 /// a binary that predates its own changes (Issue #358).
@@ -48,40 +48,39 @@ pub struct CommandOutput {
 /// # Errors
 ///
 /// Returns [`TtyError::Io`] when the current executable cannot be located, or
-/// when no `gf` sits beside it. The latter means the harness was not launched
-/// through `cargo test` / `cargo nextest run`, which build the binary first;
-/// falling back to a `PATH` lookup is deliberately not done.
-pub fn gf_binary() -> Result<PathBuf, TtyError> {
+/// when the test profile directory does not contain `rgf`.
+pub fn rgf_binary() -> Result<PathBuf, TtyError> {
     let test_exe = std::env::current_exe()?;
 
-    gf_binary_from_test_exe(&test_exe).ok_or_else(|| {
+    rgf_binary_from_test_exe(&test_exe).ok_or_else(|| {
         TtyError::Io(std::io::Error::new(
             std::io::ErrorKind::NotFound,
             format!(
-                "e2e harness: no `gf{suffix}` next to {parent}. e2e tests run the binary built \
-                 from this workspace, so they must be launched through `cargo test` / `cargo \
-                 nextest run`, which build it first. Falling back to a PATH lookup is \
-                 deliberately not done — see Issue #358.",
+                "e2e harness: no `rgf{suffix}` in the Cargo profile for {test_exe}. Run `cargo \
+                 build --bin rgf` with the same profile and target directory as the tests — see \
+                 Issue #358.",
                 suffix = std::env::consts::EXE_SUFFIX,
-                parent = test_exe
-                    .parent()
-                    .and_then(Path::parent)
-                    .unwrap_or(&test_exe)
-                    .display(),
+                test_exe = test_exe.display(),
             ),
         ))
     })
 }
 
-/// Derive the built `gf` path from the location of a test executable.
+/// Derive the built `rgf` path from the location of a test executable.
 ///
-/// Cargo places integration-test executables in `<target>/<profile>/deps/` and
-/// binaries in `<target>/<profile>/`, so the binary sits one level above the
-/// test executable's own directory. Returns `None` when nothing usable is
-/// there — callers must not silently fall back to `PATH`.
-fn gf_binary_from_test_exe(test_exe: &Path) -> Option<PathBuf> {
-    let profile_dir = test_exe.parent()?.parent()?;
-    let candidate = profile_dir.join(format!("gf{}", std::env::consts::EXE_SUFFIX));
+/// Cargo 1.100 moved test executables from `<profile>/deps/` to
+/// `<profile>/build/<package>/<hash>/out/`. The workspace binary is in the
+/// profile directory in both layouts.
+fn rgf_binary_from_test_exe(test_exe: &Path) -> Option<PathBuf> {
+    let test_dir = test_exe.parent()?;
+    let mut profile_dir = test_dir.parent()?;
+    if test_dir.ends_with("out") {
+        let build_dir = profile_dir.parent()?.parent()?;
+        if build_dir.ends_with("build") {
+            profile_dir = build_dir.parent()?;
+        }
+    }
+    let candidate = profile_dir.join(format!("rgf{}", std::env::consts::EXE_SUFFIX));
     candidate.is_file().then_some(candidate)
 }
 
@@ -129,7 +128,7 @@ impl TtyRunner {
     /// 覆盖执行时的工作目录(默认取进程自身 cwd)。
     ///
     /// 用于让测试在指定目录(例如 [`crate::scratch_repo_dir`] 创建的临时仓库)中
-    /// 执行 `gf`,绕过 `gf` 仅从 `git remote get-url origin` 解析仓库路径、
+    /// 执行 `rgf`,绕过 `rgf` 仅从 `git remote get-url origin` 解析仓库路径、
     /// 部分子命令无 `--repo` 覆盖的限制。
     pub fn dir(&mut self, path: impl Into<PathBuf>) -> &mut Self {
         self.working_dir = path.into();
@@ -145,9 +144,12 @@ impl TtyRunner {
     pub async fn run(&self, args: &[&str]) -> Result<CommandOutput, TtyError> {
         use tokio::process::Command;
 
-        let mut cmd = Command::new(gf_binary()?);
+        let mut cmd = Command::new(rgf_binary()?);
         cmd.args(args);
         cmd.current_dir(&self.working_dir);
+        for var in crate::scratch::GIT_ENV_VARS_TO_CLEAR {
+            cmd.env_remove(var);
+        }
 
         // 两种模式都使用 stdin 重定向，区别在于是否分配 TTY
         // 简化实现：统一使用 stdin: null
@@ -177,28 +179,41 @@ impl TtyRunner {
 mod binary_resolution_tests {
     use std::fs;
 
-    use super::{gf_binary, gf_binary_from_test_exe};
+    use super::{rgf_binary, rgf_binary_from_test_exe};
 
     fn bin_name() -> String {
-        format!("gf{}", std::env::consts::EXE_SUFFIX)
+        format!("rgf{}", std::env::consts::EXE_SUFFIX)
     }
 
     #[test]
-    fn test_should_resolve_gf_beside_the_profile_directory() {
+    fn test_should_resolve_rgf_beside_the_profile_directory() {
         let root = tempfile::tempdir().expect("tempdir");
         let deps = root.path().join("debug").join("deps");
         fs::create_dir_all(&deps).expect("create deps");
         let expected = root.path().join("debug").join(bin_name());
-        fs::write(&expected, b"").expect("write gf");
+        fs::write(&expected, b"").expect("write rgf");
 
         let test_exe = deps.join("e2e_gitcode-0123456789abcdef");
         fs::write(&test_exe, b"").expect("write test exe");
 
         assert_eq!(
-            gf_binary_from_test_exe(&test_exe),
+            rgf_binary_from_test_exe(&test_exe),
             Some(expected),
             "the binary under test lives one level above the deps directory"
         );
+    }
+
+    #[test]
+    fn test_should_resolve_rgf_from_cargo_build_directory_layout() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let profile_dir = root.path().join("debug");
+        let test_dir = profile_dir.join("build/e2e-gitcode/0123456789abcdef/out");
+        fs::create_dir_all(&test_dir).expect("create test output directory");
+        let expected = profile_dir.join(bin_name());
+        fs::write(&expected, b"").expect("write rgf");
+
+        let test_exe = test_dir.join("noauth-0123456789abcdef");
+        assert_eq!(rgf_binary_from_test_exe(&test_exe), Some(expected));
     }
 
     #[test]
@@ -210,7 +225,7 @@ mod binary_resolution_tests {
         fs::write(&test_exe, b"").expect("write test exe");
 
         assert_eq!(
-            gf_binary_from_test_exe(&test_exe),
+            rgf_binary_from_test_exe(&test_exe),
             None,
             "falling back to a PATH lookup is what Issue #358 is about — never do it silently"
         );
@@ -226,23 +241,23 @@ mod binary_resolution_tests {
         fs::write(&test_exe, b"").expect("write test exe");
 
         assert_eq!(
-            gf_binary_from_test_exe(&test_exe),
+            rgf_binary_from_test_exe(&test_exe),
             None,
-            "a directory named `gf` is not the binary under test"
+            "a directory named `rgf` is not the binary under test"
         );
     }
 
     #[test]
     fn test_should_not_resolve_when_path_has_no_grandparent() {
-        assert_eq!(gf_binary_from_test_exe(std::path::Path::new("gf")), None);
+        assert_eq!(rgf_binary_from_test_exe(std::path::Path::new("rgf")), None);
     }
 
     #[test]
     fn test_should_resolve_to_an_existing_file_in_this_test_run() {
-        let resolved = gf_binary().expect("workspace build must be resolvable during cargo test");
+        let resolved = rgf_binary().expect("workspace build must be resolvable during cargo test");
         assert!(
             resolved.is_file(),
-            "gf_binary() must point at the workspace build, got {}",
+            "rgf_binary() must point at the workspace build, got {}",
             resolved.display()
         );
         assert!(

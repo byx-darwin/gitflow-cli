@@ -7,8 +7,8 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
 ---
 
 <Base
-  title="为什么 AI 工程工作流需要类型化决策 | gf 博客"
-  description="从自由文本建议到 Noul、Choice、Score、Batch 类型化判断，解释 gf 如何安全接入 Jev，并用真实 Issue 试点评估能力边界。"
+  title="为什么 AI 工程工作流需要类型化决策 | rgf 博客"
+  description="从自由文本建议到 Noul、Choice、Score、Batch 类型化判断，解释 rgf 如何安全接入 Jev，并用真实 Issue 试点评估能力边界。"
   socialImage="assets/jev-decision-flow.webp"
   structuredData={[articleJsonLd]}
 >
@@ -17,7 +17,7 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
       <a class="article-back" href={`${base}/blog/`}>博客</a>
       <h1>为什么 AI 工程工作流<br />需要类型化决策</h1>
       <p class="article-dek">
-        自由文本可以解释判断，工程系统还需要验证判断。gf 用 Jev 处理语义不确定性，同时把写权限留在确定性规则和人工确认手中。
+        自由文本可以解释判断，工程系统还需要验证判断。rgf 用 Jev 处理语义不确定性，同时把写权限留在确定性规则和人工确认手中。
       </p>
       <div class="article-meta">
         <span>皮哥不写PPT</span>
@@ -31,7 +31,7 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
         src={`${base}/assets/jev-decision-flow.webp`}
         width="1600"
         height="667"
-        alt="语义信号先经过 Jev 类型化，再通过 gf 校验和授权边界"
+        alt="语义信号先经过 Jev 类型化，再通过 rgf 校验和授权边界"
         loading="eager"
         fetchpriority="high"
       />
@@ -64,7 +64,7 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
             工程系统真正需要的是边界明确的问题：是否存在阻塞证据，候选类型中哪一个最合适，风险落在哪个有序等级。响应必须与原问题一一对应，超出候选集合的内容应当被拒绝。
           </p>
           <blockquote>
-            Jev 在 gf 中不是聊天接口，而是一个可选的 TypeSafe 决策适配器。它提供受约束的语义信号，不提供执行权限。
+            Jev 在 rgf 中不是聊天接口，而是一个可选的 TypeSafe 决策适配器。它提供受约束的语义信号，不提供执行权限。
           </blockquote>
         </section>
 
@@ -97,9 +97,9 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
         <section id="boundary">
           <h2>核心设计：判断与授权分离</h2>
           <p>
-            gf 把 Jev 放在建议层。调用前限制状态大小、问题数量和候选范围，调用后校验响应结构与问题集合。任何一步失败，调用方都回到原有规则或人工审查。
+            rgf 把 Jev 放在建议层。调用前限制状态大小、问题数量和候选范围，调用后校验响应结构与问题集合。任何一步失败，调用方都回到原有规则或人工审查。
           </p>
-          <div class="decision-boundary" aria-label="Jev 判断层与 gf 授权层的职责边界">
+          <div class="decision-boundary" aria-label="Jev 判断层与 rgf 授权层的职责边界">
             <div class="decision-lane decision-lane-signal">
               <span>Jev 判断层</span>
               <strong>理解语义</strong>
@@ -107,7 +107,7 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
               <p>输出只读、可验证的建议</p>
             </div>
             <div class="decision-lane decision-lane-authority">
-              <span>gf 授权层</span>
+              <span>rgf 授权层</span>
               <strong>控制状态</strong>
               <p>合同门禁 / CLI 权限 / 人工确认</p>
               <p>决定是否执行真实写操作</p>
@@ -137,17 +137,17 @@ const articleJsonLd = generateJevBlogPostingJsonLd();
         </section>
 
         <section id="setup">
-          <h2>在 gf 中显式接入 Jev</h2>
-          <p>默认二进制不包含 Jev。重新安装 feature、保存凭据和启用 provider 都需要显式动作。已通过 crates.io 安装 gf 的用户可以直接重装带 Jev 的同版本二进制：</p>
+          <h2>在 rgf 中显式接入 Jev</h2>
+          <p>默认二进制不包含 Jev。重新安装 feature、保存凭据和启用 provider 都需要显式动作。已通过 crates.io 安装 rgf 的用户可以直接重装带 Jev 的同版本二进制：</p>
           <pre><code>cargo install gitflow-cli --features gitflow-jev --force
 
 export GF_DECISION_PROVIDER=jev
-gf decide batch --input decision.json</code></pre>
+rgf decide batch --input decision.json</code></pre>
           <p>
             仓库开发者也可以运行 <code>cargo build -p gitflow-cli --features gitflow-jev</code> 从源码构建；调用时需确保使用的是该构建产物，而不是未启用 feature 的旧全局二进制。
           </p>
           <p>
-            跨平台环境通过 <code>TYPESAFE_API_KEY</code> 从环境或密钥管理器注入凭据。macOS 用户也可以把 TypeSafe Key 保存到 Keychain 的 <code>ai.typesafe.api-key</code> 项目，作为环境变量缺失时的后备；环境变量优先。TypeSafe 凭据与 <code>gf auth</code> 的 Git 平台凭据相互独立，密钥不要放进命令参数、请求文件、仓库或聊天记录。
+            跨平台环境通过 <code>TYPESAFE_API_KEY</code> 从环境或密钥管理器注入凭据。macOS 用户也可以把 TypeSafe Key 保存到 Keychain 的 <code>ai.typesafe.api-key</code> 项目，作为环境变量缺失时的后备；环境变量优先。TypeSafe 凭据与 <code>rgf auth</code> 的 Git 平台凭据相互独立，密钥不要放进命令参数、请求文件、仓库或聊天记录。
           </p>
           <pre><code>security add-generic-password -a "$USER" -s ai.typesafe.api-key -U -w</code></pre>
           <p>兼容期内，已有旧条目的用户可运行以下命令迁移到共享服务名：</p>
@@ -163,7 +163,7 @@ gf decide batch --input decision.json</code></pre>
             Issue 分流、PR 风险预检查、CI 失败分类、Skill 选择和语义回归都包含难以用字符串规则覆盖的判断。它们适合引入类型化信号，但不适合把最终权限交给模型。
           </p>
           <p>
-            gf 的选择是让 Jev 负责“这更像什么”，让确定性系统负责“接下来允许做什么”。两者之间的接口越窄，工程工作流越容易测试、审计和降级。
+            rgf 的选择是让 Jev 负责“这更像什么”，让确定性系统负责“接下来允许做什么”。两者之间的接口越窄，工程工作流越容易测试、审计和降级。
           </p>
         </section>
 
