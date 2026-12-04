@@ -144,7 +144,7 @@ flowchart TD
 | Issue not found | 404; confirm number |
 | Create duplicate | `issue list --search` |
 | Rate limit | Pause then retry |
-| Label missing | `gitflow label list` |
+| Label missing | `rgf label list` |
 | Close already-closed | no-op + state note |
 
 ## Test Scenarios

@@ -34,7 +34,7 @@ Infers the next SemVer version from conventional commits, generates a changelog,
 
 CN 发布 release 版本号 changelog 打标签
 EN create release bump version semantic version release notes tag major minor
-CLI `rgf release-helper <subcommand>`
+Skill invocation: `/rgf-release-helper`
 
 ## When NOT to Use
 

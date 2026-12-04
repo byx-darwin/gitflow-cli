@@ -133,7 +133,7 @@ flowchart TD
 - In git repo — `git rev-parse --show-toplevel`
 - `scripts/smoke-test.sh` executable
 - `rgf` on PATH — `command -v rgf`
-- Auth valid — `rgf auth status` (auth-fail → `gitflow auth login`, stop)
+- Auth valid — `rgf auth status` (auth-fail → `rgf auth login`, stop)
 
 ### Steps
 
@@ -148,7 +148,7 @@ flowchart TD
 | Error | Recovery |
 |-------|----------|
 | script missing | `chmod +x` or stop |
-| auth/network fail | Stop. Advise `gitflow auth login` |
+| auth/network fail | Stop. Advise `rgf auth login` |
 | flaky | Re-run once; flag if persists |
 | >5 failures | Single collective summary prompt |
 

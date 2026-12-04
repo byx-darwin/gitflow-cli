@@ -338,16 +338,16 @@ or explicitly confirm it is an intentional, unrelated symlink before delivery pr
 | Status | Location | Retention | Cleanup |
 |--------|----------|-----------|---------|
 | active | `.cache/workflows/active/` | In progress | Move to archive on completion |
-| archive | `.cache/workflows/archive/YYYY-MM/` | 90 days | `gitflow workflow cleanup --older-than 90` |
+| archive | `.cache/workflows/archive/YYYY-MM/` | 90 days | `rgf workflow cleanup --older-than 90` |
 
 ## CLI Integration
 
 ```bash
-gitflow workflow create --title "<issue_title>" --mode <full|fast>  # 创建合同（自动分配当日不重复 ID）
-gitflow workflow list                      # List active workflows
-gitflow workflow status <workflow_id>      # View contract details
-gitflow workflow archive <workflow_id>     # Archive completed workflow（目标已存在时拒绝覆盖）
-gitflow workflow cleanup --older-than 90   # Clean up expired archives
+rgf workflow create --title "<issue_title>" --mode <full|fast>  # 创建合同（自动分配当日不重复 ID）
+rgf workflow list                      # List active workflows
+rgf workflow status <workflow_id>      # View contract details
+rgf workflow archive <workflow_id>     # Archive completed workflow（目标已存在时拒绝覆盖）
+rgf workflow cleanup --older-than 90   # Clean up expired archives
 ```
 
 ## Branch Finish Operations
