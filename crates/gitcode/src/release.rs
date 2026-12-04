@@ -10,12 +10,12 @@
 //! 及 `gitflow-gitlab` 的同名类型同构。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
     release::{CreateReleaseArgs, ReleaseData, ReleaseProvider},
     types::{UserSummary, deserialize_u64_or_string_to_string},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -155,9 +155,9 @@ struct ReleaseApiResponse {
     #[serde(default)]
     author: Option<ReleaseUserApi>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    published_at: Option<DateTime<Utc>>,
+    published_at: Option<Timestamp>,
     /// 可浏览的网页地址。gitcode 沿用 GitHub 的切分：`url` 是 API self-link，
     /// `html_url` 才是网页地址。`release view`（CLI 路径）返回的是网页地址，
     /// 故此处优先取 `html_url`，避免同一字段在 `list` 与 `view` 下含义不同。
@@ -892,7 +892,9 @@ mod tests {
         assert_eq!(author.login, "dev");
         assert_eq!(author.id, "1");
         assert_eq!(
-            release.created_at.map(|dt| dt.to_rfc3339()),
+            release
+                .created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-01-01T00:00:00+00:00".to_string())
         );
         assert!(release.published_at.is_some());
@@ -981,7 +983,7 @@ mod tests {
         assert_eq!(release.url, "");
         assert!(
             release.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1064,9 +1066,9 @@ mod tests {
         assert_eq!(
             release.created_at,
             Some(
-                chrono::DateTime::parse_from_rfc3339("2026-09-20T22:22:44+08:00")
+                "2026-09-20T22:22:44+08:00"
+                    .parse::<jiff::Timestamp>()
                     .expect("valid rfc3339")
-                    .with_timezone(&Utc)
             )
         );
     }
@@ -1159,10 +1161,9 @@ mod tests {
             .list(None)
             .await
             .expect_err("malformed created_at must still fail the whole list");
-        // chrono 对非 RFC3339 时间戳给出的错误信息，经 serde_json 透传上来；
-        // 钉住这条信息防止「null/缺失容错」被误扩展成「任意格式都容错」。
+        // Invalid timestamps must stay serialization errors, like other malformed API fields.
         assert!(
-            err.to_string().contains("premature end of input"),
+            matches!(err, CoreError::Serialization(_)),
             "实际错误: {err}"
         );
     }

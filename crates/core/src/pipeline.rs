@@ -5,7 +5,7 @@
 //! `GitCode` CI 等平台实现都需实现该 trait，使上层命令层可统一消费。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::Result;
@@ -61,10 +61,10 @@ pub struct PipelineStatus {
     pub conclusion: Option<String>,
     /// 创建时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
     /// 最近更新时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// 流水线的 Web URL。
     pub url: String,
 }
@@ -86,10 +86,10 @@ pub struct JobData {
     pub conclusion: Option<String>,
     /// 任务开始时间（UTC）。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_at: Option<DateTime<Utc>>,
+    pub started_at: Option<Timestamp>,
     /// 任务完成时间（UTC）。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub completed_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<Timestamp>,
     /// 任务日志的 Web URL。
     pub url: String,
 }

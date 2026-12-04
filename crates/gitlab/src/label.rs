@@ -4,7 +4,6 @@
 //! [`MilestoneProvider`] trait，支持标签和里程碑的完整生命周期管理。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, fetch_capped,
     label::{
@@ -13,6 +12,7 @@ use gitflow_core::{
     },
     types::State,
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -483,9 +483,9 @@ struct MilestoneApiResponse {
     #[serde(default)]
     start_date: Option<String>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
 }
 
 impl From<MilestoneApiResponse> for MilestoneData {
@@ -495,20 +495,10 @@ impl From<MilestoneApiResponse> for MilestoneData {
         } else {
             State::Open
         };
-        let due_on = api.due_date.and_then(|s| {
-            // GitLab returns due_date as "YYYY-MM-DD" or ISO 8601
-            if let Ok(dt) = DateTime::parse_from_rfc3339(&s) {
-                return Some(dt.with_timezone(&Utc));
-            }
-            chrono::NaiveDate::parse_from_str(&s, "%Y-%m-%d")
-                .ok()
-                .map(|d| {
-                    let naive_dt = d
-                        .and_hms_opt(0, 0, 0)
-                        .unwrap_or_else(|| d.and_hms_opt(12, 0, 0).unwrap_or_default());
-                    DateTime::<Utc>::from_naive_utc_and_offset(naive_dt, Utc)
-                })
-        });
+        let due_on = api
+            .due_date
+            .as_deref()
+            .and_then(gitflow_core::label::parse_milestone_due_date);
 
         Self {
             number: api.iid.unwrap_or(api.id),
@@ -572,7 +562,7 @@ impl<R: CommandRunner + 'static> MilestoneProvider for GitLabMilestoneProvider<R
         let due_arg = args
             .due_on
             .as_ref()
-            .map(|due| due.format("%Y-%m-%d").to_string());
+            .map(|due| due.strftime("%Y-%m-%d").to_string());
 
         let mut cmd_args: Vec<&str> = vec![
             "milestone",
@@ -637,7 +627,7 @@ impl<R: CommandRunner + 'static> MilestoneProvider for GitLabMilestoneProvider<R
         let due_arg = args
             .due_on
             .as_ref()
-            .map(|due| due.format("%Y-%m-%d").to_string());
+            .map(|due| due.strftime("%Y-%m-%d").to_string());
         let number_str = number.to_string();
 
         let mut cmd_args: Vec<&str> = vec![

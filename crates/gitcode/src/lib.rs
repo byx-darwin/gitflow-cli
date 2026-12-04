@@ -53,6 +53,14 @@
 
 use std::sync::OnceLock;
 
+/// Parse both the current GitCode timestamp and the legacy UTC comment format.
+fn parse_comment_timestamp(value: &str) -> Option<jiff::Timestamp> {
+    value.parse().ok().or_else(|| {
+        let datetime = jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M:%S", value).ok()?;
+        jiff::tz::Offset::UTC.to_timestamp(datetime).ok()
+    })
+}
+
 use tracing::debug;
 
 /// gitcode 分页端点的单页最大条目数。

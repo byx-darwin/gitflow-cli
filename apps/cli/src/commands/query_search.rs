@@ -79,7 +79,7 @@ pub async fn handle(
         labels: args.known_labels,
         users: args.known_users,
     };
-    let today = chrono::Local::now().date_naive();
+    let today = jiff::ZonedDateTime::now().date();
     let mut plan =
         compile_at(&args.query, target, &candidates, today).map_err(|e| miette::miette!("{e}"))?;
     let mut provider_status = "not_needed";

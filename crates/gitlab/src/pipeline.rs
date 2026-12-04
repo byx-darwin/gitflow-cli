@@ -12,11 +12,11 @@
 //! - `report` → 调用 `status` 后计算统计
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, Result,
     pipeline::{JobData, PipelineProvider, PipelineReport, PipelineStatus, PipelineStatusEnum},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -139,9 +139,9 @@ struct PipelineApiResponse {
     #[serde(default)]
     status: String,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
     #[serde(default)]
     web_url: Option<String>,
     /// Some glab versions include a `sha` field
@@ -208,9 +208,9 @@ struct JobApiResponse {
     #[serde(default)]
     stage: Option<String>,
     #[serde(default)]
-    started_at: Option<DateTime<Utc>>,
+    started_at: Option<Timestamp>,
     #[serde(default)]
-    finished_at: Option<DateTime<Utc>>,
+    finished_at: Option<Timestamp>,
     #[serde(default)]
     web_url: Option<String>,
 }
@@ -345,7 +345,9 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitLabPipelineProvider<R> 
         // Filter by date range. A pipeline with no created_at has an unknown
         // creation time and must be excluded, not guessed into or out of the
         // window (#380 design §3.2).
-        let cutoff = Utc::now() - chrono::Duration::days(i64::from(days));
+        let cutoff = Timestamp::now()
+            .checked_sub(jiff::SignedDuration::from_secs(i64::from(days) * 86_400))
+            .unwrap_or(Timestamp::MIN);
         let recent: Vec<&PipelineStatus> = pipelines
             .iter()
             .filter(|p| p.created_at.is_some_and(|c| c >= cutoff))
@@ -393,7 +395,7 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitLabPipelineProvider<R> 
             .filter_map(|p| {
                 let created = p.created_at?;
                 let updated = p.updated_at?;
-                Some((updated - created).num_seconds().max(0) as f64)
+                Some((updated - created).as_secs().max(0) as f64)
             })
             .filter(|d| *d > 0.0)
             .collect();
@@ -559,11 +561,11 @@ mod tests {
         let status: PipelineStatus = api.into();
         assert!(
             status.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             status.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -790,8 +792,12 @@ mod tests {
     #[tokio::test]
     async fn test_should_exclude_non_terminal_pipelines_from_report_total_runs() {
         // 4 pipelines in the report window: 2 success, 1 failed, 1 still running.
-        let now = Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[
@@ -830,8 +836,12 @@ mod tests {
         // No terminal pipelines at all in the window -> total_runs must be
         // 0 (not the raw count of running pipelines), success_rate 0.0, and
         // no division-by-zero NaN leaking into the report.
-        let now = Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[{{"id": 1, "ref_name": "main", "status": "running", "created_at": "{}", "updated_at": "{}"}}]"#,
@@ -858,8 +868,12 @@ mod tests {
         // entirely. The one with no created_at must not count toward
         // total_runs — we cannot know whether it falls in the requested
         // window, so we exclude it rather than guess.
-        let now = Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[
@@ -890,8 +904,12 @@ mod tests {
         // Pipeline #1 has both timestamps present (contributes a real duration
         // sample). Pipeline #2 has created_at but no updated_at — it must be
         // excluded from the average, not treated as a 0-second duration.
-        let now = Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[

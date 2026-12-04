@@ -5,7 +5,6 @@ use std::{
     path::{Component, Path},
 };
 
-use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -265,7 +264,7 @@ impl ContextSnapshot {
                 || item.bytes == 0
                 || item.bytes > 1_048_576
                 || !safe_public_text(&item.summary, 200)
-                || DateTime::parse_from_rfc3339(&item.recorded_at).is_err()
+                || item.recorded_at.parse::<jiff::Timestamp>().is_err()
             {
                 return Err(ContextError::Invalid("evidence reference"));
             }
@@ -286,9 +285,10 @@ impl ContextSnapshot {
             .filter(|item| !item.kind.is_critical())
             .collect();
         ranked.sort_by(|a, b| {
-            DateTime::parse_from_rfc3339(&b.recorded_at)
+            b.recorded_at
+                .parse::<jiff::Timestamp>()
                 .ok()
-                .cmp(&DateTime::parse_from_rfc3339(&a.recorded_at).ok())
+                .cmp(&a.recorded_at.parse::<jiff::Timestamp>().ok())
                 .then_with(|| a.id.cmp(&b.id))
         });
         ranked
@@ -395,7 +395,7 @@ pub fn build_manifest(
     generated_at: &str,
 ) -> Result<ContextManifest, ContextError> {
     snapshot.validate()?;
-    if DateTime::parse_from_rfc3339(generated_at).is_err() {
+    if generated_at.parse::<jiff::Timestamp>().is_err() {
         return Err(ContextError::Invalid("generation time"));
     }
     let candidates = snapshot.candidates()?;

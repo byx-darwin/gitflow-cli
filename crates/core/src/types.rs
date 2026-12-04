@@ -3,7 +3,7 @@
 //! These are pure data structures used across platform implementations
 //! for representing users, states, labels, comments, and merge results.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// Deserialize a `u64` that may be a number or string in JSON.
@@ -146,7 +146,7 @@ pub struct CommentData {
     /// When the comment was created (UTC). `None` when the platform API omits
     /// it — never fabricated as the current time.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
 }
 
 /// The result of a merge operation on a Pull Request.

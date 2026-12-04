@@ -9,12 +9,12 @@
 //! 进行反序列化，然后转换为核心类型 [`PrData`]。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, fetch_capped,
     pr::{CreatePrArgs, ListPrArgs, PrData, PrProvider},
     types::{CommentData, MergeResult, MergeStrategy, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -279,13 +279,13 @@ struct MrApiResponse {
     #[serde(default)]
     target_branch: String,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
     /// GitLab 独有：`state` 为 `merged` 时有值。`state` 本身不足以区分
     /// "已合并"与"关闭未合并"，故一并取回。
     #[serde(default)]
-    merged_at: Option<DateTime<Utc>>,
+    merged_at: Option<Timestamp>,
     #[serde(default)]
     web_url: Option<String>,
     #[serde(default)]
@@ -334,7 +334,7 @@ struct CommentApiResponse {
     #[serde(default)]
     author: Option<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
 }
 
 impl From<CommentApiResponse> for CommentData {
@@ -907,11 +907,11 @@ mod tests {
         assert_eq!(pr.author.login, "unknown");
         assert!(
             pr.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             pr.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -928,7 +928,7 @@ mod tests {
         let comment: CommentData = api.into();
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 

@@ -2,7 +2,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -444,9 +443,12 @@ impl TraceInput {
     /// # Errors
     /// Rejects malformed or potentially sensitive event fields.
     pub fn validate(&self, now: &str) -> Result<(), ProgressError> {
-        let now = DateTime::parse_from_rfc3339(now)
+        let now = now
+            .parse::<jiff::Timestamp>()
             .map_err(|_| ProgressError::Invalid("assessment time"))?;
-        let start = DateTime::parse_from_rfc3339(&self.phase_started_at)
+        let start = self
+            .phase_started_at
+            .parse::<jiff::Timestamp>()
             .map_err(|_| ProgressError::Invalid("phase time"))?;
         if self.schema_version != SCHEMA_VERSION
             || self.phase == 0
@@ -465,7 +467,9 @@ impl TraceInput {
         let mut ids = BTreeSet::new();
         let mut previous = start;
         for event in &self.events {
-            let at = DateTime::parse_from_rfc3339(&event.at)
+            let at = event
+                .at
+                .parse::<jiff::Timestamp>()
                 .map_err(|_| ProgressError::Invalid("event time"))?;
             if at < previous
                 || at > now
@@ -583,9 +587,12 @@ fn signal(kind: SignalKind, events: &[&WorkflowEvent]) -> SignalEvidence {
     clippy::too_many_lines,
     reason = "signal extraction is one ordered evidence pass"
 )]
-fn derive_summary(input: &TraceInput, now: DateTime<chrono::FixedOffset>) -> TraceSummary {
-    let start = DateTime::parse_from_rfc3339(&input.phase_started_at).unwrap_or(now);
-    let phase_age_minutes = (now - start).num_minutes();
+fn derive_summary(input: &TraceInput, now: jiff::Timestamp) -> TraceSummary {
+    let start = input
+        .phase_started_at
+        .parse::<jiff::Timestamp>()
+        .unwrap_or(now);
+    let phase_age_minutes = (now - start).as_mins();
     let mut signals = Vec::new();
     let recent_after_evidence: Vec<&WorkflowEvent> = input
         .events
@@ -696,11 +703,9 @@ fn derive_summary(input: &TraceInput, now: DateTime<chrono::FixedOffset>) -> Tra
         .iter()
         .rev()
         .find(|event| matches!(event.kind, EventKind::EvidenceAdded { .. }))
-        .and_then(|event| DateTime::parse_from_rfc3339(&event.at).ok())
+        .and_then(|event| event.at.parse::<jiff::Timestamp>().ok())
         .unwrap_or(start);
-    if phase_age_minutes >= 120
-        && (now - last_evidence_at).num_minutes() >= 60
-        && !has_recent_progress
+    if phase_age_minutes >= 120 && (now - last_evidence_at).as_mins() >= 60 && !has_recent_progress
     {
         signals.push(signal(
             SignalKind::PhaseStall,
@@ -926,8 +931,9 @@ pub fn assess(
     now: &str,
 ) -> Result<Assessment, ProgressError> {
     input.validate(now)?;
-    let now_dt =
-        DateTime::parse_from_rfc3339(now).map_err(|_| ProgressError::Invalid("assessment time"))?;
+    let now_dt = now
+        .parse::<jiff::Timestamp>()
+        .map_err(|_| ProgressError::Invalid("assessment time"))?;
     let summary = derive_summary(input, now_dt);
     let input_hash = input.input_hash()?;
     let window_hash = hash_bytes(
@@ -935,7 +941,7 @@ pub fn assess(
             "{}:{}:{}",
             input.workflow_id,
             input.phase,
-            now_dt.timestamp().div_euclid(600)
+            now_dt.as_second().div_euclid(600)
         )
         .as_bytes(),
     );
@@ -978,13 +984,13 @@ pub fn assess(
                 prior
                     .last_reviewed_at
                     .as_deref()
-                    .and_then(|value| DateTime::parse_from_rfc3339(value).ok())
+                    .and_then(|value| value.parse::<jiff::Timestamp>().ok())
                     .or_else(|| {
                         (prior.status == BreakerStatus::Review)
-                            .then(|| DateTime::parse_from_rfc3339(&prior.assessed_at).ok())
+                            .then(|| prior.assessed_at.parse::<jiff::Timestamp>().ok())
                             .flatten()
                     })
-                    .is_some_and(|at| (now_dt - at).num_minutes() < 30 && now_dt >= at)
+                    .is_some_and(|at| (now_dt - at).as_mins() < 30 && now_dt >= at)
             });
             if consistent
                 && !cooling
