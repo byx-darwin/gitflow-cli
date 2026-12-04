@@ -847,12 +847,13 @@ Ready for release! 🚀" 2>&1)
         # Stage skills for crates.io package
         make stage-skills-for-publish
         # Publish using cargo release
-        cargo release publish --execute --no-confirm --registry crates-io --allow-dirty || {
-            log_error "Failed to publish to crates.io"
-            log_warn "You can retry manually: make stage-skills-for-publish && cargo release publish --execute --no-confirm --registry crates-io --allow-dirty"
-        }
-        # Clean up staged skills
+        local publish_rc=0
+        cargo release publish --execute --no-confirm --registry crates-io --allow-dirty || publish_rc=$?
         make clean-staged-skills
+        if [ "$publish_rc" -ne 0 ]; then
+            log_error "Failed to publish to crates.io"
+            return "$publish_rc"
+        fi
         log_success "Published to crates.io"
     else
         log_warn "Skipping crates.io publish"
