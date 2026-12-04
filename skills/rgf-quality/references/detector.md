@@ -99,7 +99,7 @@ After detecting marker files, check for workspace configurations:
 
 | Marker | Workspace Type | Execution Strategy |
 |--------|----------------|-------------------|
-| `go.work` | Go workspace | Run `go build/test` at root (covers all modules) |
+| `go.work` | Go workspace | Run module-scoped gates in each module declared by this workspace |
 | `Cargo.toml` with `[workspace]` | Rust workspace | Run `cargo build/test` at root (covers all crates) |
 | `settings.gradle` / `settings.gradle.kts` | Gradle multi-project | Run `./gradlew build` at root (covers all subprojects) |
 | `package.json` with `"workspaces"` | npm/yarn/pnpm workspace | Run gates in each workspace package independently |
@@ -123,9 +123,44 @@ grep -q "\"workspaces\"" package.json 2>/dev/null && echo "WORKSPACE: npm/yarn w
 ### Workspace-Aware Execution
 
 - **Rust workspace:** Single `cargo build/test/clippy` at root covers all members
-- **Go workspace:** Single `go build/test` at root covers all modules
+- **Go workspace:** Use the member directories selected by `go.work`, including the root only when declared. Use the example below for module-scoped gates.
 - **Gradle multi-project:** Single `./gradlew build` at root covers all subprojects
 - **npm/yarn workspace:** Run gates in each workspace package independently (one failure does NOT block others)
+
+### Go workspace members
+
+From the directory containing the detected `go.work`, list its main module
+directories. The workspace root can have no `go.mod`; evaluating `./...` there
+can fail, and evaluating it in a root module does not include nested modules.
+Run build, test, coverage and analysis in each member directory. Run repository
+hooks once at the repository root. Record each member's status in the aggregate
+report, even when another member fails.
+
+This Bash example runs the test gate for all declared modules. Apply the same
+directory selection to the other module-scoped gates; mark the remaining gates
+of a failed member as skipped under the fast-fail rule.
+
+```bash
+(
+  export GOWORK="$PWD/go.work"
+  modules=$(go list -m -f '{{.Dir}}') || exit 1
+  if [ -z "$modules" ]; then
+    echo "Go workspace declares no modules" >&2
+    exit 1
+  fi
+  failures=0
+  while IFS= read -r module_dir; do
+    if (cd "$module_dir" && go test -race -count=1 ./...) </dev/null; then
+      printf 'PASS %s\n' "$module_dir"
+    else
+      printf 'FAIL %s\n' "$module_dir"
+      failures=$((failures + 1))
+    fi
+  done <<< "$modules"
+  printf 'Failed modules: %d\n' "$failures"
+  [ "$failures" -eq 0 ]
+)
+```
 
 ## Project Tree Output
 

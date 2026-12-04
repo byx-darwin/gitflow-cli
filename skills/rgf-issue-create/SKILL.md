@@ -66,7 +66,7 @@ rgf issue create --title "<prefix>(scope): summary" --body "<md>" [--label <l>..
 
 ### Step 1: Title — conventional prefix + scope. Example: `fix(auth): login redirect loops on expired token`.
 
-### Step 2: Body — Markdown template. Before filling it in, check **vertical slice**: does this ticket cover one end-to-end narrow path, or only a single layer (e.g. "only touch the data layer")? A layer-only ticket must be rejected or reshaped — see `skills/rgf-issue-decompose/references/vertical-slice.md`'s Slice Test and Horizontal-Layering Rejects table for the exact judgment this repo applies.
+### Step 2: Body — Markdown template. Before filling it in, check **vertical slice**: does this ticket cover one end-to-end narrow path, or only a single layer (e.g. "only touch the data layer")? A layer-only ticket must be rejected or reshaped — see [vertical-slice.md](../rgf-issue-decompose/references/vertical-slice.md)'s Slice Test and Horizontal-Layering Rejects table for the exact judgment this repo applies.
 
 ```markdown
 ## Context
@@ -78,7 +78,7 @@ rgf issue create --title "<prefix>(scope): summary" --body "<md>" [--label <l>..
 - [ ] …
 ```
 
-Each Acceptance Criteria line must name the observation that would prove it false — never restate the Goal. Reject a criterion that is already true on the base commit (it constrains nothing) or merely repeats the Goal in checklist form. A criterion that observes *this* ticket's own behavior but cannot be checked until another ticket merges is not rejected — it stays here with a `Blocked by: #N` note (see `skills/rgf-issue-decompose/references/falsifiable-criteria.md`'s Shape 2 vs. blocked-criterion distinction); only reject a criterion whose observed behavior actually belongs to another ticket's deliverable.
+Each Acceptance Criteria line must name the observation that would prove it false — never restate the Goal. Reject a criterion that is already true on the base commit (it constrains nothing) or merely repeats the Goal in checklist form. A criterion that observes *this* ticket's own behavior but cannot be checked until another ticket merges is not rejected — it stays here with a `Blocked by: #N` note (see [falsifiable-criteria.md](../rgf-issue-decompose/references/falsifiable-criteria.md)'s Shape 2 vs. blocked-criterion distinction); only reject a criterion whose observed behavior actually belongs to another ticket's deliverable.
 
 ### Step 3: Labels — optional. Common: `bug`, `enhancement`, `documentation`, `high-priority`, `good-first-issue`. Omit flag if none.
 
@@ -168,4 +168,4 @@ Each Acceptance Criteria line must name the observation that would prove it fals
 - `/rgf-issue-review` — Issue requirement analysis
 - `/rgf-issue-triage` — Issue classification
 - `/rgf-issue-decompose` — batch decomposition into dependency-ordered Issues
-- `docs/superpowers/templates/skill-conventions.md` — skill conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — skill conventions

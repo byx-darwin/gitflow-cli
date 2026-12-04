@@ -10,7 +10,7 @@ description: >
 # rgf-release-helper — Semantic Release Helper
 
 Automates: determine next version → generate changelog → create release → output URL.
-Full reference: docs/references/gf-release-helper-params.md
+Full reference: [gf-release-helper-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-release-helper-params.md)
 
 ## CLI Requirement
 
@@ -34,7 +34,7 @@ Infers the next SemVer version from conventional commits, generates a changelog,
 
 CN 发布 release 版本号 changelog 打标签
 EN create release bump version semantic version release notes tag major minor
-CLI `rgf release-helper <subcommand>`
+Skill invocation: `/rgf-release-helper`
 
 ## When NOT to Use
 
@@ -44,7 +44,7 @@ CLI `rgf release-helper <subcommand>`
 | Deleting a release | This skill only creates releases, never deletes them | `/rgf-release` for release deletion (with double-confirm) |
 | Deciding version without user confirmation | This skill infers SemVer but always requires user approval | Non-negotiable — version must be confirmed interactively |
 | Publishing without showing release notes | This skill requires user review of changelog before creation | Non-negotiable — always show release notes first |
-| Creating Git tags | This skill assumes tags exist or creates them as part of release flow | `git tag` + `git push --tags` for tag-only operations |
+| Creating Git tags | This skill assumes tags exist or requires the selected remote tag before release creation | `git tag` + `git push <remote> refs/tags/<tag>` for tag-only operations |
 | Running release without CI verification | Releasing without confirming CI status risks broken releases | `/rgf-pipeline-analyzer` to verify pipeline health first |
 
 ## Version Decision Flow
@@ -54,7 +54,7 @@ flowchart TD
   U[User wants to release] --> A{Tag exists?}
   A -->|no tag| B[Initialize v0.1.0 or v1.0.0]
   A -->|has tag| C[git describe --tags --abbrev=0]
-  C --> D[git log <last-tag>..HEAD --pretty=format:'%h %s']
+  C --> D[git log <last-tag>..HEAD --pretty=format:'%h %B']
   D --> E{Classify commit types}
   E -->|feat! / BREAKING CHANGE| MAJOR[Major X+1.0.0]
   E -->|feat without breaking| MINOR[Minor x.Y+1.0]
@@ -64,17 +64,19 @@ flowchart TD
   PATCH --> CONFIRM
   CONFIRM --> GEN[Generate grouped changelog]
   GEN --> REVIEW[User reviews]
-  REVIEW --> CREATE[release create --tag <v> --notes '...']
+  REVIEW --> CREATE[release create --draft --tag-name <v> --body '...']
   CREATE --> OUT[Output Release URL]
 ```
+
+Check the confirmed release tag using `git ls-remote --exit-code --refs <remote> refs/tags/<tag>` and verify its target commit. If it is missing, finish the tag workflow first. For a GitLab draft, keep the reviewed notes locally because this backend does not forward the draft flag.
 
 ## Quick Reference
 
 | Step | Command |
 |------|---------|
 | Latest tag | `git describe --tags --abbrev=0` |
-| commits | `git log <tag>..HEAD --pretty=format:"%h %s" --no-merges` |
-| Create release | `rgf release create --tag <v> --notes "..."` |
+| commits | `git log <tag>..HEAD --pretty=format:"%h %B" --no-merges` |
+| Create release | `rgf release create --draft --tag-name <v> --body-file <reviewed-notes>` |
 
 ## Pattern Triplets
 
@@ -99,7 +101,7 @@ flowchart TD
 | Mistake | Fix |
 |------|------|
 | breaking change not bumped to Major | re-check every time |
-| `--notes-file` not cleaned up | delete the temp file after a successful release |
+| `--body-file` not cleaned up | delete the temp file after a successful release |
 
 ## Rationalization
 
@@ -118,7 +120,7 @@ flowchart TD
 - **Happy**: "Release the next version" → infer Minor → confirm → changelog → create → URL
 - **Negative**: "Delete this release" → refuse; suggest rgf-release CRUD
 - **Boundary**: breaking change but Patch still chosen → warn about the mismatch; insist on Major
-- **Error**: repo has no tag → suggest starting fresh at v0.1.0; create after the user confirms
+- **Error**: repo has no tag → suggest starting fresh at v0.1.0; create after the approved tag exists remotely
 
 ## Success Criteria
 

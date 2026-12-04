@@ -51,18 +51,16 @@ Read-only security audit: dependency vulnerabilities, hardcoded secrets, unsafe 
 ```bash
 cargo audit                                              # 1. dependency vulns
 cargo deny check                                         # 2. license compliance
-grep -rn "password\|secret\|api_key\|token\s*=" src/     # 3. hardcoded secrets
-grep -rn "unsafe" --include="*.rs" src/                  # 4. unsafe code
+# From the repository root. -l prints only paths and includes tracked workspace files.
+git grep -Il -i -E '(password|secret|api[_-]?key|token)[[:space:]]*[:=]' -- .
+git grep -Il -w unsafe -- '*.rs'
 ```
+
+Capture each exit status separately. Git grep returns 0 for matches, 1 for a completed search without matches, and a higher value for an error. An error leaves the scan incomplete. Record the matching paths and rule name. Inspect candidates locally with redacted output to distinguish declarations, fixtures and real findings. Keep matched values and full source lines out of logs and reports. State that the scan covers tracked working-tree files. List untracked source separately if it is in the audit scope.
 
 ## Quick Reference
 
-| Goal | Command |
-|------|---------|
-| Dependency audit | `cargo audit` |
-| License check | `cargo deny check` |
-| Find secrets | `grep -rn "password\|secret\|api_key" src/` |
-| Find unsafe | `grep -rn "unsafe" --include="*.rs" src/` |
+Run the four checks above from the repository root. Record audit and license tool failures independently of source scan results.
 
 ## Report Output & Archiving
 
@@ -85,7 +83,7 @@ or archive report files itself.
 
 ### Step 1: Run Scans
 
-Execute the 4 scan commands from Core Pattern. Capture output.
+Execute the 4 scan commands from Core Pattern. Capture statuses and redacted findings.
 
 ### Step 2: Triage Findings
 
@@ -102,7 +100,7 @@ Produce a Security Audit Report with sections per scan type. Suggest fix command
 | `cargo-audit` not installed | Suggest `cargo install cargo-audit`. Do not improvise. |
 | Advisory DB stale | `cargo audit` auto-updates. Persist otherwise. |
 | `cargo deny` unavailable | Skip license section. Note in report. |
-| No Rust src/ | Stop. Skill applicable to Rust only. |
+| No Rust workspace or crate sources | Stop. Skill applicable to Rust only. |
 
 ## Responsibility
 

@@ -73,7 +73,7 @@ rgf review approve <n> --body "<c>"      # 4. submit (or request-changes / comme
 | Request changes | `rgf review request-changes <n> --body "<c>"` |
 | Comment | `rgf review comment <n> --body "<c>"` |
 
-Dimensions: correctness, security, performance, maintainability, test-coverage, documentation. Full items: [checklist](../../docs/references/pr-review-checklist.md).
+Dimensions: correctness, security, performance, maintainability, test-coverage, documentation. Full items: [checklist](references/checklist.md).
 
 ## Implementation
 
@@ -89,7 +89,7 @@ Dimensions: correctness, security, performance, maintainability, test-coverage, 
 
 For additional risk triage, prepare a reviewed JSON file with the PR title,
 short description, explicit repository visibility, test status, and changed
-file entries. See [PR precheck input](../../docs/pr-review-precheck.md) for the
+file entries. See [PR precheck input](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/pr-review-precheck.md) for the
 schema. Review and redact the content before running:
 
 ```bash
@@ -107,11 +107,11 @@ defect. Never turn a precheck score into a verdict or skip the full review.
 
 ### Step 2: Assess 6 Dimensions
 
-For each dimension (correctness, security, performance, maintainability, test-coverage, docs): ✅ or ⚠️ with `path:line`, plus an Evidence Tier — `Inferred` for a diff-reading judgment (the default; cites `path:line`), `Measured` when backed by a command actually run this session (command + output required), `Unverified` for an unresolved suspicion (state why, never omit). See [checklist](../../docs/references/pr-review-checklist.md).
+For each dimension (correctness, security, performance, maintainability, test-coverage, docs): ✅ or ⚠️ with `path:line`, plus an Evidence Tier — `Inferred` for a diff-reading judgment (the default; cites `path:line`), `Measured` when backed by a command actually run this session (command + output required), `Unverified` for an unresolved suspicion (state why, never omit). See [checklist](references/checklist.md).
 
 ### Step 3: Draft Conclusion
 
-Per-dimension verdicts with `path:line` for ⚠️ items, carrying the same Evidence Tier assigned in Step 2 — never upgrade a tier between Step 2 and Step 3. See [checklist](../../docs/references/pr-review-checklist.md).
+Per-dimension verdicts with `path:line` for ⚠️ items, carrying the same Evidence Tier assigned in Step 2 — never upgrade a tier between Step 2 and Step 3. See [checklist](references/checklist.md).
 
 ### Step 4: Submit
 

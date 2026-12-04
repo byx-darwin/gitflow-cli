@@ -51,7 +51,6 @@ Breaking Changes 单独置顶。
 ```bash
 git describe --tags --abbrev=0                       # 当前最新 tag
 git tag --sort=-v:refname | head -20                  # 列出近期 tags
-git log <last-tag>..HEAD --pretty=format:"%h %s" --no-merges
-rgf release changelog --since <last-tag>     # 若支持
-rgf release create --tag <vX.Y.Z> --notes "..."
+git log <last-tag>..HEAD --pretty=format:"%h %B" --no-merges
+rgf release create --draft --tag-name <vX.Y.Z> --body-file <reviewed-notes>
 ```

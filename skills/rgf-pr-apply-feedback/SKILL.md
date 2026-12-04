@@ -49,38 +49,14 @@ Fetch pending review feedback · prioritize (security → logic → boundary →
 ## Core Pattern
 
 ```bash
-rgf pr view <pr>                               # fetch + list pending
-# prioritize → confirm each comment with user
-git checkout <pr-branch>                                       # confirmed PR branch
-# per comment: edit → test → commit (referencing reviewer + location)
-# Note: resolve comments via platform web UI (GitHub/GitLab)
-git push origin <pr-branch>                                    # ONLY after explicit confirmation
-rgf pr comment <pr> --body "<summary>"                 # notify
-
-# Round loop: round starts at 1 on the first push above, caps at 3
-DIFF=$(git diff <last-round-sha>..HEAD)
-# inspect DIFF content (not just --stat): only comment/doc lines changed, no logic lines?
-if [[ "$DIFF" touches only comment lines or doc/markdown files ]]; then
-  : # short-circuit — no re-review, DONE
-else
-  rgf pr view <pr>                             # re-fetch verdict via rgf-pr-review
-  # rgf-pr-review assesses 6 dimensions, submits via `rgf review approve|request-changes <n>`
-  # request-changes findings are filtered against this session's in-memory rejected list
-  # (dimension + path:line fingerprint) before being re-confirmed with the user
-  # these findings carry no PR comment-id (they come from a review verdict, not a thread) —
-  # fix and commit them without a resolve-comment call; see Flowchart node J
-  # if round == 3 and actionable findings remain: escalate to user, stop looping
-fi
+rgf pr view <pr> --output json
 ```
 
-## Preconditions
-
-```bash
-git rev-parse --is-inside-work-tree    # inside git repo
-command -v rgf                  # CLI available
-rgf auth status                 # authenticated
-git rev-parse --abbrev-ref HEAD == <pr-branch>
-```
+1. Open the returned `data.url` on the hosting platform. Read review discussions and verdicts on that PR, including all pages and collapsed/outdated threads. Record each thread identifier or link, path, line, body and actual resolution state. Inspect overall change requests separately. PR metadata alone cannot establish that the queue is empty. On a read error or unavailable discussion UI, give the PR URL and report the queue as unknown.
+2. Read the source repository, branch and current commit from the PR page. Cross-check `data.headBranch` and `data.headSha` where returned. Match both fetch and push URLs of the local source remote to the verified source repository (`git remote get-url <remote>` and `git remote get-url --push <remote>`). A fork can have the same branch name as the base repository. Fetch that source branch and compare its full commit ID with the PR head. Prepare a clean task worktree at the verified commit.
+3. For each confirmed finding, edit, test and commit in that worktree. Confirm the intended push, re-check the source repository, branch and head, then push fast-forward to that same remote and branch (`git push <source-remote> HEAD:refs/heads/<source-branch>`). If the source moved, fetch and re-evaluate. If the fork is unavailable or read-only, retain the local commits and report what is needed to deliver them.
+4. Verify the new head on the PR page. Resolve each addressed thread via its platform discussion control and read back its resolved state. Record still-open or unresolvable threads. Send the authorized summary on the base PR with `rgf pr comment <pr> --body "<summary>"` from the base repository context.
+5. Inspect the diff since the last round. Comments/docs-only changes may skip another code review. For logic changes, run `rgf-pr-review` and use its observed verdict. Preserve user-deferred findings across rounds. After three rounds, report remaining findings and hand the decision to the user.
 
 ## Responsibility
 
@@ -117,57 +93,17 @@ git rev-parse --abbrev-ref HEAD == <pr-branch>
 | `pr view` — PR not found | Stop; report invalid PR number |
 | Branch already on `pr-branch` | Fetch latest; confirm no uncommitted local work |
 | Edit produces test failure | Do not commit; do not resolve; ask user to proceed or abort |
-| `resolve-comment` fails | Log failure; continue to next comment; report at end |
-| `git push` conflict | Stop; print conflict files; ask user to resolve |
+| Resolution fails or is unavailable | Keep the thread pending and provide its PR discussion link. |
+| Push rejected | Refresh the verified source branch and compare heads before retrying. |
 | User rejects a comment | Skip; record as "rejected — user decision" |
 | Ambiguous reviewer location (no line) | Ask user to disambiguate or skip |
 | `rgf-pr-review` bounce-back fails (API/auth/network error) | Stop the loop; report the error; do not assume approve or request-changes; leave `branch` as-is for manual re-run |
 | Test exit code captured after `\|\| true` (e.g. `wait ... \|\| true; EXIT=$?`) | `EXIT` is always 0 — capture immediately after the command, never after a `\|\| true` guard |
 
-## Flowchart
-
-```mermaid
-flowchart TD
-  A[Start] --> B{rgf pr view <pr>}
-  B -->|not found| STOP[Stop]
-  B -->|found| C{Unresolved comments?}
-  C -->|none| DONE[Done]
-  C -->|yes| D[Prioritize sec→logic→bdry→naming→style]
-  D --> E{User confirms comment?}
-  E -->|reject/defer| NEXT[Next comment]
-  E -->|fix| F[Checkout branch + edit]
-  F --> G{Tests pass?}
-  G -->|fail| H[Show output, no commit, no resolve]
-  G -->|pass| I[Commit referencing reviewer + location]
-  I --> J{Finding has a PR comment-id?}
-  J -->|yes| J1[pr resolve-comment <pr> --comment-id <id>]
-  J -->|no, from rgf-pr-review verdict| J2[No resolve call — cleared by next round's re-review]
-  J1 --> NEXT
-  J2 --> NEXT
-  NEXT --> K{More comments?}
-  K -->|yes| E
-  K -->|no| L{Push confirmed by user?}
-  L -->|no| DONE
-  L -->|yes| M[git push + pr comment summary]
-  M --> N{Diff since last round: comment/docs only?}
-  N -->|yes| DONE
-  N -->|no| O[Bounce back: rgf-pr-review]
-  O --> P{Verdict: approve?}
-  P -->|yes| DONE
-  P -->|no, request-changes| Q[Filter out session-rejected findings]
-  Q --> R{Any actionable findings remain?}
-  R -->|no| DONE
-  R -->|yes| S{Round count == 3?}
-  S -->|no, increment round| E
-  S -->|yes| T[Escalate: show remaining findings + round count, hand back to user]
-  T --> END
-  DONE --> END
-```
-
 ## Test Scenarios
 
 ### 1: Happy Path
-- **Given** 3 pending comments · **When** "apply feedback" · **Then** Apply each (confirmed), test, commit, resolve, push (confirmed), notify
+- **Given** 3 pending comments · **When** "apply feedback" · **Then** Apply each (confirmed), test, commit, push to the confirmed source, verify the PR head, resolve, notify
 
 ### 2: Negative
 - **Given** "review PR" · **Then** → `rgf-pr-review`

@@ -51,7 +51,7 @@ fn test_should_build_restore_and_invalidate_context_without_editing_evidence() {
     fs::create_dir_all(root.join(".cache/workflows/active")).unwrap();
     fs::create_dir_all(root.join("docs")).unwrap();
     fs::write(root.join(".gitignore"), ".cache/\n").unwrap();
-    let contract = json!({"workflow_id":"wf-2026-09-22-001","current_phase":2,"updated_at":"2026-09-22T10:00:00Z"}).to_string();
+    let contract = json!({"version":"1.0","workflow_id":"wf-2026-09-22-001","current_phase":2,"updated_at":"2026-09-22T10:00:00Z"}).to_string();
     fs::write(
         root.join(".cache/workflows/active/wf-2026-09-22-001.json"),
         &contract,

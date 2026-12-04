@@ -28,7 +28,7 @@ Rules:
   tracer bullet.
 
 `Blocked by: #N` is the literal `rgf-workflow-batch`'s dependency resolution stage parses
-(`skills/rgf-workflow-batch/references.md` § Dependency Resolution, Issue #337). Writing
+([references.md](../../rgf-workflow-batch/references.md) § Dependency Resolution, Issue #337). Writing
 the edge as prose ("depends on the schema work") produces data that parser cannot read,
 so keep the literal — a prose edge is silently treated as no dependency at all.
 

@@ -16,7 +16,7 @@ Anchored on a `<base>...<head>` diff; PR data enriches when present.
 ## Preconditions
 
 - Read access to `git log`/`diff`/`merge-base`
-- Report template at `docs/superpowers/templates/walkthrough-report-template.md`
+- Report template at `references/report-template.md`
 
 ## When to Use
 
@@ -50,7 +50,7 @@ Reused from `rgf-smell`. Failed re-run → `Unverified`, never `Inferred`.
 
 Missing commit hash together with `unrelated` → forbidden. Wording fixed:
 "先于本次交付存在" (ancestry ⇒ file predates base, not ⇒ failure unrelated).
-Algorithm: `docs/superpowers/templates/walkthrough-report-template.md`.
+Algorithm: `references/report-template.md`.
 
 ## Language Detection
 
@@ -143,7 +143,7 @@ Allowlist command fails → `Unverified` with reason, no retry.
 
 Runs at `rgf-workflow` Phase 4, alongside `/rgf-review`; wiring out of scope.
 
-- `docs/superpowers/templates/walkthrough-report-template.md` — report skeleton & self-check
+- `references/report-template.md` — report skeleton & self-check
 - `/rgf-review` — approve / request-changes verdict
 - `/rgf-pr-review` — six-dimension PR assessment
 - `/rgf-smell` — code smell and complexity detection

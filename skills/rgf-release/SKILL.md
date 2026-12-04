@@ -38,7 +38,7 @@ CRUD wrapper for `rgf release`. Manages GitHub/GitLab/GitCode releases — metad
 | Scenario | Why Not | Use Instead |
 |----------|---------|-------------|
 | Auto-generating changelog and version inference | This skill manages Release CRUD, not version decision or changelog generation | `/rgf-release-helper` for SemVer inference + changelog + release creation |
-| Creating Git tags | This skill requires tags to exist first, never creates them | `git tag <v>` + `git push --tags` for tag creation |
+| Creating Git tags | This skill requires tags to exist first, never creates them | `git tag <v>` + `git push <remote> refs/tags/<tag>` for tag creation |
 | Deleting without double confirmation | This skill requires two confirmations before irreversible deletion | Non-negotiable — always double-confirm tag before delete |
 | Uploading non-existent files | This skill verifies file existence before upload | Verify file path exists before invoking upload |
 | Running quality checks before release | This skill manages release metadata, not quality verification | `/rgf-quality` for 6-gate quality check before release |
@@ -47,7 +47,7 @@ CRUD wrapper for `rgf release`. Manages GitHub/GitLab/GitCode releases — metad
 
 ```bash
 rgf auth status
-git tag -l <tag>
+git ls-remote --exit-code --refs <remote> refs/tags/<tag>
 rgf release <subcommand> ...
 ```
 
@@ -55,30 +55,31 @@ rgf release <subcommand> ...
 
 | Goal | Command |
 |------|---------|
-| Create | `rgf release create --tag <tag> [--name <n>] [--body <b>] [--draft] [--prerelease] [--target <ref>]` |
+| Create | `rgf release create --tag-name <tag> [--name <n>] [--body <b>] [--draft] [--prerelease] [--target-commitish <ref>]` |
 | List | `rgf release list` |
 | View | `rgf release view <tag>` |
-| Edit | `rgf release edit <tag> [--name <n>] [--body <b>] [--draft] [--prerelease]` |
-| Upload | `rgf release upload <tag> --file <path> [--asset-name <n>]` |
-| Download | `rgf release download <tag> --asset <name> [--dest <dir>]` |
+| Edit | `rgf release edit <tag> [--name <n>] [--body <b>]` |
+| Upload | `rgf release upload <tag> --file <path>` |
+| Download | `rgf release download <tag> --pattern <name> [--dir <dir>]` |
 | Delete | `rgf release delete <tag>` |
 
 ## Implementation
 
 ### Preconditions
 
-- Tag exists locally and on remote — `git tag -l <tag>`
+- Target tag exists on the selected remote — `git ls-remote --exit-code --refs <remote> refs/tags/<tag>`
 - `rgf` authenticated — `auth status`
 - For upload: local file exists
 
 ### Flow by subcommand
 
+- GitLab does not forward draft or prerelease flags. If either is requested, stop before creating the release.
 - **create** — confirm tag, draft/prerelease flags, then `release create`. Wait for success. Report Release ID + URL.
 - **list** — `release list`. Tabular output: tag, name, draft, prerelease, created.
 - **view** — `release view <tag>`. 404 → "Release `<tag>` not found.".
 - **edit** — `release edit <tag> ...`. Only non-empty flags required; confirms before publish.
-- **upload** — confirm file, optional rename, `release upload`. Reports asset URL.
-- **download** — confirm asset + dest, `release download <tag> --asset <n> [--dest <dir>]`.
+- **upload** — confirm the file and its basename, `release upload`. Report the uploaded filename and tag.
+- **download** — confirm asset + dest, `release download <tag> --pattern <n> [--dir <dir>]`.
 - **delete** — **Irreversible.** Confirm `<tag>` twice, then `delete`.
 
 ### Error Handling
@@ -100,7 +101,7 @@ rgf release <subcommand> ...
 
 ### ❌ Out of Scope
 
-- Creating the Git tag → `git tag`, `git push --tags`
+- Creating the Git tag → `git tag`, `git push <remote> refs/tags/<tag>`
 - Changelog generation → `/rgf-release-helper`
 - Release orchestration → `/rgf-release-helper`
 
@@ -128,7 +129,7 @@ rgf release <subcommand> ...
 ## Test Scenarios
 
 ### 1: Happy Path
-- **Given** tag `v1.0.0` exists — **When** "create release v1.0.0" — **Then** invokes `release create --tag v1.0.0 ...`, returns Release URL.
+- **Given** tag `v1.0.0` exists — **When** "create release v1.0.0" — **Then** invokes `release create --tag-name v1.0.0 ...`, returns Release URL.
 
 ### 2: Negative
 - **Given** "delete tag v1.0.0" — **Then** NOT loaded. → git CLI. This skill is for releases, not tags.

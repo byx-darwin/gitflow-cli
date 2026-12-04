@@ -52,6 +52,8 @@ for this project (GitHub + GitLab + GitCode); `gh` is GitHub-only.
 
 ```bash
 rgf issue list --state open --output json
+# Require success and pagination.truncated == false before using data.
+# On truncation, increase the query --limit. Stop if a complete list is unavailable.
 # pending = open issues NOT covered by any active/*.json (status != complete)
 #           NOR by any archive/**/*.json contract
 # ready = pending Issues whose `Blocked by: #N` refs are all closed
@@ -63,7 +65,7 @@ rgf issue list --state open --output json
 
 ## Implementation
 
-Each round: compute `pending`, then resolve `Blocked by` edges across all
+Each round, load one complete snapshot of open Issues. If the list command fails, pagination metadata is missing, or truncation persists at the maximum supported query limit, report incomplete coverage and stop before dispatch, Discussion Mode or any completion decision. From that snapshot compute `pending`, then resolve `Blocked by` edges across all
 open Issues to derive `ready ⊆ pending` (missing reference or a cycle
 aborts the whole run before any dispatch). Empty `pending` triggers
 Discussion Mode, then recompute. Otherwise dispatch `ready[0]` via `Agent`
@@ -168,4 +170,4 @@ algorithm: see `references.md`.
 - `/rgf-workflow` — the four-phase engine this driver dispatches, once per Issue
 - `/rgf-issue-create` — creates Issues in Discussion Mode
 - `/rgf-issue-review` — Issue requirement analysis (not this skill's job)
-- `docs/superpowers/templates/skill-conventions.md` — skill conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — skill conventions

@@ -9,7 +9,7 @@ description: >
 
 # rgf-pr — PR Command Router
 
-Top-level entry for `rgf pr` (11 subcommands). Simple CRUD; complex workflows delegate.
+Top-level entry for `rgf pr`. Simple CRUD; complex workflows delegate.
 
 ## CLI Requirement
 
@@ -68,44 +68,23 @@ flowchart TD
 
 ## Merge Gate（合并前必走）
 
-`rgf pr merge` 之前必须执行以下步骤。`rgf pr view` 能报 `mergedAt`（区分已合并与关闭未合并），
-但**仍不含必需检查状态**，所以 CI 判定必须另走 `rgf pipeline status`。
-
-1. **取 head 分支** — `rgf pr view <n>` → `head_branch`
-2. **读 CI 状态** — `rgf pipeline status --branch <head_branch>`
-   单次调用约 2.5 秒返回，**不轮询、不等待**
-3. **按状态分流**
-
-| CI 状态 | 行为 |
-|---------|------|
-| `success` | 直接 `pr merge <n> --strategy <s>` |
-| `running` / `pending` | ✋ **PAUSE 询问**（见下） |
-| `failed` | 拒绝合并，打印 pipeline URL |
-| GitCode（无 CI 语义） | 询问用户确认已由其他途径把关 |
-
-```
-CI 仍在跑（<branch>，已 N 分钟）。请选择：
-  1) 排队自动合并（推荐）—— pr merge <n> --auto，立即返回，绿了平台自动合
-  2) 立即合并 —— 绕过必需检查，代码未经完整校验即进入目标分支
-  3) 取消
-```
-
-选 1 → `rgf pr merge <n> --strategy <s> --auto`；返回 `merged: false` 表示**已排期而非已合并**，
-必须把 `message` 原样回给用户，不得报"已合并"。
-选 2 → 属于策略覆盖，只能由用户明确点选，agent 不得自行选择（见 Do Not）。
-选 3 → 停止，不动分支状态。
+1. Run `rgf pr view <n> --output json`. Record `.data.url`, `.data.headBranch` and `.data.headSha`. Check that the PR is open and the requested review is complete.
+2. Run `rgf pipeline status --branch <head-branch> --output json` on GitHub, GitLab or GitCode Actions. It returns branch history. Open the PR checks or pipeline details, match the commit SHA to the PR head, and check every required job for that revision. For a fork, verify the head repository too.
+3. A failed or cancelled required check blocks the merge. Report its URL. Empty results, missing SHA, missing required checks and API errors leave the result unverified. Report the missing evidence and keep the PR open.
+4. While required checks are running, GitHub and GitLab can queue an authorized merge with `rgf pr merge <n> --strategy <s> --auto`. Report the returned message and distinguish a queued result from a completed merge. On GitCode, wait for the checks and use the normal merge operation.
+5. When all required checks pass, re-read the head SHA. If it changed, repeat the checks. Merge with the requested strategy and verify the returned result and PR merge state.
 
 ## Responsibility
 
 **In:** route sub-commands · execute simple CRUD · run the Merge Gate · delegate complex workflows.
-**Out:** skip merge confirmation · merge on CI-only basis · choose the CI-override option.
+**Out:** skip merge confirmation · merge on CI-only basis.
 
 ### 🚫 Do Not
 
 - ❌ Merge without explicit user confirm
 - ❌ Merge when CI fails
-- ❌ Poll CI until green — read status once, then ask
-- ❌ `gh pr merge --admin` / any bypass not explicitly chosen by the user
+- ❌ Report completion before the platform confirms it
+- ❌ `gh pr merge --admin` / any bypass of required checks
 
 ## Rationalization Excuses
 
@@ -113,7 +92,7 @@ CI 仍在跑（<branch>，已 N 分钟）。请选择：
 |--------|---------|
 | "CI passed — just merge" | PR review must precede merge; CI is necessary not sufficient. |
 | "Rebase faster" | Rewriting shared history requires explicit consent. |
-| "Waiting for CI is the only safe option" | No — `--auto` queues the merge so nobody blocks. Polling to green wastes the human's turn; overriding without asking wastes their code review. |
+| "Waiting for CI is the only safe option" | Queue on a supported platform or wait for the current revision. |
 | "They're the admin, so merging past checks is implied" | Role is not consent. The override is an explicit Merge Gate choice, never inferred. |
 
 ## Red Flags
@@ -121,8 +100,8 @@ CI 仍在跑（<branch>，已 N 分钟）。请选择：
 - 🚩 "Skip strategy confirm" — refuse; merge strategy must be explicit
 - 🚩 "Merge now, review later" — refuse; review precedes approval
 - 🚩 "Force push after rebase" — refuse; confirm non-shared state
-- 🚩 "Use `--admin` to save the wait" — refuse; offer `--auto`, or surface the override as an explicit user choice
-- 🚩 "Poll CI until it goes green" — refuse; read status once, then ask
+- 🚩 "Use `--admin` to save the wait" — refuse; respect branch protection and report pending checks
+- 🚩 A new head commit invalidates the previous verification
 
 ## Common Mistakes
 
@@ -163,4 +142,4 @@ CI 仍在跑（<branch>，已 N 分钟）。请选择：
 - `/rgf-pr-review` — full review
 - `/rgf-pr-inline-review` — line-level review
 - `/rgf-pr-apply-feedback` — post-review code changes
-- `docs/references/gf-pr-params.md` — full params reference
+- [gf-pr-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-pr-params.md) — full params reference

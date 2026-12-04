@@ -444,7 +444,7 @@ check-architecture-diagram-skill: ## Verify rgf-architecture-diagram skill meets
 
 check-walkthrough-skill: ## Verify rgf-walkthrough skill meets Issue #329 acceptance criteria
 	@S=skills/rgf-walkthrough/SKILL.md; \
-	T=docs/superpowers/templates/walkthrough-report-template.md; FAIL=0; \
+	T=skills/rgf-walkthrough/references/report-template.md; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \
 	if grep -nEi 'cargo|go\.mod|package\.json|pyproject\.toml|pom\.xml|pytest|eslint|mvn|clippy' "$$S"; then \
 		echo "✗ #1 SKILL.md 正文含单一语言的工具名或文件名"; FAIL=1; \

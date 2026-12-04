@@ -6,24 +6,25 @@
 
 ## 校验命令
 
-**每个手法应用后各自单独运行，不得合并成一次跑到底再回头看。**
+After each technique, run the compilation check followed by the test suite.
+Use the project's documented targets when present and inspect their recipes for
+required tools, features and test filters. For a standard Cargo project without
+matching Makefile targets, use:
 
 ```bash
-make check   # 编译检查（不生成代码，比 build 快）
-make test    # nextest 全量测试
+cargo check --workspace --all-targets && cargo test --workspace
 ```
 
-若 `make check` 失败 → 撤销本次编辑，不进入测试。若 `make check` 通过但
-`make test` 失败 → 撤销本次编辑，不应用下一个手法。
+In this repository the matching targets are `make check` and `make test`.
+If a test target requires unavailable nextest, use `cargo test --workspace`
+with the project's matching feature selection and test scope. Report the
+runner used and any checks that cannot be reproduced. A failing build or
+test stops the technique; revert the technique's edits and report the
+failure. Use the fallback only for missing tooling.
 
-引入新依赖或改动 `Cargo.toml` 的手法（例如 Replace Constructor with Factory
-Function 用到 `typed-builder`）额外跑：
-
-```bash
-make lint    # fmt + clippy，捕获新代码是否符合本仓库 pedantic 门槛
-```
-
-**不得使用 `cargo clean`**——CLAUDE.md 明确禁止，需要时须先问用户。
+For a dependency or manifest change, also run the project's lint target
+(`make lint` here), or its configured format check and Clippy commands.
+Keep the existing build cache.
 
 ## 惯用法映射
 
@@ -85,5 +86,5 @@ Replace Loop with Pipeline 应用前必须确认：拆分出的每个迭代器�
 
 | 缺失 | 降级 |
 |---|---|
-| `cargo-nextest` 未安装（`make test` 依赖它） | 提示安装；本层的校验命令强制依赖它，不得回退到裸 `cargo test`（覆盖率/汇报格式不一致） |
+| nextest unavailable | Run the Cargo test fallback above. Record any nextest-specific checks that could not run. |
 | Rust 工具链版本与 `rust-toolchain.toml` 不符 | 停止，不自行切换工具链版本（配置文件变更需用户确认） |

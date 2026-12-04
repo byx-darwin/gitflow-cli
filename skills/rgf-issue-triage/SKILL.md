@@ -7,7 +7,7 @@ description: |
 
 # rgf-issue-triage
 
-Batch classification of all open Issues — assigns one `type:*` label and one `priority:*` label per Issue, then marks `triage:done`. Outputs a priority-ranked report. Idempotent — skip already-triaged Issues.
+Batch classification of all open Issues — assigns one `type:*` label and one `priority:*` label per Issue, then marks `triage:done`. Outputs a priority-ranked report. Idempotent when the selected classification already matches.
 
 ## CLI Requirement
 
@@ -40,7 +40,7 @@ Batch classification of all open Issues — assigns one `type:*` label and one `
 | Viewing label distribution statistics | This skill applies labels, not analyzes their distribution | `/rgf-label-stats` for read-only label analytics |
 | Creating or editing label definitions | This skill assigns labels to Issues, not manages label metadata | `/rgf-label-milestone` for label CRUD |
 | Creating a new Issue | This skill classifies existing Issues only | `/rgf-issue-create` for Issue creation |
-| Editing Issue body text | This skill only adds labels, never modifies Issue content | `/rgf-issue` for edit operations |
+| Editing Issue body text | This skill manages classification labels | `/rgf-issue` for edit operations |
 
 > **Historical note:** before the pagination fix (Issue #360), `rgf issue list --state open`
 > silently returned only the first 30 Issues. Triage reports generated before that fix may
@@ -49,8 +49,8 @@ Batch classification of all open Issues — assigns one `type:*` label and one `
 ## Core Pattern
 
 ```bash
-rgf issue list --state open
-rgf issue add-label <n> --label "type:<t>" --label "priority:<p>" --label "triage:done"
+rgf issue list --state open --output json
+# Verify coverage, then reconcile the confirmed label differences in Step 4.
 ```
 
 ## Quick Reference
@@ -70,15 +70,14 @@ rgf issue add-label <n> --label "type:<t>" --label "priority:<p>" --label "triag
 
 - `rgf` authenticated
 - Sufficient scope to label Issues
-- Single type label per Issue; single priority label per Issue
+- Know the repository’s managed type and priority labels before changing them.
 
-### Step 1: Fetch all open Issues — `issue list --state open`. Skip those already with `triage:done` (idempotent).
+### Step 1: Fetch all open Issues with `rgf issue list --state open --output json`.
 
 ### Step 1b: Verify coverage — read `pagination.truncated` from the response.
 
 If `truncated` is `true`, the fetch hit the limit and more Issues exist. Re-run with a
-higher `--limit`, or state the partial coverage explicitly in the report. Never present
-a truncated fetch as a complete classification.
+higher `--limit`. If retrieval fails or coverage cannot be established, report the gap and stop before changing labels or declaring the backlog complete.
 
 ### Step 2: Classify each Issue by title + description body
 
@@ -91,7 +90,7 @@ excerpt of its body. Remove credentials, tokens, personal data, private URLs, an
 unrelated fields before transmission. Never send the raw Issue JSON. The request
 must contain four independent questions over the same state:
 
-Use the concrete request shape in [Optional Jev decisions](../../docs/jev-decision.md).
+Use the concrete request shape in [Optional Jev decisions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/jev-decision.md).
 
 | ID | Type | Meaning |
 |----|------|---------|
@@ -105,7 +104,7 @@ The `priority` Score is a graded signal, not a direct `priority:*` label. Do not
 apply any threshold until it is calibrated on labeled Issues in this repository.
 Likewise, calibrate the `type`, `security_related`, and `blocked` thresholds
 separately. Review uncertain cases manually. Never assign labels solely from Jev.
-The [pilot evaluation](../../docs/jev-triage-evaluation-2026-09-22.md) has not
+The [pilot evaluation](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/jev-triage-evaluation-2026-09-22.md) has not
 established a safe automatic acceptance threshold. Until separate thresholds
 are validated, review every Jev suggestion before proposing a label.
 If the feature is absent, the key is missing, input is too large, the request
@@ -133,11 +132,11 @@ Keep existing type label if already correct. Mark `type:unknown` only when ambig
 
 Reference: core user path · affected user count · workaround · milestone proximity · security relevance.
 
-### Step 4: Apply labels
+### Step 4: Reconcile the confirmed classification
 
-```bash
-rgf issue add-label <n> --label "type:<t>" --label "priority:<p>" --label "triage:done"
-```
+Compare the proposed single type and priority with the current labels from `rgf issue view <n> --output json`. Present additions and removals for confirmation. Only labels in the repository's agreed mutually exclusive type and priority sets are eligible for replacement. Preserve custom labels, including unfamiliar names with similar prefixes. A duplicate confirmed by the user receives `duplicate` and skips completion marking.
+
+For an ordinary Issue, an exact classification with `triage:done` already present requires zero writes. If the classification changes, remove a stale completion marker first. Add missing selected labels with `rgf issue add-label <n> --label <label>`, then remove each confirmed obsolete label with `rgf issue remove-label <n> --label <label>`. Re-read the Issue. Add `triage:done` only once the visible type and priority match the confirmed selection. If a step fails or the state has changed concurrently, re-read and recompute outstanding differences before further writes. Report any unfinished Issue.
 
 ### Step 5: Output report — priority-ranked (🔴 urgent → 🟢 low) with count + percentage tables.
 
@@ -204,13 +203,13 @@ most recent (ordered by the Issue/PR number embedded in the filename) into
 - **Given** "analyze issue #42 depth" — **Then** NOT loaded. → `/rgf-issue-review`.
 
 ### 3: Boundary
-- **Given** "triage and also close duplicates" — **Then** triage only; label `duplicates` but do not close.
+- **Given** "triage and also close duplicates" — **Then** triage only; label `duplicate` but do not close.
 
 ### 4: Error
 - **Given** Issue not found — **Then** skip.
 
 ### 5: Idempotency
-- **Given** second run — **Then** `triage:done` Issues skipped.
+- **Given** second run — **Then** matching classified Issues incur zero writes.
 
 ### 6: Optional Jev uncertainty
 - **Given** a missing key, provider failure, malformed answer, or low-confidence
@@ -220,8 +219,7 @@ most recent (ordered by the Issue/PR number embedded in the filename) into
 
 ## Success Criteria
 
-- [ ] Every open Issue has type + priority
-- [ ] All tagged `triage:done`
+- [ ] Each successfully classified nonduplicate has the confirmed type, priority and completion marker
 - [ ] Report with counts + percentages
 - [ ] Duplicates marked, not triaged
 

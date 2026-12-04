@@ -63,7 +63,7 @@ rgf review approve <n> --body "<c>"    # or: request-changes / comment
 | Request changes | `rgf review request-changes <n> --body "<c>"` |
 | Submit (after inline) | `rgf review submit <n> --event <approved|changes_requested|commented> --body "<c>"` |
 
-**Decision rule:** single verdict → `approve/request-changes`; after inline comments → `submit`; neutral only → `comment`.
+Choose one command for the confirmed verdict. The event-specific commands and `review submit` each publish immediately. If the prior review skill already published this verdict, relay its result. After a timeout, inspect the PR review history before considering a retry.
 
 ## Report Output & Archiving
 
@@ -75,25 +75,6 @@ most recent (ordered by the PR number embedded in the filename) into
 `docs/reports-archive/<YYYY>-Q<N>/`, bucketed by each report's own date. See
 `docs/index.md` → Reports Archive for the full policy.
 
-## Flowchart
-
-```mermaid
-flowchart TD
-    START[Start review] --> PR{PR open?}
-    PR -->|no| STOP[refuse]
-    PR -->|yes| INLINE{done inline review?}
-    INLINE -->|no| DO[do inline first]
-    INLINE -->|yes| VERDICT{Verdict?}
-    VERDICT -->|approve| CONF{confirm?}
-    CONF -->|yes| APPROVE[review approve]
-    CONF -->|no| STOP2[abort]
-    VERDICT -->|changes| CHANGES[review request-changes]
-    VERDICT -->|comment only| COMMENT[review comment]
-    APPROVE --> SUBMIT[review submit]
-    CHANGES --> SUBMIT
-    COMMENT --> SUBMIT
-```
-
 ## Implementation
 
 ### Preconditions
@@ -104,11 +85,11 @@ flowchart TD
 
 ### Steps
 
-1. **Verify** — `rgf pr view <n>`. Confirm open, not draft/merged, no blocking CI. 404 → stop.
+1. **Verify** — `rgf pr view <n>`. Check state and draft status. Read required checks on the PR page if CI status is needed. 404 → stop.
 2. **Form verdict** — skill does NOT choose; user or prior skill supplies.
 3. **Confirm** — present verdict + `--body` to user; require explicit OK before invoking CLI.
 4. **Invoke** — `rgf review approve <n> --body "<c>"` (or `request-changes` / `comment`).
-5. **Output** — show review URL + next-step guidance.
+5. **Output** — report the observed state and the PR URL from `pr view`. Review output supplies state and metadata. GitLab implements `request-changes` as a discussion note; if the user needs a blocking platform verdict, verify that capability on the MR page before posting.
 
 ### Error Handling
 
@@ -176,7 +157,7 @@ flowchart TD
 
 ## Test Scenarios
 
-### 1: Happy Path — `/rgf-pr-review` done, "approve #101" → present body, confirm, invoke `review approve`, output URL.
+### 1: Happy Path — `/rgf-pr-review` done, "approve #101" → present body, confirm, invoke `review approve` once, output the PR URL.
 
 ### 2: Request Changes — 6-dim review found ⚠️ — "request changes on #101" → `review request-changes 101 --body "<conclusion w/ path:line>"`.
 
@@ -206,4 +187,4 @@ flowchart TD
 - `/rgf-pr-apply-feedback` — apply feedback
 - `/rgf-pr` — PR lifecycle
 - `/rgf-security-check` — pre-approve scan
-- `docs/superpowers/templates/skill-conventions.md` — conventions
+- [skill-conventions](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/superpowers/templates/skill-conventions.md) — conventions

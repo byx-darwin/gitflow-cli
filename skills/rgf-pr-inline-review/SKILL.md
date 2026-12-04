@@ -47,11 +47,11 @@ Publishes inline comments on PR changed lines. No review decisions, no code fixe
 ## Core Pattern
 
 ```bash
-rgf pr view <n>    # 1. verify PR open
+rgf pr view <n> --output json    # record data.url, state and headSha
 rgf pr diff <n>          # 2. fetch diff
 # 3. analyze → draft comments
 # 4. show draft → await user confirm
-rgf commit comment <sha> --body "<c>" --path <f> --line <l>  # 5. publish
+# 5. Open data.url and add the approved comment on the changed line.
 ```
 
 ## Quick Reference
@@ -59,7 +59,7 @@ rgf commit comment <sha> --body "<c>" --path <f> --line <l>  # 5. publish
 | Goal | Command |
 |------|---------|
 | Fetch | `rgf pr view <n>` + `rgf pr diff <n>` |
-| Publish | `rgf commit comment <sha> --body "<body>" --path <file> --line <n>` |
+| Publish | Open the changed file on the PR page and comment on the selected diff line. |
 
 **Dimensions:** `[logic]` `[security]` `[naming]` `[boundary]`
 
@@ -89,7 +89,9 @@ Present draft. **STOP. Do NOT publish until user confirms.** Non-skippable.
 
 ### Step 4: Publish
 
-For each approved comment: `rgf commit comment <head-sha> --body "<body>" --path <file> --line <line>`. Use PR HEAD sha, repo-relative path, `+` line number.
+Open the verified PR URL from `data.url` and its changed-files tab. Match the current source commit, file, hunk and added line to the reviewed diff. When the head has changed, refresh the diff and revalidate the draft before publishing. Use the platform’s PR line-comment action. Reopen the discussion on this PR and record its link or thread identifier and line.
+
+The current rgf CLI exposes commit comments and overall reviews. For a PR line thread, use the PR page on GitHub, GitLab or GitCode. If the page or a line-comment control is unavailable, return the PR URL with the pending drafts, paths and lines. Mark each as pending until the thread is visible.
 
 ### Step 5: Summary
 

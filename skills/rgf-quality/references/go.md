@@ -2,6 +2,8 @@
 
 **Shared language profile:** `rgf-quality/references/profiles/go.md`. Read it before running these gates.
 
+For a `go.work` workspace, follow the member-directory procedure in [Language Detection](detector.md) before running module-scoped gates.
+
 ## Gate Commands
 
 | # | Gate | Command | Pass Criteria |

@@ -7,11 +7,16 @@ Operations reference for the `rgf-workflow` orchestrator. Main execution flow: s
 ### Create Contract
 
 ```bash
-rgf workflow create --title "<issue_title>" --mode <full|fast>
+rgf workflow create --title "$issue_title" --mode "$mode" --skill-source "$skill_source"
 # 输出分配的 ID 与合同路径，例如：
 # ✅ Workflow 已创建: wf-2026-08-08-002
 #    合同: .cache/workflows/active/wf-2026-08-08-002.json
 ```
+
+Use a detected mode (`full`, `standard`, or `fast`) and a selected source
+(`superpowers`, `mattpocock`, or `inline`). This creates a 1.1 contract conforming
+to `contract.schema.json`. Omitting `--skill-source` explicitly creates an
+uninitialized 1.0 contract for callers that have not selected a source yet.
 
 ID 由 CLI 自动分配（Issue #142）：扫描 `active/` 与 `archive/` 全部月份目录取当日
 最大序号的下一个空位，并用 O_EXCL 原子写入——归档后序号不复用，并发创建不产生
@@ -43,7 +48,10 @@ jq --arg next "$((PHASE_NUM + 1))" \
 ### Read Contract
 
 ```bash
-jq '.current_phase, .phases | to_entries[] | select(.value.status == "in_progress") | .key' \
+jq -e '
+  if .version == "1.0" or .version == "1.1" then
+    {current_phase, in_progress: [.phases | to_entries[] | select(.value.status == "in_progress") | .key]}
+  else error("unsupported workflow contract version") end' \
   ".cache/workflows/active/${WORKFLOW_ID}.json"
 ```
 
@@ -245,7 +253,7 @@ diff_files="$(git diff --name-only "$base_branch"...HEAD)"
 
 ### Conditional Diff Review (Phase 3 Step 4, Issue #397)
 
-`skills/rgf-workflow/SKILL.md` → Phase 3 Step 4 defines the trigger and the
+[SKILL.md](SKILL.md) → Phase 3 Step 4 defines the trigger and the
 scan/render commands. It runs before the delivery choice so both PR and local
 merge paths use the same `base_branch...HEAD` diff. The generated JSON/HTML
 live in the main worktree's ignored `.cache/diff-review/<workflow_id>.*`, which
@@ -338,59 +346,32 @@ or explicitly confirm it is an intentional, unrelated symlink before delivery pr
 | Status | Location | Retention | Cleanup |
 |--------|----------|-----------|---------|
 | active | `.cache/workflows/active/` | In progress | Move to archive on completion |
-| archive | `.cache/workflows/archive/YYYY-MM/` | 90 days | `gitflow workflow cleanup --older-than 90` |
+| archive | `.cache/workflows/archive/YYYY-MM/` | 90 days | `rgf workflow cleanup --older-than 90` |
 
 ## CLI Integration
 
 ```bash
-gitflow workflow create --title "<issue_title>" --mode <full|fast>  # 创建合同（自动分配当日不重复 ID）
-gitflow workflow list                      # List active workflows
-gitflow workflow status <workflow_id>      # View contract details
-gitflow workflow archive <workflow_id>     # Archive completed workflow（目标已存在时拒绝覆盖）
-gitflow workflow cleanup --older-than 90   # Clean up expired archives
+rgf workflow create --title "$issue_title" --mode "$mode" --skill-source "$skill_source"  # 创建合同（自动分配当日不重复 ID）
+rgf workflow list                      # List active workflows
+rgf workflow status <workflow_id>      # View contract details
+rgf workflow archive <workflow_id>     # Archive completed workflow（目标已存在时拒绝覆盖）
+rgf workflow cleanup --older-than 90   # Clean up expired archives
 ```
 
 ## Branch Finish Operations
 
 Phase 4 Step 4 commands. All operations are local-only (no push).
 
-### Detect PR Merge Status
+### Check and remove the delivered worktree
 
-```bash
-rgf pr view  # parse "merged" field from output
-```
+For PR delivery, read `rgf pr view <n> --output json`. A nonempty `.data.mergedAt` confirms the merge. An open PR stays in use. For a closed PR without a merge timestamp, obtain confirmation of the actual merge before cleanup. For local delivery, use the recorded merge commit on the base branch.
 
-### Execute Branch Cleanup (after user confirmation)
+Run from the main worktree with the recorded absolute worktree path. Verify with `git worktree list --porcelain` that this exact path checks out `refs/heads/$FEATURE_BRANCH`. Preserve the main worktree, protected branches, a different checkout and any locked worktree. Empty or mismatched contract fields leave cleanup incomplete.
 
-```bash
-# Return to main working tree
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
-
-# Switch to base branch and update
-git checkout "$BASE_BRANCH"
-git pull origin "$BASE_BRANCH"
-
-# Delete feature branch (safe: refuses if unmerged)
-git branch -d "$FEATURE_BRANCH"
-
-# Remove worktree
-git worktree remove "$WORKTREE_PATH"
-git worktree prune
-
-# Clean stale remote tracking refs
-git fetch --prune origin
-```
-
-### Skip Conditions
-
-| Condition | Action |
-|-----------|--------|
-| `base_branch` empty/missing | Skip entire Branch Finish |
-| `worktree_path` empty | Skip worktree removal, still attempt branch delete |
-| PR not merged | Skip all cleanup, set `branch_cleaned = false` |
-| `git branch -d` fails | Warn, preserve branch, continue to archive |
-| User declines confirmation | Set `branch_cleaned = false`, continue to archive |
+1. Update the intended base with a fast-forward after checking its working tree. Inspect the feature worktree using `git -C "$WORKTREE_PATH" status --porcelain --untracked-files=all`. Inspect ignored paths for local-only work worth retaining. If changes or untracked files need preservation, stop and report them.
+2. Require `git merge-base --is-ancestor "$FEATURE_BRANCH" "$BASE_BRANCH"`. After a squash or rebase, retain the branch until its unique commits are verified as delivered or backed up. Check the path and branch again immediately before removal.
+3. Run `git worktree remove "$WORKTREE_PATH"`. On success, run `git branch -d "$FEATURE_BRANCH"`. On failure, keep the remaining branch and report the error. On retry, identify already removed objects from the recorded path and ref before continuing.
+4. Re-read `git worktree list --porcelain` and `git show-ref --verify "refs/heads/$FEATURE_BRANCH"` to confirm both objects are absent. Set `branch_cleaned = true` only after verification. Record false for any skipped or incomplete cleanup. This sequence operates on local objects.
 
 ## Dual-Source Skill Resolution (Issue #141)
 
@@ -426,16 +407,31 @@ sentinel.
   filesystem probing remains diagnostics-only.
 - Both present → ask the user which source this workflow uses (no default priority).
 - Neither present → ask: continue inline (`skill_source: "inline"`) or abort (no contract).
-- Record after contract creation:
+- Create a new contract with the chosen source as described in **Create Contract**.
+- Resume a 1.0 contract at its recorded phase without recreating it. If it
+  already has a source, reuse and re-verify it. If the source is missing,
+  resolve it before continuing. To initialize that draft, update only the
+  source, version, and timestamp. Validate the selected source and refuse
+  an unknown version or a conflicting existing selection:
 
 ```bash
-jq --arg src "<superpowers|mattpocock|inline>" \
-   '.skill_source = $src | .updated_at = (now | todate)' \
-   ".cache/workflows/active/${WORKFLOW_ID}.json" > tmp && mv tmp ".cache/workflows/active/${WORKFLOW_ID}.json"
+contract=".cache/workflows/active/${WORKFLOW_ID}.json"
+(
+  set -eu
+  temp=$(mktemp "${contract}.XXXXXX")
+  trap 'rm -f "$temp"' EXIT
+  jq -e --arg src "$skill_source" '
+    if (.version != "1.0" and .version != "1.1") then error("unsupported workflow contract version")
+    elif (["superpowers","mattpocock","inline"] | index($src)) == null then error("unknown skill source")
+    elif (.skill_source != null and .skill_source != $src) then error("skill source already recorded")
+    else .version = "1.1" | .skill_source = $src | .updated_at = (now | todate) end' \
+    "$contract" > "$temp"
+  mv "$temp" "$contract"
+)
 ```
 
-- Resume: reuse `skill_source` from the contract; re-verify sentinels are still present;
-  if vanished, re-run the neither-present prompt.
+- Resume a 1.1 contract using its recorded source. If sentinels have vanished,
+  follow the source-resolution prompt. Stop on unknown versions.
 
 ### Dual-Source Mapping Table
 
@@ -517,7 +513,7 @@ compensate (`make test` before PR + Phase 4 `rgf-review`). SDD carries per-task 
 
 ### Phase 3 Execution Error Classification (Issue #336)
 
-`skills/rgf-workflow/SKILL.md`'s top-level Error Handling table covers orchestrator-level
+[SKILL.md](SKILL.md)'s top-level Error Handling table covers orchestrator-level
 failures (missing contract, gate check failed). It does not cover failures that occur
 **during Phase 3 execution** (the implementation engine actually running build/test/lint
 commands, merging, or queuing a merge). This table fills that gap.
@@ -565,6 +561,6 @@ All rgf-workflow worktrees are created at a **fixed path**: `.worktree/<branch-n
 - New-window executors create worktrees at this same location
 ## Workflow Recommendation (Issue #383)
 
-At Bootstrap, make a short, reviewed JSON input with `title`, `summary` (at most 512 bytes), `labels`, and optional `userMode`; store it under ignored `.cache/workflows/`. Include only the task description and allowed issue labels. Do not include logs, environment variables, credentials, private URLs, or full repository content. Run `rgf workflow recommend --input <path>` for deterministic advice. If the user explicitly opts into Jev and `GF_DECISION_PROVIDER=jev` is configured, add `--live`; otherwise no provider call occurs. A saved typed `DecisionResponse` can be replayed with `--response <path>` without a provider. The command emits `ruleMode`, optional `suggestedMode`, `effectiveMode`, `status`, `riskFlags`, and `candidatePhases`. See `docs/workflow-recommendation.md` for the schema and examples.
+At Bootstrap, make a short, reviewed JSON input with `title`, `summary` (at most 512 bytes), `labels`, and optional `userMode`; store it under ignored `.cache/workflows/`. Include only the task description and allowed issue labels. Do not include logs, environment variables, credentials, private URLs, or full repository content. Run `rgf workflow recommend --input <path>` for deterministic advice. If the user explicitly opts into Jev and `GF_DECISION_PROVIDER=jev` is configured, add `--live`; otherwise no provider call occurs. A saved typed `DecisionResponse` can be replayed with `--response <path>` without a provider. The command emits `ruleMode`, optional `suggestedMode`, `effectiveMode`, `status`, `riskFlags`, and `candidatePhases`. See [workflow-recommendation](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/workflow-recommendation.md) for the schema and examples.
 
 The command does not create a contract or change a gate. Use `effectiveMode` only as the rule or explicit user choice when creating the contract. Display model conflicts and low confidence for review; do not treat `suggestedMode`, `riskFlags`, or `suggestedSkills` as permission to run or skip steps. If the command is unavailable in an older `rgf` binary, apply the deterministic Mode Auto-Detection table in `SKILL.md`.

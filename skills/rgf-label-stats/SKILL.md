@@ -9,10 +9,10 @@ disallowed-tools: Write, Edit
 
 # rgf-label-stats
 
-Read-only label analytics. Queries `rgf label list`, then `rgf issue list --label` per label and per priority. Produces a unified report: label group counts, priority distribution with health indicators, and unclassified Issue identification. Propose fixes — never mutate.
+Read-only label analytics. Loads label definitions and a complete all-state Issue list. Produces a unified report: label group counts, priority distribution with health indicators, and unclassified Issue identification. Propose fixes — never mutate.
 CLI calls still follow the host's permission rules; this skill does not pre-approve Bash.
 
-See [full label taxonomy](../../docs/references/gf-label-stats-taxonomy.md) for canonical label category reference.
+See [full label taxonomy](references/taxonomy.md) for canonical label category reference.
 
 ## CLI Requirement
 
@@ -52,9 +52,8 @@ See [full label taxonomy](../../docs/references/gf-label-stats-taxonomy.md) for 
 ## Core Pattern
 
 ```bash
-rgf label list
-rgf issue list --label "<l>" --state open
-rgf issue list --state open
+rgf label list --output json
+rgf issue list --state all --output json
 ```
 
 ## Quick Reference
@@ -63,7 +62,7 @@ rgf issue list --state open
 |------|------|
 | All labels | `rgf label list` |
 | Filter by label | `rgf issue list --label "<l>" --state open` |
-| All open Issues | `rgf issue list --state open` |
+| Open and closed Issues | `rgf issue list --state all --output json` |
 
 ## Implementation
 
@@ -74,14 +73,10 @@ rgf issue list --state open
 
 ### Step 1–7 Summary
 
-1. Load labels via `label list`; capture name/color/description.
-2. Per label: `issue list --label "<l>" --state open`; record open + closed; share = total/Σ.
-3. Verify coverage — read `pagination.truncated` from the response. If `truncated` is
-   `true`, the fetch hit the limit and more Issues exist. Re-run with a higher `--limit`, or
-   state the partial coverage explicitly in the report. Never present a truncated fetch as a
-   complete count.
-4. Priority health: `issue list --label "priority:<p>" --state open` — thresholds: <10% urgent 🟢 · 10–20% 🟡 · >20% 🔴.
-5. Unclassified: load all open; compare labels vs taxonomy.
+1. Load label definitions and the all-state Issue list using the commands above. Require a successful response and `pagination.truncated == false` for each. Increase the query limit on truncation. If retrieval still fails or is incomplete, report its scope and stop before computing totals.
+2. Deduplicate Issues by number. For each label, count distinct open and closed Issues separately, including zero for unused labels. For a normalized group, count an Issue once even if it carries two aliases. The label’s share is its combined count divided by the total distinct Issues across both states. Label shares can overlap. For example, one open and one closed Issue both labeled bug yield open 1, closed 1, total 2; among three Issues overall the share is 2/3.
+3. Compute priority and unclassified metrics only among open Issues. Divide urgent open Issues by all distinct open Issues, including unlabeled ones. Use <10% urgent 🟢, 10–20% 🟡, >20% 🔴. With zero open Issues report the rate as unavailable.
+4. Compare each open Issue’s labels against the taxonomy and report the relevant actions.
 
 | Category | Action |
 |----------|--------|
@@ -89,8 +84,8 @@ rgf issue list --state open
 | Missing type | add type |
 | Missing priority | add priority |
 
-6. Report: priority-ranked, with suggested actions.
-7. Propose (never mutate):
+5. Report: priority-ranked, with suggested actions.
+6. Propose (never mutate):
 
 | Finding | Recommendation |
 |---------|----------------|
@@ -103,7 +98,7 @@ rgf issue list --state open
 | Error | Recovery |
 |-------|----------|
 | Auth failure | Stop. `auth login`. |
-| Label API failure | Skip label; continue. |
+| Label API failure | Report incomplete label coverage; stop before summarizing. |
 | >1000 Issues | `rgf issue list` defaults to a 1000-item cap. On truncation it reports `pagination.truncated: true`; raise the cap with `--limit <N>` and re-run, and state the resulting coverage explicitly in the report. |
 
 ## Responsibility

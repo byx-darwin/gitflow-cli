@@ -45,7 +45,7 @@ Orchestrator commands only; state lives in the contract; gates are never skipped
    - None exist → proceed to step 2
 2. Run mode auto-detection (full / standard / fast). For a bounded, reviewed task summary, use `rgf workflow recommend --input <json>` to show the deterministic rule and any optional Jev advice together. `--live` is opt-in; see `references.md` → Workflow Recommendation. Model advice never selects the contract mode automatically.
 3. **Detect skill source** — see `## Skill Source Resolution`. Runs BEFORE the contract exists; if both sources are absent the user chooses inline-continue or abort (abort → no contract)
-4. Create the contract file at `.cache/workflows/active/<workflow_id>.json` (schema: `contract.schema.json`), then record `skill_source` via jq immediately after creation
+4. Create the initialized 1.1 contract with `rgf workflow create --title "<title>" --mode <mode> --skill-source <source>`. The CLI writes the selected source and the four phases to `.cache/workflows/active/<workflow_id>.json` together (schema: `contract.schema.json`).
 5. Announce the workflow start with: workflow_id, mode, title, `skill_source`
 
 **If no contract exists, no sub-skill may be invoked.** The contract is the
@@ -80,8 +80,8 @@ Phase steps below use **role aliases** only; actual skill names resolve via
 | Both present | **ASK user** which source this workflow uses — no default priority | user's choice |
 | Neither | **ASK**: continue inline / abort (never degrade silently; abort → no contract) | `inline` if continuing |
 
-4. Record: `jq '.skill_source = "<value>"'` on the contract right after creation.
-5. Resume: reuse the contract's `skill_source`, then re-verify its sentinels are still
+4. Pass the selected source to `workflow create --skill-source` during bootstrap.
+5. Resume: follow the version checks in `references.md` → Read Contract. Reuse a recorded `skill_source`, then re-verify its sentinels are still
    present; if vanished, re-run the neither-present prompt.
 
 ### Pause Semantics (mattpocock path)
@@ -103,7 +103,7 @@ When resuming an existing contract, load context based on `current_phase`:
 | 4 | `pr_url`/`merge_commit`（按 `delivery_mode`）+ review reports + local `diff_review_path` when generated | Next check in Phase 4 |
 
 Full recovery procedure: see `references.md` → Cross-Session Recovery.
-`skill_source` is always loaded from the contract (never re-detected silently) and re-verified per `## Skill Source Resolution`.
+Resume at the recorded phase. Re-verify the recorded source per Skill Source Resolution. If a 1.0 contract has no source, select one explicitly as described in `references.md` without resetting phase evidence.
 
 ## Sub-Skill Invocation Rules
 
@@ -300,9 +300,9 @@ At the end of Planning, Execution, and Delivery, an orchestrator may run
 bounded summary and changed paths. Use `--live` only when explicitly intended.
 Record its advisory output in the contract, including `unavailable` on provider
 failure. The check never substitutes for any gate, test, lint, security check,
-permission, or user approval. See `docs/workflow-semantic-rules.md`.
+permission, or user approval. See [workflow-semantic-rules](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/workflow-semantic-rules.md).
 
-Full definitions: `skills/rgf-workflow/gates.md`
+Full definitions: [gates.md](gates.md)
 
 | Enter Phase | Required evidence | fast-mode exemption |
 |-------------|-------------------|---------------------|
@@ -314,7 +314,7 @@ Full definitions: `skills/rgf-workflow/gates.md`
 
 **Entry:** contract MUST exist · **Exit:** `phases.1.status = complete` · **Auto-advance:** yes
 
-1. **[AUTO] Bootstrap** — Create contract at `.cache/workflows/active/<workflow_id>.json`
+1. **[AUTO] Bootstrap** — Use the initialized contract from bootstrap at `.cache/workflows/active/<workflow_id>.json`
    - Set `mode`, `title`, `current_phase = 1`, `phases.1.status = "in_progress"`
 
 2. **[AUTO] Read Open Issues**
@@ -464,7 +464,7 @@ context).
 |------|--------|--------|
 | 0 | **[PAUSE]** Ask whether to run pipeline analysis — default **yes**; all modes. "no" removes `pipeline` from the parallel set the orchestrator passes into `gates.md → get_phase4_steps(mode)` for this run; the mode-based `triage`/`review` entries are unaffected. | `run_pipeline_analysis` |
 | 1 | **[AUTO] Parallel dispatch** — in one message, launch one `Agent` call per `gates.md → get_phase4_steps(mode).parallel` entry: `rgf-pipeline-analyzer` returns a pipeline analysis report (all modes, unless declined in Step 0), `rgf-issue-triage` produces an Issue triage report (full only), `rgf-review` creates a code review report (full + standard). Each subagent prompt MUST include the Reporting Granularity instruction above. Wait for all to return, then the workflow caller persists and archives the pipeline report under its documented policy. | `pipeline_ok` (absent if declined), `review_report_path` (+ triage findings echoed inline if any) |
-| 2 | **[AUTO]** Dogfooding checklist (`docs/specs/phase4-dogfooding-checklist.md`) — sequential, local, full mode only; echo in full only if any item fails | `dogfooding_passed` |
+| 2 | **[AUTO]** Dogfooding checklist (`references/dogfooding-checklist.md`) — sequential, local, full mode only; echo in full only if any item fails | `dogfooding_passed` |
 | 3 | **[AUTO]** Update contract: `evidence = { pipeline_ok, review_report_path, dogfooding_passed, branch_cleaned, phase4_steps_executed }` — join point; only the orchestrator writes the contract, never a dispatched subagent | — |
 | 4 | **[CONFIRM]** Branch Finish — detect PR merge status, user-confirmed cleanup (all modes) | `branch_cleaned` |
 | 5 | **[AUTO]** Archive contract → `.cache/workflows/archive/YYYY-MM/` | — |
@@ -476,26 +476,16 @@ context).
 1. Read from contract: `base_branch`, `branch`, `worktree_path`, `delivery_mode` (Phase 3 evidence)
    - Note: `worktree_path` follows the convention `.worktree/<branch-name>`
 2. **`delivery_mode == "local_merge"`** → skip PR merge-status detection entirely (the merge already happened in Phase 3 Step 4); go straight to Step 4 ("PR merged" cleanup sequence) below.
-3. **`delivery_mode == "pr"` (or absent)** → detect PR merge status: `rgf pr view <n>` → 读 **`mergedAt`**
+3. **`delivery_mode == "pr"` (or absent)** → detect PR merge status: `rgf pr view <n>` → 读 **`.data.mergedAt`**
    - `mergedAt` 非空 → 判定**已合并**
-   - `mergedAt` 为空且 `state == Closed` → **无法判定**：`State` 把 `MERGED` alias 进
+   - `mergedAt` 为空且 `state == closed` → **无法判定**：`State` 把 `MERGED` alias 进
      `Closed`，"关了没合"与"已合并"在 `state` 上完全同形；而 GitLab/GitCode 可能不返回
      `mergedAt`，此时 `None` 只代表"平台未上报"。→ ✋ **必须问用户**，给出 PR URL 与 state，
      由人确认后才允许删分支。**绝不靠推断删除**（`git branch -d` 的"未合并则失败"只是最后兜底，
      不是判定手段）
-   - `state == Open` → 未合并，走下面第 5 步
-4. **PR merged, or `delivery_mode == "local_merge"`** → present confirmation prompt:
-   - `cd` to main working tree (`git rev-parse --git-common-dir` parent)
-   - **Re-run the Worktree Preflight classification** before touching branch state: `git checkout`/`git pull` are blocked by the same dirty tree that blocks `git worktree add`. Bucket A is empty by now (its commit is merged), except for `local_merge` where the merge commit already carries it; anything left is bucket B → ✋ PAUSE, never auto-commit, never delete.
-   - If `unresolved_dirty_paths` is non-empty, list it here — those are files Phase 3 deliberately left in the main tree.
-   - `git checkout $base_branch && git pull origin $base_branch`
-   - `git branch -d $branch`
-   - `git worktree remove $worktree_path && git worktree prune`
-   - `git fetch --prune origin`
-   - Set `branch_cleaned = true`
-5. **PR not merged** (PR path only) → output "PR 待合并，分支和 worktree 保留", set `branch_cleaned = false`
-6. **Error tolerance:** if `git branch -d` fails (unmerged local commits), warn and preserve; do not block archive
-7. **Missing fields:** if `base_branch` or `worktree_path` empty (old contract / fast mode), skip cleanup silently
+   - `state == open` → 未合并，走下面第 5 步
+4. For a confirmed merge, follow **Branch Finish Operations** in `references.md`. Verify the recorded path, branch, worktree contents and ancestry before removal. Remove the worktree first, then the local branch. Verify both postconditions before setting `branch_cleaned = true`.
+5. For an open PR, incomplete evidence, declined cleanup, or a failed operation, retain the remaining objects, set `branch_cleaned = false` and report what remains.
 
 ## Enforcement Rules
 

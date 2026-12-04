@@ -9,7 +9,7 @@ description: >
 # rgf-label-milestone — Label & Milestone CRUD
 
 Encapsulates CRUD operations for `rgf label` and `milestone` command families.
-Detailed parameters: docs/references/gf-label-milestone-params.md
+Detailed parameters: [gf-label-milestone-params](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/references/gf-label-milestone-params.md)
 
 ## CLI Requirement
 
@@ -68,8 +68,8 @@ flowchart TD
 
 | Command | Key Flags |
 |---------|-----------|
-| `label create` | `--name` `--color` [`--description`] |
-| `label edit <name>` | [`--name`] [`--color`] [`--description`] |
+| `rgf label create <name>` | `--color` [`--description`] |
+| `label edit <name>` | `--color` and/or `--description` |
 | `label delete <name>` | — |
 | `label list` | — |
 | `milestone create` | `--title` [`--description`] [`--due-on`] |
@@ -77,13 +77,13 @@ flowchart TD
 | `milestone close/reopen <n>` | — |
 | `milestone list` | — |
 
-See external docs for parameter types.
+The positional name selects the existing label. rgf supports changing its color and description. For a rename, use the platform’s rename control where available. Avoid deleting and recreating the label, which can lose existing Issue associations.
 
 ## Pattern Triplets
 
 | User Input | Action |
 |---------|------|
-| "create bug label" | `label create --name bug --color d73a4a` |
+| "create bug label" | `rgf label create bug --color d73a4a` |
 | "create v1.0 milestone" | `milestone create --title "v1.0" --due-on 2026-06-01T00:00:00Z` |
 | "close milestone #1" | `milestone close 1` |
 
@@ -113,12 +113,12 @@ See external docs for parameter types.
 | Error | Handling |
 |------|------|
 | Invalid hex color | Require 6 digits of 0-9 a-f |
-| Deleting a referenced label | Warn, then require explicit `--force`, otherwise refuse |
+| Deleting a referenced label | Confirm the target repository, exact label name and impact, then use `rgf label delete <name>` for the authorized deletion. |
 | `due-on` not ISO 8601 | Refuse and show the expected format |
 
 ## Test Scenarios
 
-- **Happy**: "create bug label" → `label create --name bug --color d73a4a` → details
+- **Happy**: "create bug label" → `rgf label create bug --color d73a4a` → details
 - **Negative**: "label all issues as bug" → refuse; suggest using the triage skill first
 - **Boundary**: "delete label bug" but bug is referenced by 3 issues → warn about the associations
 - **Error**: "edit nonexistent label xxx" → 404 → prompt for confirmation

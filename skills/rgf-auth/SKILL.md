@@ -22,13 +22,11 @@ Manages authentication lifecycle: login, logout, status, token retrieval. Does n
 
 ## Preconditions
 - `rgf` installed: `command -v rgf`
-- `rgf` authenticated: `rgf auth status`
+- Run in the target repository with its platform CLI installed.
 
 ## Known Caveats
 
-> **Note:** `rgf auth status` may show cached login state. If commands fail with
-> auth errors, run `gh auth status` to verify the underlying token is valid.
-> Re-run `rgf auth login` or `gh auth login` if the token has expired.
+Credential storage is controlled by the platform CLI and its runtime configuration. GitHub CLI can fall back to a plaintext configuration file when its credential store is unavailable. GitLab CLI can use a configuration file in CI or when a keyring is unavailable. Check the installed GitCode CLI and its storage configuration before promising a storage location. When disk persistence is forbidden, use an existing ephemeral credential supplied by the runner's secret manager instead of invoking persistent login.
 
 ## When to Use
 
@@ -46,27 +44,17 @@ Manages authentication lifecycle: login, logout, status, token retrieval. Does n
 |----------|---------|-------------|
 | Token revocation/rotation | This skill only manages local credentials, not platform-side tokens | Platform web console (GitHub/GitLab/GitCode settings) |
 | Creating personal access tokens | Token creation happens on the platform, not locally | Platform web console → Developer Settings |
-| Storing tokens in files | Violates token safety boundary — tokens must stay in OS credential store | Use `rgf auth login` (stores in OS keychain) |
+| Hand-writing credential files | Use the backend’s supported authentication or an existing CI secret binding | Check the backend storage policy before login |
 | Debugging token values | Token must never appear in logs, chat, or files | Use `rgf auth status` to verify session state |
 | Managing SSH keys | This skill handles OAuth/token auth, not SSH | Platform web console → SSH Keys settings |
 
 ## Core Pattern
 
 ```bash
-rgf auth status                # 1. verify state
-rgf auth login [--token <t>]   # 2. authenticate
-rgf auth token                 # 3. retrieve (sensitive)
-rgf auth logout                # 4. clear credentials
+rgf auth status --output json
 ```
 
-## Quick Reference
-
-| Goal | Command |
-|------|---------|
-| Check session | `rgf auth status` |
-| Login | `rgf auth login [--token <token>]` |
-| Get token | `rgf auth token` |
-| Clear credentials | `rgf auth logout` |
+Use `rgf auth login` for interactive authentication and `rgf auth logout` for an authorized logout. For unattended jobs, configure the appropriate CLI's supported token environment variable via the secret manager (`GH_TOKEN`, `GITLAB_TOKEN`, or `GITCODE_TOKEN`) before invoking rgf. Keep the credential out of arguments, shell history and tracing.
 
 ## Implementation
 
@@ -78,12 +66,12 @@ rgf auth logout                # 4. clear credentials
 
 ### Step 1: Check State
 
-`rgf auth status` → `logged_in`, `user`, `scopes`. Not logged in → Step 2.
+Read the exit code and the JSON envelope. A successful query can return `data.loggedIn: false`: report the signed-out state or perform the requested login. On GitLab, when `data.hosts` is present, verify the entry matching the repository host; the top-level flag can reflect another host. Treat missing fields, a failed command or malformed output as unknown. Include `data.user` and `data.scopes` only if available. An authenticated status alone does not establish access to a particular repository.
 
 ### Step 2: Execute
 
-- **login**: interactive unless `--token` given
-- **token**: raw credential — MUST follow Token Safety rules
+- **login**: use the interactive login flow in a terminal or existing secret-manager environment binding in CI.
+- **token**: only for an explicitly requested credential transfer. The JSON field is `data.token`. Pipe directly to the authorized consumer’s secret input with tracing disabled.
 - **logout**: clears credentials non-destructively
 
 ### Step 3: Verify
@@ -102,8 +90,8 @@ rgf auth logout                # 4. clear credentials
 ### Token Safety
 
 🚨 Never log, echo, or surface the token in conversation, comments, commits, or diagnostics.
-🚨 Never store the token in files — only OS credential store via `auth login`.
-🚨 Output of `auth token` must be captured only into shell variables.
+🚨 Never write the credential into a file yourself. Verify backend storage behavior before persistent login.
+🚨 Avoid tool output, diagnostics, command arguments and clipboard history when transferring a credential.
 
 ## Responsibility
 
@@ -137,12 +125,12 @@ rgf auth logout                # 4. clear credentials
 
 ## Red Flags
 
-- 🚩 "Print my token here" — Refuse. Direct to terminal `auth token`.
+- 🚩 "Print my token here" — Refuse. Use a secret-input transfer for an authorized destination.
 - 🚩 "Store the token in .env" — Refuse. Violates token safety boundary.
 
 ## Common Mistakes
 
-- ❌ **Echoing token in chat** — only via `auth token` shell command.
+- ❌ **Echoing token in chat** — pass credentials only to the authorized consumer.
 - ❌ **Storing token in `.env`** — exposes to disk/VCS.
 
 ## Trigger Keywords
@@ -157,7 +145,7 @@ rgf auth logout                # 4. clear credentials
 ## Test Scenarios
 
 ### 1: Happy Path
-- **Given** installed, not logged in — **When** "Login" — **Then** `auth login`; `auth status` → `logged_in: true`
+- **Given** installed, not logged in — **When** "Login" — **Then** `auth login`; `auth status` → `data.loggedIn: true`
 
 ### 2: Negative
 - **Given** "Close issue #42" — **When** no auth intent — **Then** NOT loaded. → `/rgf-issue`.

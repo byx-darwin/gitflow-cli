@@ -7,7 +7,7 @@ description: |
 
 # rgf-regression
 
-Runs `scripts/smoke-test.sh`, parses PASS/FAIL/SKIP, classifies real failures and surfaces them for the user to file manually via `rgf issue create`. Defaults to `--read-only`. The explicitly requested `--write` smoke-test mode is why this skill does not use the read-only permission profile. It does not fix bugs or edit scripts.
+Runs `scripts/smoke-test.sh`, parses PASS/FAIL/SKIP, classifies real failures and surfaces them for the user to file manually via `rgf issue create`. Defaults to `--read-only`. In the default mode the script checks help and attempts read APIs. With `--write` it adds help checks for write commands and skips the live read probes. Neither mode exercises remote writes. It does not fix bugs or edit scripts.
 
 ## CLI Requirement
 
@@ -81,7 +81,7 @@ results for each case. The CLI skips Jev for factual failures and exits nonzero
 for them; semantic findings remain advisory. `--live` is an explicit opt-in,
 with at most four concurrent requests and a 50-case limit. Without it, ordinary
 CI needs no Jev key. Never treat a semantic finding as a release verdict or file
-an Issue automatically. See `docs/semantic-regression.md`.
+an Issue automatically. See [semantic-regression](https://github.com/byx-darwin/gitflow-cli/blob/dev/docs/semantic-regression.md).
 
 ```bash
 test -f scripts/smoke-test.sh
@@ -96,7 +96,7 @@ bash scripts/smoke-test.sh --platform github 2>&1
 |------|---------|
 | Read-only | `bash scripts/smoke-test.sh --platform github` |
 | Verbose | `bash scripts/smoke-test.sh --platform github --verbose` |
-| Write mode | `bash scripts/smoke-test.sh --platform github --write` |
+| Write-command help | `bash scripts/smoke-test.sh --platform github --write` |
 
 Platforms: github, gitlab, gitcode. Default mode: read-only; `--write` requires explicit user confirmation.
 
@@ -116,11 +116,11 @@ most recent (ordered by the issue number embedded in the filename) into
 flowchart TD
     START[Run smoke test] --> MODE{Mode?}
     MODE -->|read-only default| EXEC[bash smoke-test.sh]
-    MODE -->|user passes --write| CONF{confirm write?}
-    CONF -->|yes| WRITE[execute write]
+    MODE -->|user passes --write| CONF{include write-command help?}
+    CONF -->|yes| WRITE[check write-command help]
     CONF -->|no| STOP[abort]
     EXEC --> RESULT{Exit code?}
-    RESULT -->|0 pass| DONE[all good]
+    RESULT -->|0 pass| DONE[report checks exercised and skipped]
     RESULT -->|non-zero| CLASS{classify failure}
     CLASS --> REPAIR[surface summary, prompt manual rgf issue create]
     WRITE --> EXEC
@@ -133,13 +133,13 @@ flowchart TD
 - In git repo — `git rev-parse --show-toplevel`
 - `scripts/smoke-test.sh` executable
 - `rgf` on PATH — `command -v rgf`
-- Auth valid — `rgf auth status` (auth-fail → `gitflow auth login`, stop)
+- Auth valid for live API reads; report skipped checks on auth failure
 
 ### Steps
 
 1. **Parameters** — platform default `github`; `--write` only on explicit user request.
 2. **Run** — `bash scripts/smoke-test.sh --platform <p> [--write] [--verbose]`; capture output + exit code.
-3. **Parse** — extract `PASS_COUNT`, `FAIL_COUNT`, `SKIP_COUNT`. Exit 0 → report, done. Else Step 4.
+3. **Parse** — extract `PASS_COUNT`, `FAIL_COUNT`, `SKIP_COUNT`. Exit 0 → report which API probes passed or were skipped and which commands only exercised help. Else Step 4.
 4. **Classify** — per `[FAIL]` line: `command not found` / `auth` (🔴 critical, skip report); `4xx`/`5xx` / `timeout` (🟠); `mismatch` (🟡). Auth/network = transient → no report. Real bug → assemble a Markdown summary (error type, command, log excerpt) and prompt the user whether to file it manually via `rgf issue create`.
 5. **Report** — render markdown summary table + per-failure detail + a suggested `rgf issue create` command for the user.
 
@@ -148,7 +148,7 @@ flowchart TD
 | Error | Recovery |
 |-------|----------|
 | script missing | `chmod +x` or stop |
-| auth/network fail | Stop. Advise `gitflow auth login` |
+| auth/network fail | Stop. Advise `rgf auth login` |
 | flaky | Re-run once; flag if persists |
 | >5 failures | Single collective summary prompt |
 
@@ -184,12 +184,12 @@ flowchart TD
 
 | Excuse | Reality |
 |--------|---------|
-| "Just a smoke test" | Write mode still mutates remotes |
+| "Just a smoke test" | Write-command help exercises CLI parsing only |
 | "Auth later" | Auth-less runs yield false failures |
 
 ## Red Flags
 
-- 🚩 "Run write mode" — Confirm non-production env
+- 🚩 "Run write mode" — Identify this as a help-only run
 - 🚩 "Ignore auth" — Refuse. Auth-fix first
 - 🚩 "Report every failure" — Suppress transient
 - 🚩 CI + auto-filing — Refuse; CI uses exit code only
@@ -248,7 +248,7 @@ User says something about "test" or "check"
 
 ### 3: Boundary — 3 auth-related failures → classified transient, not surfaced for filing, user advised `auth login`.
 
-### 4: Error — `--write` in production → Refuses. Confirm scope first.
+### 4: Error — `--write` → report help coverage; remote write behavior remains unverified.
 
 ### 5: Error — script missing → Stop.
 
@@ -271,7 +271,7 @@ Mode: read-only
 
 ✅ PASS: auth status
 ✅ PASS: issue list
-✅ PASS: repo view
+✅ PASS: pr list (API)
 
 Summary: 3 passed, 0 failed, 0 skipped
 ```
@@ -296,7 +296,7 @@ Mode: read-only
 ✅ PASS: auth status
 ❌ FAIL: issue list
    Error: 404 Not Found
-✅ PASS: repo view
+✅ PASS: pr list (API)
 
 Summary: 2 passed, 1 failed, 0 skipped
 
@@ -343,19 +343,19 @@ bash scripts/smoke-test.sh --platform github
 # 1. Verify prerequisites
 test -f scripts/smoke-test.sh && echo "Script ready" || echo "Script missing"
 command -v rgf && echo "rgf installed" || echo "rgf not found"
-rgf auth status && echo "Auth valid" || rgf auth login
+rgf auth status # Check data.loggedIn for the selected platform
 
 # 2. Run smoke test
 bash scripts/smoke-test.sh --platform github
 
 # 3. Check results
-# Exit code 0 = all passed
+# Exit code 0 = zero recorded failures; report skipped probes
 # Exit code non-zero = failures detected (see report)
 ```
 
 ## Success Criteria
 
-- [ ] Read-only unless user opts into write
+- [ ] Report API reads and help-only checks separately
 - [ ] PASS/FAIL/SKIP parsed and reported
 - [ ] Transient failures filtered
 - [ ] Real bugs surfaced with a summary and a prompt for manual `rgf issue create`

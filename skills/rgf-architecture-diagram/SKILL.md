@@ -89,7 +89,7 @@ invent a format.
 ## Stage 4: Geometric Review
 
 Run `scripts/review_svg.py <output.svg>`. A non-zero exit means the render
-has **label overflow or element overlap** — the generation is invalid.
+has a layout finding or could not be checked. Empty diagrams and nodes without a supported polygon or ellipse boundary fail validation; use the sample’s node shape and rerender.
 Fix the `.dot` source (adjust node size, cluster layout, or label length)
 and re-render; do not hand-edit the SVG directly, since the next
 regeneration would silently discard the edit.
