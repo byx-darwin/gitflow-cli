@@ -351,9 +351,8 @@ pub async fn handle_milestone(
         } => {
             let parsed_due_on = if let Some(ref s) = due_on {
                 Some(
-                    chrono::DateTime::parse_from_rfc3339(s)
-                        .map_err(|e| miette::miette!("Invalid RFC 3339 date for --due-on: {e}"))?
-                        .with_timezone(&chrono::Utc),
+                    s.parse::<jiff::Timestamp>()
+                        .map_err(|e| miette::miette!("Invalid RFC 3339 date for --due-on: {e}"))?,
                 )
             } else {
                 None
@@ -403,9 +402,8 @@ pub async fn handle_milestone(
             let resolved_description = description.clone().or(existing.description.clone());
             let resolved_due_on = if let Some(ref s) = due_on {
                 Some(
-                    chrono::DateTime::parse_from_rfc3339(s)
-                        .map_err(|e| miette::miette!("Invalid RFC 3339 date for --due-on: {e}"))?
-                        .with_timezone(&chrono::Utc),
+                    s.parse::<jiff::Timestamp>()
+                        .map_err(|e| miette::miette!("Invalid RFC 3339 date for --due-on: {e}"))?,
                 )
             } else {
                 existing.due_on

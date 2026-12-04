@@ -14,7 +14,6 @@ use std::{
     time::Instant,
 };
 
-use chrono::Utc;
 use clap::Subcommand;
 use gitflow_core::{
     SafePath,
@@ -26,7 +25,7 @@ use gitflow_core::{
 };
 use serde::Deserialize;
 
-use super::workflow::{validate_workflow_id, workflow_dir};
+use super::workflow::{current_workflow_timestamp, validate_workflow_id, workflow_dir};
 
 const MAX_CATALOG_BYTES: u64 = 32_768;
 const MAX_CONTRACT_BYTES: u64 = 1_048_576;
@@ -355,7 +354,8 @@ pub async fn handle(command: ContextCommand) -> miette::Result<()> {
             if live {
                 responses.extend(live_responses(&current).await);
             }
-            let manifest = build_manifest(&current, &responses, &Utc::now().to_rfc3339())
+            let generated_at = current_workflow_timestamp();
+            let manifest = build_manifest(&current, &responses, &generated_at)
                 .map_err(|e| miette::miette!("{e}"))?;
             // Recheck just before writing: a changed contract, source, or tree makes the result
             // stale.

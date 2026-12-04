@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use chrono::{Datelike, Duration, NaiveDate};
+use jiff::{Span, civil::Date, tz::Offset};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use thiserror::Error;
@@ -61,12 +61,12 @@ pub enum Filter {
     /// Inclusive lower creation date.
     CreatedAfter {
         /// Inclusive date.
-        value: NaiveDate,
+        value: Date,
     },
     /// Exclusive upper creation date.
     CreatedBefore {
         /// Exclusive date.
-        value: NaiveDate,
+        value: Date,
     },
     /// Literal title/body text.
     Text {
@@ -314,11 +314,11 @@ fn explicit(
             }
         }
         "after" => Filter::CreatedAfter {
-            value: NaiveDate::parse_from_str(value, "%Y-%m-%d")
+            value: Date::strptime("%Y-%m-%d", value)
                 .map_err(|_| QueryError::Invalid("after date"))?,
         },
         "before" => Filter::CreatedBefore {
-            value: NaiveDate::parse_from_str(value, "%Y-%m-%d")
+            value: Date::strptime("%Y-%m-%d", value)
                 .map_err(|_| QueryError::Invalid("before date"))?,
         },
         "text" => Filter::Text {
@@ -346,7 +346,7 @@ pub fn compile_at(
     query: &str,
     target: Target,
     candidates: &Candidates,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Plan, QueryError> {
     candidates.validate()?;
     let tokens = tokenize(&split_chinese_terms(query))?;
@@ -374,11 +374,11 @@ pub fn compile_at(
             if token == "last" {
                 consumed = 2;
             }
-            let weekday = i64::from(today.weekday().num_days_from_monday());
-            let this_monday = today - Duration::days(weekday);
+            let weekday = i64::from(today.weekday().to_monday_zero_offset());
+            let this_monday = today - Span::new().days(weekday);
             Some(vec![
                 Filter::CreatedAfter {
-                    value: this_monday - Duration::days(7),
+                    value: this_monday - Span::new().days(7),
                 },
                 Filter::CreatedBefore { value: this_monday },
             ])
@@ -564,12 +564,12 @@ impl Plan {
                     .any(|l| l.name.eq_ignore_ascii_case(value))
                     != *negated
             }
-            Filter::CreatedAfter { value } => {
-                issue.created_at.is_some_and(|d| d.date_naive() >= *value)
-            }
-            Filter::CreatedBefore { value } => {
-                issue.created_at.is_some_and(|d| d.date_naive() < *value)
-            }
+            Filter::CreatedAfter { value } => issue
+                .created_at
+                .is_some_and(|d| Offset::UTC.to_datetime(d).date() >= *value),
+            Filter::CreatedBefore { value } => issue
+                .created_at
+                .is_some_and(|d| Offset::UTC.to_datetime(d).date() < *value),
             Filter::Text { value } => {
                 issue.title.to_lowercase().contains(&value.to_lowercase())
                     || issue
@@ -588,12 +588,12 @@ impl Plan {
             Filter::State { value } => *value == State::All || *value == pr.state,
             Filter::Number { value } => *value == pr.number,
             Filter::Author { value } => pr.author.login.eq_ignore_ascii_case(value),
-            Filter::CreatedAfter { value } => {
-                pr.created_at.is_some_and(|d| d.date_naive() >= *value)
-            }
-            Filter::CreatedBefore { value } => {
-                pr.created_at.is_some_and(|d| d.date_naive() < *value)
-            }
+            Filter::CreatedAfter { value } => pr
+                .created_at
+                .is_some_and(|d| Offset::UTC.to_datetime(d).date() >= *value),
+            Filter::CreatedBefore { value } => pr
+                .created_at
+                .is_some_and(|d| Offset::UTC.to_datetime(d).date() < *value),
             Filter::Text { value } => {
                 pr.title.to_lowercase().contains(&value.to_lowercase())
                     || pr
@@ -786,7 +786,7 @@ pub struct EvalCase {
     /// Verified candidate snapshot.
     pub candidates: Candidates,
     /// Fixed date for relative expressions.
-    pub today: NaiveDate,
+    pub today: Date,
     /// Expected filters.
     pub expected_filters: Vec<Filter>,
     /// Expected unresolved spans.
@@ -923,7 +923,7 @@ mod tests {
             labels: vec!["bug".into()],
             users: vec!["Sam".into()],
         };
-        let day = NaiveDate::from_ymd_opt(2026, 9, 22).unwrap();
+        let day = Date::new(2026, 9, 22).unwrap();
         let plan = compile_at("上周 Sam 提交的 未关闭 bug", Target::Issue, &c, day).unwrap();
         assert_eq!(plan.unresolved, [] as [std::string::String; 0]);
         assert_eq!(plan.filters.len(), 5);
@@ -946,7 +946,7 @@ mod tests {
             labels: vec!["bug".into()],
             users: vec!["Sam".into()],
         };
-        let day = NaiveDate::from_ymd_opt(2026, 9, 22).unwrap();
+        let day = Date::new(2026, 9, 22).unwrap();
         assert!(compile_at("state:open state:closed", Target::Issue, &c, day).is_err());
         assert!(compile_at("after:2026-02-30", Target::Issue, &c, day).is_err());
         assert!(compile_at("label:unknown", Target::Issue, &c, day).is_err());
@@ -971,7 +971,7 @@ mod tests {
             "state:open $(rm -rf /)",
             Target::Issue,
             &Candidates::default(),
-            NaiveDate::from_ymd_opt(2026, 9, 22).unwrap(),
+            Date::new(2026, 9, 22).unwrap(),
         );
         assert!(plan.is_err());
     }
@@ -981,7 +981,7 @@ mod tests {
             labels: vec!["priority:high".into()],
             users: Vec::new(),
         };
-        let day = NaiveDate::from_ymd_opt(2026, 9, 22).unwrap();
+        let day = Date::new(2026, 9, 22).unwrap();
         let plan = compile_at("高优先级", Target::Issue, &candidates, day).unwrap();
         let request = decision_request(&plan, &candidates).unwrap().unwrap();
         assert_eq!(

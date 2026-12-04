@@ -11,7 +11,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::Utc;
 use clap::Subcommand;
 use gitflow_core::{
     SafePath,
@@ -20,7 +19,9 @@ use gitflow_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::workflow::{WorkflowContract, validate_workflow_id, workflow_dir};
+use super::workflow::{
+    WorkflowContract, current_workflow_timestamp, validate_workflow_id, workflow_dir,
+};
 
 const MAX_INPUT: u64 = 65_536;
 const MAX_CONTRACT: u64 = 1_048_576;
@@ -219,7 +220,7 @@ async fn handle_assess(
             "progress trace does not match active workflow phase"
         ));
     }
-    let now = now.unwrap_or_else(|| Utc::now().to_rfc3339());
+    let now = now.unwrap_or_else(current_workflow_timestamp);
     trace
         .validate(&now)
         .map_err(|error| miette::miette!("{error}"))?;

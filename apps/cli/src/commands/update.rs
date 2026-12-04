@@ -123,7 +123,7 @@ fn handle_update_with(
         .repo_name(REPO_NAME)
         .bin_name(BIN_NAME)
         .current_version(&current)
-        .target_version_tag(&format!("v{latest}"))
+        .release_tag(format!("v{latest}"))
         .target(&target)
         .show_download_progress(true)
         .show_output(true)
@@ -156,12 +156,15 @@ fn fetch_release_versions(target: &str) -> miette::Result<Vec<String>> {
     let releases = self_update::backends::github::ReleaseList::configure()
         .repo_owner(REPO_OWNER)
         .repo_name(REPO_NAME)
-        .with_target(target)
+        .filter_target(target)
         .build()
         .map_err(|e| miette::miette!("配置 release 查询失败: {e}"))?
         .fetch()
         .map_err(|e| miette::miette!("获取 release 列表失败: {e}"))?;
-    Ok(releases.into_iter().map(|r| r.version).collect())
+    Ok(releases
+        .into_iter()
+        .map(|release| release.version().to_owned())
+        .collect())
 }
 
 /// 更新 binary 后提示是否同步更新全局 skills。

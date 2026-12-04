@@ -1037,7 +1037,7 @@ mod tests {
 
         let comment_data: CommentData = api_response.into();
         // Should fall back to UNIX_EPOCH
-        assert_eq!(comment_data.created_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(comment_data.created_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     // --- GitHubIssueApiResponse conversion tests ---
@@ -1086,8 +1086,8 @@ mod tests {
 
         let issue: IssueData = api_response.into();
 
-        assert_eq!(issue.created_at, Some(chrono::DateTime::UNIX_EPOCH));
-        assert_eq!(issue.updated_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(issue.created_at, Some(jiff::Timestamp::UNIX_EPOCH));
+        assert_eq!(issue.updated_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     // --- add_labels / remove_label: unit tests for provider ---
@@ -1344,7 +1344,9 @@ mod tests {
         assert_eq!(issue.labels[0].description, None);
         assert_eq!(issue.url, "https://github.com/o/r/issues/107");
         assert_eq!(
-            issue.updated_at.map(|dt| dt.to_rfc3339()),
+            issue
+                .updated_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-08-03T09:31:29+00:00".to_string())
         );
         assert_eq!(

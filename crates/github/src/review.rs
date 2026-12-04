@@ -428,7 +428,7 @@ mod tests {
         };
 
         let review_data: ReviewData = api_response.into();
-        assert_eq!(review_data.submitted_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(review_data.submitted_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     #[test]

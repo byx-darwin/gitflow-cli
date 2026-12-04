@@ -8,7 +8,6 @@
 
 use std::{collections::BTreeMap, io::Read, path::Path};
 
-use chrono::Utc;
 use gitflow_core::{
     decision::DecisionResponse,
     workflow_semantic::{CheckInput, Finding, Phase, Rule, RuleSet},
@@ -16,7 +15,9 @@ use gitflow_core::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
-use super::workflow::{WorkflowContract, validate_workflow_id, workflow_dir};
+use super::workflow::{
+    WorkflowContract, current_workflow_timestamp, validate_workflow_id, workflow_dir,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,7 +90,7 @@ pub async fn handle(
             Finding::unavailable(&rule.id)
         };
         records.push(AuditRecord {
-            checked_at: Utc::now().to_rfc3339(),
+            checked_at: current_workflow_timestamp(),
             policy_version: rules.policy_version.clone(),
             phase: input.phase,
             rule_id: rule.id.clone(),
@@ -100,7 +101,7 @@ pub async fn handle(
     let no_match = records.is_empty();
     if no_match {
         records.push(AuditRecord {
-            checked_at: Utc::now().to_rfc3339(),
+            checked_at: current_workflow_timestamp(),
             policy_version: rules.policy_version.clone(),
             phase: input.phase,
             rule_id: "__none__".into(),
@@ -135,7 +136,10 @@ pub async fn handle(
                     .map_err(|_| miette::miette!("audit serialization failed"))?,
             );
         }
-        root.insert("updated_at".into(), Value::String(Utc::now().to_rfc3339()));
+        root.insert(
+            "updated_at".into(),
+            Value::String(current_workflow_timestamp()),
+        );
         let parent = path
             .parent()
             .ok_or_else(|| miette::miette!("invalid contract path"))?;

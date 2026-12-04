@@ -92,13 +92,7 @@ struct GhJob {
 
 impl GhJob {
     fn into_job_data(self) -> JobData {
-        let parse_ts = |s: Option<&str>| {
-            s.and_then(|v| {
-                chrono::DateTime::parse_from_rfc3339(v)
-                    .ok()
-                    .map(|dt| dt.with_timezone(&chrono::Utc))
-            })
-        };
+        let parse_ts = |s: Option<&str>| s.and_then(|v| v.parse::<jiff::Timestamp>().ok());
 
         JobData {
             id: self.database_id,
@@ -264,12 +258,10 @@ fn aggregate_report_metrics(runs: &[&ReportRun]) -> (u64, f64, u64) {
         }
 
         if let (Ok(created), Ok(updated)) = (
-            chrono::DateTime::parse_from_rfc3339(&run.created_at),
-            chrono::DateTime::parse_from_rfc3339(&run.updated_at),
+            run.created_at.parse::<jiff::Timestamp>(),
+            run.updated_at.parse::<jiff::Timestamp>(),
         ) {
-            let duration = (updated.with_timezone(&chrono::Utc)
-                - created.with_timezone(&chrono::Utc))
-            .num_seconds();
+            let duration = (updated - created).as_secs();
             if duration > 0 {
                 #[allow(
                     clippy::cast_precision_loss,
@@ -403,12 +395,15 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitHubPipelineProvider<R> 
 
         // Filter to the requested time window. Unparsable timestamps are kept
         // (conservative: never drop runs because of a date format surprise).
-        let cutoff = chrono::Utc::now() - chrono::Duration::days(i64::from(days));
+        let cutoff = jiff::Timestamp::now()
+            .checked_sub(jiff::SignedDuration::from_secs(i64::from(days) * 86_400))
+            .unwrap_or(jiff::Timestamp::MIN);
         let runs: Vec<ReportRun> = all_runs
             .into_iter()
             .filter(|run| {
-                chrono::DateTime::parse_from_rfc3339(&run.created_at)
-                    .map_or(true, |dt| dt.with_timezone(&chrono::Utc) >= cutoff)
+                run.created_at
+                    .parse::<jiff::Timestamp>()
+                    .map_or(true, |dt| dt >= cutoff)
             })
             .collect();
 
@@ -601,8 +596,8 @@ mod tests {
         };
 
         let status = run.into_status();
-        assert_eq!(status.created_at, Some(chrono::DateTime::UNIX_EPOCH));
-        assert_eq!(status.updated_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(status.created_at, Some(jiff::Timestamp::UNIX_EPOCH));
+        assert_eq!(status.updated_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     #[test]
@@ -884,8 +879,12 @@ mod tests {
         // 4 runs in the report window: 2 success, 1 failure, 1 still in-progress
         // (GitHub only sets `conclusion` once a run is `completed`, so an
         // in-progress run serializes with `"conclusion": null`).
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[
@@ -926,8 +925,12 @@ mod tests {
         // Trusting `conclusion.is_some()` alone (the pre-fix behavior) would
         // misclassify this still-running run as terminal, and even as a
         // failure, inflating the denominator and corrupting `success_rate`.
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[
@@ -960,8 +963,12 @@ mod tests {
     async fn test_should_not_attribute_failure_to_a_still_in_progress_job() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let run_list_json = format!(
             r#"[{{"databaseId": 40, "status": "completed", "conclusion": "failure", "createdAt": "{}", "updatedAt": "{}"}}]"#,
@@ -1122,8 +1129,12 @@ mod tests {
     async fn test_should_attribute_top_failures_to_job_names_not_generic_conclusion() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         // Two failed runs (databaseId 10 and 11) plus one success run.
         let run_list_json = format!(
@@ -1187,8 +1198,12 @@ mod tests {
     async fn test_should_fall_back_to_generic_conclusion_when_jobs_fetch_fails() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let run_list_json = format!(
             r#"[{{"databaseId": 20, "status": "completed", "conclusion": "failure", "createdAt": "{}", "updatedAt": "{}"}}]"#,
@@ -1218,8 +1233,12 @@ mod tests {
     async fn test_should_not_call_jobs_api_for_non_failure_runs() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         // success / cancelled / skipped / neutral runs must never trigger a
         // `jobs` API call — only one response (the run list) is queued, so

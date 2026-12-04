@@ -28,7 +28,7 @@ gitflow-core = { workspace = true }
 gitflow-github = { workspace = true }
 gitflow-gitlab = { workspace = true }
 gitflow-gitcode = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 clap = { workspace = true, features = ["derive", "env"] }
 clap_complete = { workspace = true }
 miette = { workspace = true, features = ["fancy"] }
@@ -60,7 +60,6 @@ gitflow-jev = ["dep:gitflow-jev"]
 
 [dev-dependencies]
 assert_cmd = { workspace = true }
-trycmd = { workspace = true }
 predicates = { workspace = true }
 tempfile = { workspace = true }
 

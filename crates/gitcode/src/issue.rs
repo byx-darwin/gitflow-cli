@@ -6,12 +6,12 @@
 //! 通过 [`IssueApiResponse`] 做字段映射后转换为 core 类型。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
     issue::{CreateIssueArgs, EditIssueArgs, IssueData, IssueProvider, ListIssueArgs},
     types::{CommentData, Label, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -111,16 +111,8 @@ impl From<IssueApiResponse> for IssueData {
                 .into_iter()
                 .map(UserSummary::from)
                 .collect(),
-            created_at: api.created_at.and_then(|s| {
-                DateTime::parse_from_rfc3339(&s)
-                    .ok()
-                    .map(|d| d.with_timezone(&Utc))
-            }),
-            updated_at: api.updated_at.and_then(|s| {
-                DateTime::parse_from_rfc3339(&s)
-                    .ok()
-                    .map(|d| d.with_timezone(&Utc))
-            }),
+            created_at: api.created_at.and_then(|s| s.parse::<Timestamp>().ok()),
+            updated_at: api.updated_at.and_then(|s| s.parse::<Timestamp>().ok()),
             url: api.html_url,
             milestone: api.milestone.map(Into::into),
         }
@@ -172,15 +164,10 @@ impl From<CommentApiResponse> for CommentData {
             },
             UserSummary::from,
         );
-        let created_at = api.created_at.as_deref().and_then(|s| {
-            DateTime::parse_from_rfc3339(s)
-                .map(|dt| dt.with_timezone(&Utc))
-                .or_else(|_| {
-                    chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-                        .map(|ndt| ndt.and_utc())
-                })
-                .ok()
-        });
+        let created_at = api
+            .created_at
+            .as_deref()
+            .and_then(crate::parse_comment_timestamp);
         Self {
             id: api.id,
             body: api.body,
@@ -890,11 +877,11 @@ mod tests {
         let issue: IssueData = api.into();
         assert!(
             issue.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             issue.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -911,7 +898,7 @@ mod tests {
         let comment = CommentData::from(api);
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1136,7 +1123,9 @@ mod tests {
         assert_eq!(issue.title, "Real title");
         assert_eq!(issue.body.as_deref(), Some("real body"));
         assert_eq!(
-            issue.created_at.map(|dt| dt.to_rfc3339()),
+            issue
+                .created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-01-01T00:00:00+00:00".to_string())
         );
         assert_eq!(
