@@ -5,7 +5,9 @@
 use async_trait::async_trait;
 use gitflow_core::{
     CoreError, Result,
-    pipeline::{JobData, PipelineProvider, PipelineReport, PipelineStatus, PipelineStatusEnum},
+    pipeline::{
+        JobData, PipelineId, PipelineProvider, PipelineReport, PipelineStatus, PipelineStatusEnum,
+    },
 };
 use serde::Deserialize;
 use tracing::debug;
@@ -57,7 +59,7 @@ impl GhRun {
         let updated_at = parse_api_datetime(&self.updated_at);
 
         PipelineStatus {
-            id: self.database_id,
+            id: PipelineId::Numeric(self.database_id),
             ref_name: self.head_branch,
             status: gh_status_to_enum(&self.status, self.conclusion.as_deref()),
             conclusion: self.conclusion,
@@ -95,7 +97,7 @@ impl GhJob {
         let parse_ts = |s: Option<&str>| s.and_then(|v| v.parse::<jiff::Timestamp>().ok());
 
         JobData {
-            id: self.database_id,
+            id: PipelineId::Numeric(self.database_id),
             name: self.name,
             status: self.status,
             conclusion: self.conclusion,
@@ -188,7 +190,7 @@ impl<R: CommandRunner + 'static> GitHubPipelineProvider<R> {
                 continue;
             }
 
-            let label = match self.jobs(run.database_id).await {
+            let label = match self.jobs(&PipelineId::Numeric(run.database_id)).await {
                 Ok(jobs) => jobs
                     .iter()
                     .find(|job| {
@@ -312,8 +314,8 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitHubPipelineProvider<R> 
         Ok(runs.into_iter().map(GhRun::into_status).collect())
     }
 
-    async fn logs(&self, pipeline_id: u64) -> Result<String> {
-        debug!(repo = %self.repo, pipeline_id, "spawning `gh run view --log`");
+    async fn logs(&self, pipeline_id: &PipelineId) -> Result<String> {
+        debug!(repo = %self.repo, %pipeline_id, "spawning `gh run view --log`");
 
         let run_id = pipeline_id.to_string();
         let output = self
@@ -333,8 +335,8 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitHubPipelineProvider<R> 
             .map_err(|e| CoreError::Platform(format!("Failed to decode log output as UTF-8: {e}")))
     }
 
-    async fn jobs(&self, pipeline_id: u64) -> Result<Vec<JobData>> {
-        debug!(repo = %self.repo, pipeline_id, "spawning `gh run view --json jobs`");
+    async fn jobs(&self, pipeline_id: &PipelineId) -> Result<Vec<JobData>> {
+        debug!(repo = %self.repo, %pipeline_id, "spawning `gh run view --json jobs`");
 
         let run_id = pipeline_id.to_string();
         let output = self
@@ -561,7 +563,7 @@ mod tests {
         };
 
         let status = run.into_status();
-        assert_eq!(status.id, 42);
+        assert_eq!(status.id, PipelineId::Numeric(42));
         assert_eq!(status.ref_name, "main");
         assert_eq!(status.status, PipelineStatusEnum::Success);
         assert_eq!(status.conclusion.as_deref(), Some("success"));
@@ -740,7 +742,7 @@ mod tests {
         };
 
         let data = job.into_job_data();
-        assert_eq!(data.id, 100);
+        assert_eq!(data.id, PipelineId::Numeric(100));
         assert_eq!(data.name, "test");
         assert_eq!(data.status, "completed");
         assert_eq!(data.conclusion.as_deref(), Some("success"));
@@ -1058,7 +1060,7 @@ mod tests {
         let runner = MockCommandRunner::failure(r#"{"message": "Not found"}"#, 256);
         let provider = GitHubPipelineProvider::with_runner("owner/repo", runner);
 
-        let result = provider.logs(42).await;
+        let result = provider.logs(&PipelineId::Numeric(42)).await;
 
         assert!(result.is_err());
         assert!(matches!(
@@ -1072,7 +1074,7 @@ mod tests {
         let runner = MockCommandRunner::failure(r#"{"message": "Not found"}"#, 256);
         let provider = GitHubPipelineProvider::with_runner("owner/repo", runner);
 
-        let result = provider.jobs(42).await;
+        let result = provider.jobs(&PipelineId::Numeric(42)).await;
 
         assert!(result.is_err());
         assert!(matches!(
@@ -1086,7 +1088,7 @@ mod tests {
         let runner = MockCommandRunner::success("invalid json");
         let provider = GitHubPipelineProvider::with_runner("owner/repo", runner);
 
-        let result = provider.jobs(42).await;
+        let result = provider.jobs(&PipelineId::Numeric(42)).await;
 
         assert!(result.is_err());
         assert!(matches!(
