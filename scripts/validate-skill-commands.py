@@ -70,6 +70,11 @@ def main():
         for number, sample in examples(lines):
             if sample in TRIGGERS or sample.startswith("#"):
                 continue
+            # Quick-reference tables sometimes omit the executable prefix.
+            words = sample.split()
+            if (len(words) >= 2 and words[0] in groups
+                    and words[1] in help_for((words[0],))[0]):
+                sample = "rgf " + sample
             sample = re.sub(r"""\"[^\"\n]*\"|'[^'\n]*'""", "VALUE", sample)
             for match in COMMAND.finditer(sample):
                 # Stop at the next shell command, comment or prose annotation.

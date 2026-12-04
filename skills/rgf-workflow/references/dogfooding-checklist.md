@@ -14,7 +14,7 @@
 
 - [ ] 已确认测试仓库、测试引用和所需写操作的授权范围；保留用户指定的测试记录
 - [ ] 当前版本已完成 Phase 1-3（issue → plan → implement → test → PR）
-- [ ] 三个平台的认证状态正常（`rgf auth status --platform github/gitlab/gitcode`）
+- [ ] 三个平台的认证状态正常（逐项运行 `rgf auth status --platform github`、`rgf auth status --platform gitlab` 和 `rgf auth status --platform gitcode`，分别核对 `.data.loggedIn`（JSON 输出））
 - [ ] 工作目录干净，无未提交变更
 
 ---

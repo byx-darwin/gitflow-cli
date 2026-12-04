@@ -68,7 +68,7 @@ flowchart TD
 
 | Command | Key Flags |
 |---------|-----------|
-| `label create` | `--name` `--color` [`--description`] |
+| `rgf label create <name>` | `--color` [`--description`] |
 | `label edit <name>` | `--color` and/or `--description` |
 | `label delete <name>` | — |
 | `label list` | — |
@@ -83,7 +83,7 @@ The positional name selects the existing label. rgf supports changing its color 
 
 | User Input | Action |
 |---------|------|
-| "create bug label" | `label create --name bug --color d73a4a` |
+| "create bug label" | `rgf label create bug --color d73a4a` |
 | "create v1.0 milestone" | `milestone create --title "v1.0" --due-on 2026-06-01T00:00:00Z` |
 | "close milestone #1" | `milestone close 1` |
 
@@ -118,7 +118,7 @@ The positional name selects the existing label. rgf supports changing its color 
 
 ## Test Scenarios
 
-- **Happy**: "create bug label" → `label create --name bug --color d73a4a` → details
+- **Happy**: "create bug label" → `rgf label create bug --color d73a4a` → details
 - **Negative**: "label all issues as bug" → refuse; suggest using the triage skill first
 - **Boundary**: "delete label bug" but bug is referenced by 3 issues → warn about the associations
 - **Error**: "edit nonexistent label xxx" → 404 → prompt for confirmation
