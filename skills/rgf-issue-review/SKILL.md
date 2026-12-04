@@ -45,11 +45,16 @@ Four-dimensional Issue requirement review — title clarity / description suffic
 ## Core Pattern
 
 ```bash
-rgf issue view <n>
-# analyze 4 dimensions → write /tmp/issue-analysis.md
-rgf issue comment <n> --body-file /tmp/issue-analysis.md
-rm -f /tmp/issue-analysis.md
+review_dir=$(mktemp -d "${TMPDIR:-/tmp}/rgf-issue-review.XXXXXXXX") || exit 1
+draft="$review_dir/analysis.md"
+rgf issue view <n> --output json
+rgf issue comments <n> --output json
+# Write the report into "$draft", then show that exact file for confirmation.
+# Only after approval, from the repository containing this Issue:
+rgf issue comment <n> --body-file "$draft"
 ```
+
+Keep the allocated directory, draft path, original repository and Issue URL together for this invocation, including while waiting for confirmation. If subsequent commands run in a fresh shell, restore those exact paths from the invocation context.
 
 ## Quick Reference
 
@@ -68,7 +73,9 @@ rm -f /tmp/issue-analysis.md
 - `rgf` authenticated
 - Write access to Issue comments
 
-### Step 1: Fetch — `issue view <n>`. Record title, body, labels, links, comments.
+### Step 1: Read the Issue and its discussion
+
+Use `rgf issue view <n> --output json` for the title, body, labels and URL. Read discussion separately with `rgf issue comments <n> --output json`. When `pagination.truncated` is true, retry with a larger supported `--limit`. If retrieval fails or coverage remains partial, state the gap in the report. Only a successful complete empty list establishes that the Issue has no comments.
 
 ### Optional semantic precheck (read-only)
 
@@ -78,7 +85,7 @@ and at most three selected, redacted `comments`. Do not pass the raw Issue
 response, URLs, credentials, author metadata, or unrelated comments. Then run:
 
 ```bash
-rgf issue precheck --input /tmp/issue-precheck.json --live --output json
+rgf issue precheck --input "$review_dir/precheck.json" --live --output json
 ```
 
 `--live` calls Jev only when `rgf` has the `gitflow-jev` feature and
@@ -106,7 +113,7 @@ comments, edits, labels, or closes an Issue.
 | Acceptance | `- [ ]` format · verifiable · happy + error paths · **each line states the observation that would prove it false; a criterion already true on the base commit is flagged 🔴 (constrains nothing)** |
 | Slice Direction | ticket covers one end-to-end narrow path, not a single layer (e.g. "data layer only" is a 🔴 layer-only slice); title/body too vague to tell → 🟡, do not guess the layers touched |
 
-### Step 3: Draft report — scorecard table + detailed findings + improvement suggestions + proposed title (if needed) + proposed content. Write to `/tmp/issue-analysis.md`.
+### Step 3: Draft report — scorecard table + detailed findings + improvement suggestions + proposed title (if needed) + proposed content. Write to the allocated `$draft`.
 
 **Report template:**
 
@@ -131,11 +138,11 @@ comments, edits, labels, or closes an Issue.
 `<proposed title>`
 ```
 
-### Step 4: Confirm with user before posting (side effect).
+### Step 4: Show the Issue URL and exact draft contents for confirmation. If either changes, show the revision before posting.
 
-### Step 5: Post — `issue comment <n> --body-file /tmp/issue-analysis.md`.
+### Step 5: Verify the repository and Issue URL still match, then publish the approved file with `rgf issue comment <n> --body-file "$draft"`.
 
-### Step 6: Cleanup — `rm -f /tmp/issue-analysis.md`.
+### Step 6: Clean up this invocation after publishing or cancellation. Remove its draft and optional input with `rm -f -- "$draft" "$review_dir/precheck.json"`, then `rmdir -- "$review_dir"`. On an uncertain publication result, check the Issue discussion before retrying.
 
 ### Error Handling
 
