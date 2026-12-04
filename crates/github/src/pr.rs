@@ -575,14 +575,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitHubPrProvider<R> {
             .runner
             .run(
                 "gh",
-                &[
-                    "repo",
-                    "view",
-                    "--repo",
-                    &self.repo,
-                    "--json",
-                    "defaultBranchRef",
-                ],
+                &["repo", "view", &self.repo, "--json", "defaultBranchRef"],
             )
             .await
             .map_err(|e| CoreError::Platform(format!("Failed to spawn gh: {e}")))?;
@@ -1310,7 +1303,6 @@ mod tests {
             vec![
                 "repo",
                 "view",
-                "--repo",
                 "octocat/hello-world",
                 "--json",
                 "defaultBranchRef",
