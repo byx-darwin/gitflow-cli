@@ -27,7 +27,27 @@ env:
   BINARY_NAME: rgf
 
 jobs:
+  source:
+    name: Resolve release tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: source
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     permissions:
@@ -60,6 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@stable
@@ -110,7 +131,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [build]
+    needs: [source, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -121,7 +142,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/download-artifact@v4
@@ -275,14 +296,14 @@ jobs:
 
   publish-crates-io:
     name: Publish to crates.io
-    needs: [build, release]
+    needs: [source, release]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
 
       - uses: actions-rs/toolchain@v1
@@ -300,6 +321,7 @@ jobs:
 
       - name: Publish to crates.io
         env:
+          RELEASE_TAG: ${{ inputs.tag }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
