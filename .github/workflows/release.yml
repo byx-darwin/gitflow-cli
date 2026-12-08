@@ -201,13 +201,26 @@ jobs:
     needs: [release]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - name: Verify Homebrew tap credentials are configured
+        env:
+          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+        run: |
+          if [[ -z "$HOMEBREW_TAP_DEPLOY_KEY" ]]; then
+            echo "::error::HOMEBREW_TAP_DEPLOY_KEY must be configured with write access to byx-darwin/homebrew-tap."
+            exit 1
+          fi
+
+      - name: Check out Homebrew tap
+        uses: actions/checkout@v4
         with:
+          repository: byx-darwin/homebrew-tap
           ref: main
+          path: homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          ssh-strict: true
           persist-credentials: true
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Compute per-architecture SHA256
         id: sha
@@ -231,12 +244,9 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Update Homebrew formula in homebrew-tap
+        working-directory: homebrew-tap
         run: |
           TAG="${{ steps.sha.outputs.tag }}"
-
-          # Clone homebrew-tap repository
-          git clone https://github.com/byx-darwin/homebrew-tap.git ../homebrew-tap
-          cd ../homebrew-tap
 
           python3 << PYEOF
           import re
@@ -278,20 +288,19 @@ jobs:
           PYEOF
 
       - name: Commit and push formula update to homebrew-tap
-        working-directory: ../homebrew-tap
+        working-directory: homebrew-tap
         env:
-          GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          RELEASE_TAG: ${{ steps.sha.outputs.tag }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add Formula/rgf.rb
-          git diff --cached --quiet || git commit -m "feat: update rgf formula to ${{ steps.sha.outputs.tag }}"
-          # The clone above is anonymous (public repo), so the remote carries no
-          # credentials and git does not consult $GITHUB_TOKEN on its own — the push
-          # died with "could not read Username for 'https://github.com'". Authenticate
-          # the same way actions/checkout does: a basic-auth header scoped to the host,
-          # which keeps the token out of .git/config and the process list.
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" push origin main
+          git add -- Formula/rgf.rb
+          if git diff --cached --quiet; then
+            echo "Homebrew formula already points to $RELEASE_TAG."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "feat: update rgf formula to $RELEASE_TAG"
+          git push origin HEAD:refs/heads/main
 
   publish-crates-io:
     name: Publish to crates.io
