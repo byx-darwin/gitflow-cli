@@ -168,6 +168,8 @@ cargo release patch
 
 ## Homebrew Formula
 
+The release workflow updates `Formula/rgf.rb` in `byx-darwin/homebrew-tap` after publishing the release archives. Add an SSH deploy key with write access to the tap and store its private key as the `HOMEBREW_TAP_DEPLOY_KEY` Actions secret in `byx-darwin/gitflow-cli`.
+
 ### Option 1: Manual formula
 
 After a GitHub Release with attached binaries, update the Homebrew formula:
