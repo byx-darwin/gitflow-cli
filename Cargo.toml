@@ -3,7 +3,7 @@ members = ["crates/*", "apps/*"]
 resolver = "3"
 
 [workspace.package]
-version = "2.1.0"
+version = "3.0.0"
 authors = ["byx-darwin <baoyx19870908@gmail.com>"]
 edition = "2024"
 rust-version = "1.96.0"
@@ -15,7 +15,7 @@ readme = "README.md"
 [workspace.dependencies]
 anyhow = "1.0.102"
 serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.142"
+serde_json = "1.0.157"
 thiserror = "2.0.18"
 tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros", "time", "signal", "process", "io-util"] }
 async-trait = "0.1"
@@ -59,12 +59,12 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 # owo-colors = "4"
 
 # workspace crates
-gitflow-core = { version = "2.1.0", path = "crates/core" }
-gitflow-cli-adapter-utils = { version = "2.1.0", path = "crates/cli-adapter-utils" }
-gitflow-github = { version = "2.1.0", path = "crates/github" }
-gitflow-gitlab = { version = "2.1.0", path = "crates/gitlab" }
-gitflow-gitcode = { version = "2.1.0", path = "crates/gitcode" }
-gitflow-cli = { version = "2.1.0", path = "apps/cli" }
+gitflow-core = { version = "3.0.0", path = "crates/core" }
+gitflow-cli-adapter-utils = { version = "3.0.0", path = "crates/cli-adapter-utils" }
+gitflow-github = { version = "3.0.0", path = "crates/github" }
+gitflow-gitlab = { version = "3.0.0", path = "crates/gitlab" }
+gitflow-gitcode = { version = "3.0.0", path = "crates/gitcode" }
+gitflow-cli = { version = "3.0.0", path = "apps/cli" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
