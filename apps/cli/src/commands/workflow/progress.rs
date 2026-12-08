@@ -19,9 +19,7 @@ use gitflow_core::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::workflow::{
-    WorkflowContract, current_workflow_timestamp, validate_workflow_id, workflow_dir,
-};
+use super::{WorkflowContract, current_workflow_timestamp, validate_workflow_id, workflow_dir};
 
 const MAX_INPUT: u64 = 65_536;
 const MAX_CONTRACT: u64 = 1_048_576;
@@ -183,7 +181,7 @@ fn handle_evaluate(input: &str) -> miette::Result<()> {
             .map_err(|_| miette::miette!("progress evaluation JSON is invalid"))?;
     let report = gitflow_core::workflow_progress::evaluate(&cases)
         .map_err(|error| miette::miette!("{error}"))?;
-    super::output::print_output(&report, &crate::OutputFormat::Json)
+    crate::commands::shared::output::print_output(&report, &crate::OutputFormat::Json)
 }
 
 async fn handle_assess(
@@ -249,5 +247,5 @@ async fn handle_assess(
         history.assessments.remove(0);
     }
     save_history(&path, &history)?;
-    super::output::print_output(&assessment, &crate::OutputFormat::Json)
+    crate::commands::shared::output::print_output(&assessment, &crate::OutputFormat::Json)
 }

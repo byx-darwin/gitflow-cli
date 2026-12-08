@@ -7,6 +7,8 @@ use gitflow_core::{
     },
 };
 
+use crate::commands::shared::json::read_bounded_json;
+
 const MAX_INPUT_BYTES: u64 = 200_000;
 const MAX_RESPONSE_BYTES: u64 = 131_072;
 
@@ -20,14 +22,12 @@ pub async fn handle(
     response: Option<String>,
     live: bool,
 ) -> miette::Result<PipelineFailureReport> {
-    let input: PipelineFailureInput =
-        super::issue_precheck::read_json(input, MAX_INPUT_BYTES).await?;
+    let input: PipelineFailureInput = read_bounded_json(input, MAX_INPUT_BYTES).await?;
     input
         .decision_request()
         .map_err(|e| miette::miette!("{e}"))?;
     if let Some(path) = response {
-        let saved: DecisionResponse =
-            super::issue_precheck::read_json(path, MAX_RESPONSE_BYTES).await?;
+        let saved: DecisionResponse = read_bounded_json(path, MAX_RESPONSE_BYTES).await?;
         return report_from_response(&input, &saved).map_err(|e| miette::miette!("{e}"));
     }
     if live {

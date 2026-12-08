@@ -52,7 +52,7 @@ pub async fn evaluate(args: EvalArgs, output: OutputFormat) -> miette::Result<()
     };
     let report = gitflow_core::evaluation::evaluate(&fixture, &saved)
         .map_err(|error| miette::miette!("{error}"))?;
-    super::output::print_output(&report, &decision_output_format(output))
+    crate::commands::shared::output::print_output(&report, &decision_output_format(output))
 }
 
 /// Suggest a threshold from an offline evaluation report.
@@ -70,7 +70,7 @@ pub async fn calibrate(args: CalibrateArgs, output: OutputFormat) -> miette::Res
         args.target_accuracy,
     )
     .map_err(|error| miette::miette!("{error}"))?;
-    super::output::print_output(&result, &decision_output_format(output))
+    crate::commands::shared::output::print_output(&result, &decision_output_format(output))
 }
 
 /// Compare two offline evaluation reports.
@@ -83,7 +83,7 @@ pub async fn compare(args: CompareArgs, output: OutputFormat) -> miette::Result<
     let candidate: EvaluationReport = read_json(args.candidate).await?;
     let result = gitflow_core::evaluation::compare(&baseline, &candidate)
         .map_err(|error| miette::miette!("{error}"))?;
-    super::output::print_output(&result, &decision_output_format(output))
+    crate::commands::shared::output::print_output(&result, &decision_output_format(output))
 }
 
 async fn read_json<T: DeserializeOwned>(path: String) -> miette::Result<T> {

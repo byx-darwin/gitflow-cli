@@ -112,7 +112,7 @@ pip install gitcode-cli
 
 | 文件 | 职责 |
 |------|------|
-| `apps/cli/src/commands/prerequisites.rs` | 版本要求定义 + 前置检查 |
-| `apps/cli/src/commands/doctor.rs` | 诊断报告（版本 vs 最低要求） |
+| `apps/cli/src/commands/environment/prerequisites.rs` | 版本要求定义 + 前置检查 |
+| `apps/cli/src/commands/environment/doctor.rs` | 诊断报告（版本 vs 最低要求） |
 | `crates/core/src/doctor.rs` | 诊断类型定义 |
 | `crates/{github,gitlab,gitcode}/src/runner.rs` | CLI 调用执行层 |

@@ -19,6 +19,8 @@
     reason = "Skills command runs synchronously before the tokio runtime is constructed"
 )]
 
+mod suggest;
+
 use std::{
     fmt,
     path::{Path, PathBuf},
@@ -409,7 +411,7 @@ fn check_skill_source_at(home: &Path) -> miette::Result<()> {
 /// 处理 `rgf skills` 命令。
 pub async fn handle(command: &SkillsCommand, output: crate::OutputFormat) -> miette::Result<()> {
     match command {
-        SkillsCommand::Suggest(args) => super::skills_suggest::handle(args, output).await,
+        SkillsCommand::Suggest(args) => suggest::handle(args, output).await,
         SkillsCommand::Install(args) => install_skills(args),
         SkillsCommand::List(args) => list_skills(args),
         SkillsCommand::Uninstall(args) => uninstall_skills(args),

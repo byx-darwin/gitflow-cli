@@ -103,7 +103,7 @@ pub async fn handle(command: RegressionCommand) -> miette::Result<()> {
     };
     let report = gitflow_core::semantic_regression::evaluate(&suite, &responses, prices)
         .map_err(|e| miette::miette!("{e}"))?;
-    super::output::print_output(&report, &crate::OutputFormat::Json)?;
+    crate::commands::shared::output::print_output(&report, &crate::OutputFormat::Json)?;
     if report.deterministic_failures > 0 {
         return Err(miette::miette!(
             "deterministic regression assertions failed"

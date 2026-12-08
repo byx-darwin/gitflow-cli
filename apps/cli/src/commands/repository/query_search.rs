@@ -107,7 +107,7 @@ pub async fn handle(
         .map_err(|e| miette::miette!("{e}"))?;
     let mapping = mapping(&plan, platform);
     if args.explain {
-        return super::output::print_output(
+        return crate::commands::shared::output::print_output(
             &serde_json::json!({"plan": plan, "platform": platform, "mapping": mapping, "providerStatus": provider_status, "willExecute": false}),
             &crate::OutputFormat::Json,
         );
@@ -219,7 +219,7 @@ async fn search_issues(
         .collect();
     let filtered_more = items.len() > limit as usize;
     items.truncate(limit as usize);
-    super::output::print_output(
+    crate::commands::shared::output::print_output(
         &serde_json::json!({"plan": plan, "platform": platform, "items": items, "truncated": truncated || filtered_more}),
         &crate::OutputFormat::Json,
     )
@@ -277,7 +277,7 @@ async fn search_prs(
         .collect();
     let filtered_more = items.len() > limit as usize;
     items.truncate(limit as usize);
-    super::output::print_output(
+    crate::commands::shared::output::print_output(
         &serde_json::json!({"plan": plan, "platform": platform, "items": items, "truncated": truncated || filtered_more}),
         &crate::OutputFormat::Json,
     )

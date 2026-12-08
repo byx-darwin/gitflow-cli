@@ -12,7 +12,7 @@ use gitflow_core::{
     skill_suggestion::{SkillCatalogEntry, SkillRouter},
 };
 
-use super::skills::{SKILLS, SuggestArgs};
+use super::{SKILLS, SuggestArgs};
 use crate::OutputFormat;
 
 const MAX_QUERY_BYTES: u64 = 1_024;
@@ -56,7 +56,7 @@ pub async fn handle(args: &SuggestArgs, output: OutputFormat) -> miette::Result<
     } else {
         output
     };
-    super::output::print_output(&report, &format)
+    crate::commands::shared::output::print_output(&report, &format)
 }
 
 fn bundled_catalog() -> miette::Result<Vec<SkillCatalogEntry>> {

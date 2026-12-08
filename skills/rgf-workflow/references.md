@@ -381,7 +381,7 @@ SKILL.md phase steps use role aliases; actual names resolve from the tables belo
 
 ### Sentinels (shared authoritative definition)
 
-Mirrored by the Rust constants in `apps/cli/src/commands/skills.rs`
+Mirrored by the Rust constants in `apps/cli/src/commands/skills/mod.rs`
 (`SUPERPOWERS_PLUGIN_PREFIX` / `MATTPOCOCK_PLUGIN_PREFIX` /
 `SUPERPOWERS_BARE_SENTINELS` / `MATTPOCOCK_BARE_SENTINELS`) used by install-time
 Step 0. Change both sides together.

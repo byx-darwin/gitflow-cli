@@ -174,7 +174,7 @@ fn parse_pipeline_id(platform: &str, id: String) -> miette::Result<PipelineId> {
 /// - JSON 序列化失败。
 /// - 输出格式为 `Text`（Phase 1 不支持）。
 fn print_output<T: serde::Serialize>(value: &T, format: &OutputFormat) -> miette::Result<()> {
-    crate::commands::output::print_output(value, format)
+    crate::commands::shared::output::print_output(value, format)
 }
 
 #[cfg(test)]

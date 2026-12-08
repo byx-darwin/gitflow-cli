@@ -15,9 +15,7 @@ use gitflow_core::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
-use super::workflow::{
-    WorkflowContract, current_workflow_timestamp, validate_workflow_id, workflow_dir,
-};
+use super::{WorkflowContract, current_workflow_timestamp, validate_workflow_id, workflow_dir};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -150,7 +148,7 @@ pub async fn handle(
         temp.persist(&path)
             .map_err(|_| miette::miette!("contract audit write failed"))?;
     }
-    super::output::print_output(
+    crate::commands::shared::output::print_output(
         &serde_json::json!({"policyVersion": rules.policy_version, "phase": input.phase, "status": if no_match { "not_applicable" } else { "checked" }, "checks": records}),
         &crate::OutputFormat::Json,
     )

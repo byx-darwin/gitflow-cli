@@ -25,9 +25,7 @@ use gitflow_core::{
 };
 use serde::Deserialize;
 
-use super::workflow::{
-    ContractVersion, current_workflow_timestamp, validate_workflow_id, workflow_dir,
-};
+use super::{ContractVersion, current_workflow_timestamp, validate_workflow_id, workflow_dir};
 
 const MAX_CATALOG_BYTES: u64 = 32_768;
 const MAX_CONTRACT_BYTES: u64 = 1_048_576;
@@ -362,7 +360,7 @@ pub async fn handle(command: ContextCommand) -> miette::Result<()> {
             }
             let evaluation = evaluate_manifest(&root, &manifest, labels.as_deref(), started)?;
             save_manifest(&context_path(&workflow_id)?, &manifest)?;
-            super::output::print_output(
+            crate::commands::shared::output::print_output(
                 &serde_json::json!({"manifest": manifest, "evaluation": evaluation}),
                 &crate::OutputFormat::Json,
             )
@@ -422,7 +420,7 @@ pub async fn handle(command: ContextCommand) -> miette::Result<()> {
                     serde_json::json!({"id": entry.id, "source": entry.source, "content": content}),
                 );
             }
-            super::output::print_output(
+            crate::commands::shared::output::print_output(
                 &serde_json::json!({"workflowId": workflow_id, "recovered": recovered}),
                 &crate::OutputFormat::Json,
             )

@@ -18,7 +18,7 @@ use gitflow_gitlab::{GitLabLabelProvider, GitLabMilestoneProvider};
 
 use crate::{
     OutputFormat,
-    commands::{list_args::validate_limit, output::print_list_output},
+    commands::shared::{list_args::validate_limit, output::print_list_output},
 };
 
 /// 标签（Label）管理子命令集合。
@@ -452,7 +452,7 @@ pub async fn handle_milestone(
 /// - JSON 序列化失败。
 /// - 输出格式为 `Text`（Phase 1 不支持）。
 fn print_output<T: serde::Serialize>(value: &T, format: &OutputFormat) -> miette::Result<()> {
-    crate::commands::output::print_output(value, format)
+    crate::commands::shared::output::print_output(value, format)
 }
 
 #[cfg(test)]

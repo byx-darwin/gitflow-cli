@@ -143,7 +143,7 @@ async fn handle_inference(command: DecideCommand, output: OutputFormat) -> miett
             .decide(&request)
             .await
             .map_err(|e| miette::miette!("{e}"))?;
-        super::output::print_output(&response, &decision_output_format(output))
+        crate::commands::shared::output::print_output(&response, &decision_output_format(output))
     }
     #[cfg(not(feature = "gitflow-jev"))]
     {

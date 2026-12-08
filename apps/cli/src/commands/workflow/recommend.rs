@@ -33,7 +33,7 @@ pub async fn handle(input: String, response: Option<String>, live: bool) -> miet
     let recommendation =
         gitflow_core::workflow_recommendation::recommend(&input, response.as_ref())
             .map_err(|error| miette::miette!("{error}"))?;
-    super::output::print_output(&recommendation, &crate::OutputFormat::Json)
+    crate::commands::shared::output::print_output(&recommendation, &crate::OutputFormat::Json)
 }
 
 async fn read_json<T: DeserializeOwned>(path: String, limit: u64) -> miette::Result<T> {

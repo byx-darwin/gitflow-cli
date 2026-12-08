@@ -10,6 +10,11 @@
     reason = "Workflow contract I/O is synchronous local file access, not async network I/O"
 )]
 
+mod context;
+mod progress;
+mod recommend;
+mod semantic;
+
 use std::{
     collections::BTreeMap,
     fmt,
@@ -232,7 +237,7 @@ pub struct WorkflowContract {
     pub phases: BTreeMap<String, Phase>,
     /// Optional semantic observations; they never change phase gates.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub semantic_checks: Vec<super::workflow_semantic::AuditRecord>,
+    pub semantic_checks: Vec<semantic::AuditRecord>,
 }
 
 impl WorkflowContract {
@@ -315,13 +320,13 @@ pub enum WorkflowCommand {
     Progress {
         /// Progress operation.
         #[command(subcommand)]
-        command: super::workflow_progress::ProgressCommand,
+        command: progress::ProgressCommand,
     },
     /// Build or recover a derived active-context manifest without editing evidence.
     Context {
         /// Context operation.
         #[command(subcommand)]
-        command: super::workflow_context::ContextCommand,
+        command: context::ContextCommand,
     },
     /// Evaluate repository allowlisted semantic rules and record an advisory audit.
     SemanticCheck {
@@ -397,20 +402,20 @@ pub enum WorkflowCommand {
 /// - 创建时标题为空或当日序号用尽。
 pub async fn handle(command: WorkflowCommand) -> miette::Result<()> {
     match command {
-        WorkflowCommand::Progress { command } => super::workflow_progress::handle(command).await,
-        WorkflowCommand::Context { command } => super::workflow_context::handle(command).await,
+        WorkflowCommand::Progress { command } => progress::handle(command).await,
+        WorkflowCommand::Context { command } => context::handle(command).await,
         WorkflowCommand::SemanticCheck {
             workflow_id,
             input,
             rules,
             response,
             live,
-        } => super::workflow_semantic::handle(workflow_id, input, rules, response, live).await,
+        } => semantic::handle(workflow_id, input, rules, response, live).await,
         WorkflowCommand::Recommend {
             input,
             response,
             live,
-        } => super::workflow_recommend::handle(input, response, live).await,
+        } => recommend::handle(input, response, live).await,
         WorkflowCommand::Create {
             title,
             mode,

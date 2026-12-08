@@ -5,6 +5,8 @@ use gitflow_core::{
     pr_precheck::{PrPrecheckInput, PrPrecheckReport, Visibility, precheck, report_from_response},
 };
 
+use crate::commands::shared::json::read_bounded_json;
+
 const MAX_INPUT_BYTES: u64 = 131_072;
 const MAX_RESPONSE_BYTES: u64 = 131_072;
 
@@ -19,13 +21,12 @@ pub async fn handle(
     live: bool,
     allow_private: bool,
 ) -> miette::Result<PrPrecheckReport> {
-    let input: PrPrecheckInput = super::issue_precheck::read_json(input, MAX_INPUT_BYTES).await?;
+    let input: PrPrecheckInput = read_bounded_json(input, MAX_INPUT_BYTES).await?;
     input
         .decision_request()
         .map_err(|e| miette::miette!("{e}"))?;
     if let Some(path) = response {
-        let saved: DecisionResponse =
-            super::issue_precheck::read_json(path, MAX_RESPONSE_BYTES).await?;
+        let saved: DecisionResponse = read_bounded_json(path, MAX_RESPONSE_BYTES).await?;
         return report_from_response(&input, &saved).map_err(|e| miette::miette!("{e}"));
     }
     if live && input.visibility != Visibility::Public && !allow_private {

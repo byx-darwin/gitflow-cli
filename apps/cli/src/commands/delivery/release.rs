@@ -15,7 +15,7 @@ use gitflow_gitlab::GitLabReleaseProvider;
 
 use crate::{
     OutputFormat,
-    commands::{list_args::validate_limit, output::print_list_output},
+    commands::shared::{list_args::validate_limit, output::print_list_output},
 };
 
 /// Release 子命令集合。
@@ -341,7 +341,7 @@ fn validate_download_dir(dir: &str) -> miette::Result<String> {
 /// - JSON 序列化失败。
 /// - 输出格式为 `Text`（Phase 1 不支持）。
 fn print_output<T: serde::Serialize>(value: &T, format: &OutputFormat) -> miette::Result<()> {
-    crate::commands::output::print_output(value, format)
+    crate::commands::shared::output::print_output(value, format)
 }
 
 #[cfg(test)]
