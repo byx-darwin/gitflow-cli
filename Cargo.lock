@@ -669,7 +669,7 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "e2e-core"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "assert_cmd",
  "predicates",
@@ -682,7 +682,7 @@ dependencies = [
 
 [[package]]
 name = "e2e-gitcode"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "e2e-core",
  "serde_json",
@@ -691,7 +691,7 @@ dependencies = [
 
 [[package]]
 name = "e2e-github"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "e2e-core",
  "serde_json",
@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "e2e-gitlab"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "e2e-core",
  "serde_json",
@@ -834,6 +834,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
+name = "foldhash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -960,7 +966,7 @@ checksum = "e629b9b98ef3dd8afe6ca2bd0f89306cec16d43d907889945bc5d6687f2f13c7"
 
 [[package]]
 name = "gitflow-cli"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "assert_cmd",
  "built",
@@ -992,7 +998,7 @@ dependencies = [
 
 [[package]]
 name = "gitflow-cli-adapter-utils"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "async-trait",
  "tokio",
@@ -1000,7 +1006,7 @@ dependencies = [
 
 [[package]]
 name = "gitflow-core"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "async-trait",
  "criterion",
@@ -1017,7 +1023,7 @@ dependencies = [
 
 [[package]]
 name = "gitflow-gitcode"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "async-trait",
  "gitflow-cli-adapter-utils",
@@ -1034,7 +1040,7 @@ dependencies = [
 
 [[package]]
 name = "gitflow-github"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "async-trait",
  "gitflow-cli-adapter-utils",
@@ -1049,7 +1055,7 @@ dependencies = [
 
 [[package]]
 name = "gitflow-gitlab"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "async-trait",
  "gitflow-cli-adapter-utils",
@@ -1064,7 +1070,7 @@ dependencies = [
 
 [[package]]
 name = "gitflow-jev"
-version = "2.1.0"
+version = "3.0.0"
 dependencies = [
  "async-trait",
  "gitflow-core",
@@ -2471,10 +2477,11 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.149"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83fc039473c5595ace860d8c4fafa220ff474b3fc6bfdb4293327f1a37e94d86"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
+ "foldhash",
  "indexmap",
  "itoa",
  "memchr",
