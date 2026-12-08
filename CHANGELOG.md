@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 ---
+## [3.0.0](https://github.com/byx-darwin/gitflow-cli/compare/v2.1.0..v3.0.0) - 2026-12-08
+
+### Upgrade to rgf
+
+- The command `gf` is now `rgf`. Update shell scripts, CI commands, and completion setup that invoke the old executable.
+- Bundled skills now use the `rgf-*` prefix. Update skill references and reinstall the bundled skills with `rgf skills install`.
+- Install with `brew install byx-darwin/tap/rgf` or `cargo install gitflow-cli --locked --version 3.0.0`. The Cargo package name remains `gitflow-cli`.
+
+### Other changes
+
+- GitCode support now includes reading Actions runs, jobs, and step logs.
+- Workflow contracts now record the selected skill source and validate delivery evidence before completing the final phase.
+- Branch cleanup verifies remote tips before deletion and reports partially completed operations.
+- Updated `serde_json` to 1.0.157 to address RustSec advisories.
+
+[Full changelog](https://github.com/byx-darwin/gitflow-cli/compare/v2.1.0...v3.0.0)
+
 ## [2.1.0](https://github.com/byx-darwin/gitflow-cli/compare/v2.0.0..v2.1.0) - 2026-09-24
 
 ### Features

@@ -3,7 +3,7 @@ members = ["crates/*", "apps/*"]
 resolver = "3"
 
 [workspace.package]
-version = "2.1.0"
+version = "3.0.0"
 authors = ["byx-darwin <baoyx19870908@gmail.com>"]
 edition = "2024"
 rust-version = "1.96.0"
@@ -15,12 +15,12 @@ readme = "README.md"
 [workspace.dependencies]
 anyhow = "1.0.102"
 serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.142"
+serde_json = "1.0.157"
 thiserror = "2.0.18"
-tokio = { version = "1.52.1", features = ["rt", "rt-multi-thread", "macros", "time", "signal", "process", "io-util"] }
+tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "macros", "time", "signal", "process", "io-util"] }
 async-trait = "0.1"
-chrono = { version = "0.4", features = ["serde"] }
-toon-format = "0.5"
+jiff = { version = "1.1", features = ["serde"] }
+toon-format = { version = "0.5", default-features = false }
 tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.19", features = ["env-filter"] }
 
@@ -37,7 +37,6 @@ regex = "1"
 
 # CLI testing
 assert_cmd = "2"
-trycmd = "0.15"
 predicates = "3"
 
 # Uncomment when needed for your CLI tool:
@@ -46,26 +45,26 @@ predicates = "3"
 # console = "0.15"
 # Security: uncomment when your CLI handles secrets, tokens, or passwords.
 secrecy = "0.11"
-# Self-update for `gf update` (GitHub Releases backend)
-self_update = { version = "0.42", default-features = false, features = ["rustls", "compression-flate2", "signatures"] }
+# Self-update for `rgf update` (GitHub Releases backend)
+self_update = { version = "1.3.4", default-features = false, features = ["github", "ureq", "rustls", "progress-bar", "compression-tar-gz", "compression-zip-deflate", "signatures"] }
 # Semver for update version resolution (stable vs prerelease)
 semver = "1"
 # Ed25519 signing for release verification (zipsign format, compatible with self_update)
-ed25519-dalek = { version = "2.2", features = ["rand_core"] }
-zipsign-api = { version = "0.1.5", features = ["sign-tar", "sign-zip"] }
+ed25519-dalek = { version = "3.0", features = ["rand_core"] }
+zipsign-api = { version = "0.3", default-features = false, features = ["sign-tar", "sign-zip"] }
 hex = "0.4"
 sha2 = "0.10"
-rand_core = { version = "0.6", features = ["getrandom"] }
+getrandom = { version = "0.4", features = ["sys_rng"] }
 # dotenvy = "0.15"
 # owo-colors = "4"
 
 # workspace crates
-gitflow-core = { version = "2.1.0", path = "crates/core" }
-gitflow-cli-adapter-utils = { version = "2.1.0", path = "crates/cli-adapter-utils" }
-gitflow-github = { version = "2.1.0", path = "crates/github" }
-gitflow-gitlab = { version = "2.1.0", path = "crates/gitlab" }
-gitflow-gitcode = { version = "2.1.0", path = "crates/gitcode" }
-gitflow-cli = { version = "2.1.0", path = "apps/cli" }
+gitflow-core = { version = "3.0.0", path = "crates/core" }
+gitflow-cli-adapter-utils = { version = "3.0.0", path = "crates/cli-adapter-utils" }
+gitflow-github = { version = "3.0.0", path = "crates/github" }
+gitflow-gitlab = { version = "3.0.0", path = "crates/gitlab" }
+gitflow-gitcode = { version = "3.0.0", path = "crates/gitcode" }
+gitflow-cli = { version = "3.0.0", path = "apps/cli" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh — gf 一键安装脚本
+# install.sh — rgf 一键安装脚本
 #
 # 功能：
 #   1. 检查依赖（Rust、Git、平台原生 CLI）
@@ -25,7 +25,7 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 
 readonly SCRIPT_NAME="install.sh"
-readonly BINARY_NAME="gf"
+readonly BINARY_NAME="rgf"
 readonly MIN_RUST_VERSION="1.96.0"
 readonly SKILLS_SOURCE_DIR="skills"
 readonly SKILLS_TARGET_DIR="${HOME}/.claude/skills"
@@ -408,8 +408,8 @@ verify_installation() {
     # 统计安装的 Skills 数量
     local skill_count=0
     if [[ -d "$SKILLS_TARGET_DIR" ]]; then
-        # 统计 gf- 开头的目录数
-        skill_count=$(find "$SKILLS_TARGET_DIR" -maxdepth 1 -type d -name "gf-*" 2>/dev/null | wc -l | tr -d ' ')
+        # 统计 rgf- 开头的目录数
+        skill_count=$(find "$SKILLS_TARGET_DIR" -maxdepth 1 -type d -name "rgf-*" 2>/dev/null | wc -l | tr -d ' ')
         info "已安装 Skills: ${skill_count} 个"
     else
         warn "Skills 目录不存在: ${SKILLS_TARGET_DIR}"
@@ -417,7 +417,7 @@ verify_installation() {
 
     if [[ "$ok" == "true" ]]; then
         echo ""
-        info "🎉 gf 安装完成！"
+        info "🎉 rgf 安装完成！"
     else
         echo ""
         error "安装过程中出现错误，请检查上方日志"
@@ -434,7 +434,7 @@ main() {
 
     echo ""
     printf "${C_BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${C_RESET}\n"
-    printf "${C_BOLD}  gf 一键安装脚本${C_RESET}\n"
+    printf "${C_BOLD}  rgf 一键安装脚本${C_RESET}\n"
     printf "${C_BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${C_RESET}\n"
     echo ""
     info "平台: ${PLATFORM_OS}"

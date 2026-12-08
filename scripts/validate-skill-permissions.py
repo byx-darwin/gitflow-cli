@@ -12,10 +12,10 @@ READ_ONLY_CLAIM = re.compile(
 )
 WRITE_TOOL = re.compile(r"(?<![\w-])(?:Write|Edit)(?![\w-])")
 RESTRICTED_SKILLS = {
-    "gf-security-check",
-    "gf-label-stats",
-    "gf-pipeline-analyzer",
-    "gf-repo-onboarding",
+    "rgf-security-check",
+    "rgf-label-stats",
+    "rgf-pipeline-analyzer",
+    "rgf-repo-onboarding",
 }
 
 
@@ -65,9 +65,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1] / "skills")
     args = parser.parse_args()
-    paths = sorted(args.root.glob("gf-*/SKILL.md"))
+    paths = sorted(args.root.glob("rgf-*/SKILL.md"))
     if not paths:
-        parser.error(f"no gf skills found under {args.root}")
+        parser.error(f"no rgf skills found under {args.root}")
     errors = [error for path in paths for error in check_skill(path)]
     if errors:
         for error in errors:

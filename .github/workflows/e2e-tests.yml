@@ -44,7 +44,7 @@ jobs:
       # build the workspace binary target on its own, so keep the debug binary
       # available for the harness-level resolution tests as well.
       - name: Build debug binary for test harness
-        run: cargo build --bin gf
+        run: cargo build --bin rgf
 
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH
@@ -96,9 +96,9 @@ jobs:
           set -euo pipefail
           # `go install .../glab@latest` builds without gitlab-org/cli's own
           # release ldflags, so `glab --version` prints "glab DEV ()" — no
-          # semver substring, which breaks gf's version parser
-          # (`apps/cli/src/commands/prerequisites.rs::extract_semver`) and makes
-          # every `gf ... --platform gitlab` call fail with "glab 版本信息解析
+          # semver substring, which breaks rgf's version parser
+          # (`apps/cli/src/commands/environment/prerequisites.rs::extract_semver`) and makes
+          # every `rgf ... --platform gitlab` call fail with "glab 版本信息解析
           # 失败" instead of running/skipping normally. Install the official
           # release tarball instead, which embeds a real version string.
           GLAB_VERSION=$(curl -fsSL "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases" \
@@ -115,7 +115,7 @@ jobs:
         run: cargo build --release
 
       - name: Build debug binary for test harness
-        run: cargo build --bin gf
+        run: cargo build --bin rgf
 
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH
@@ -164,35 +164,50 @@ jobs:
         uses: taiki-e/install-action@cargo-nextest
 
       - name: Install gitcode CLI
-        run: pip install gitcode-cli
+        run: pip install gitcode-cli==0.19.0
 
       - name: Build release binary
         run: cargo build --release
 
       - name: Build debug binary for test harness
-        run: cargo build --bin gf
+        run: cargo build --bin rgf
 
       - name: Add to PATH
         run: echo "${{ github.workspace }}/target/release" >> $GITHUB_PATH
 
-      - name: Run E2E tests
-        env:
-          E2E_GITCODE_TOKEN: ${{ secrets.E2E_GITCODE_TOKEN }}
-          E2E_TEST_REPO_GITCODE: ${{ secrets.E2E_TEST_REPO_GITCODE }}
-          RUST_LOG: info
+      - name: Run GitCode harness and unauthenticated checks
         run: |
-          cargo nextest run -p e2e-core -p e2e-gitcode --all-features
+          cargo nextest run -p e2e-core --all-features
+          cargo nextest run -p e2e-gitcode --test noauth --all-features
 
-      - name: Report run mode
-        if: always()
+      - name: Run GitCode tests against real services
         env:
           E2E_GITCODE_TOKEN: ${{ secrets.E2E_GITCODE_TOKEN }}
+          E2E_TEST_REPO_GITCODE: ${{ vars.E2E_TEST_REPO_GITCODE || secrets.E2E_TEST_REPO_GITCODE }}
+          E2E_GITCODE_SMOKE_PR: ${{ vars.E2E_GITCODE_SMOKE_PR }}
+          E2E_GITCODE_SMOKE_RELEASE: ${{ vars.E2E_GITCODE_SMOKE_RELEASE }}
+          E2E_GITCODE_ACTIONS_BRANCH: ${{ vars.E2E_GITCODE_ACTIONS_BRANCH }}
+          E2E_GITCODE_CHECK_ACTIONS_LOGS: ${{ vars.E2E_GITCODE_CHECK_ACTIONS_LOGS }}
+          E2E_GITCODE_PAGINATION_REPO: ${{ vars.E2E_GITCODE_PAGINATION_REPO }}
         run: |
-          if [ -n "$E2E_GITCODE_TOKEN" ]; then
-            echo "E2E mode: authenticated (real-credential scenarios executed)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "E2E mode: unauthenticated (error paths + harness self-tests only)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$E2E_GITCODE_TOKEN" ] || [ -z "$E2E_TEST_REPO_GITCODE" ]; then
+            message="GitCode authenticated tests skipped; E2E_GITCODE_TOKEN and E2E_TEST_REPO_GITCODE are required."
+            echo "::notice::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+
+          echo "GitCode authenticated tests started." >> "$GITHUB_STEP_SUMMARY"
+          cargo nextest run -p e2e-gitcode --all-features --no-fail-fast \
+            --test auth --test issue --test pr --test authenticated --test pagination
+          if [ "$E2E_GITCODE_CHECK_ACTIONS_LOGS" = "true" ]; then
+            cargo nextest run -p e2e-gitcode --all-features --test authenticated --run-ignored only
+          else
+            message="GitCode Actions log download skipped. Set E2E_GITCODE_CHECK_ACTIONS_LOGS=true on runners with access to the log archive endpoint."
+            echo "::notice::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "GitCode authenticated tests passed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
         if: always()

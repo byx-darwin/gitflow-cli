@@ -2,35 +2,35 @@
   "guides": [
     {
       "name": "5 分钟快速上手",
-      "description": "安装 gf，安装 Skills，验证环境，完成首次工作流。",
+      "description": "安装 rgf，安装 Skills，验证环境，完成首次工作流。",
       "url": "https://byx-darwin.github.io/gitflow-cli/quickstart/",
       "steps": [
         {
-          "name": "安装 gf",
-          "text": "运行 brew tap byx-darwin/tap && brew install gf 或 cargo install gitflow-cli。"
+          "name": "安装 rgf",
+          "text": "运行 brew tap byx-darwin/tap && brew install rgf 或 cargo install gitflow-cli。"
         },
         {
           "name": "安装 Skills",
-          "text": "运行 gf skills install，默认将 30 个 skills 安装到 Claude Code；其他平台显式传入 --agent。"
+          "text": "运行 rgf skills install，默认将 30 个 skills 安装到 Claude Code；其他平台显式传入 --agent。"
         },
         {
           "name": "验证环境",
-          "text": "运行 gf --version 确认安装成功，运行 gf auth status 检查认证状态。"
+          "text": "运行 rgf --version 确认安装成功，运行 rgf auth status 检查认证状态。"
         },
         {
           "name": "首次工作流",
-          "text": "在项目中输入 /gf-workflow 启动四阶段工作流编排。"
+          "text": "在项目中输入 /rgf-workflow 启动四阶段工作流编排。"
         }
       ]
     },
     {
-      "name": "gf-workflow 使用指南",
-      "description": "使用 gf-workflow 进行四阶段工作流编排。",
+      "name": "rgf-workflow 使用指南",
+      "description": "使用 rgf-workflow 进行四阶段工作流编排。",
       "url": "https://byx-darwin.github.io/gitflow-cli/workflow/",
       "steps": [
         {
           "name": "启动工作流",
-          "text": "在项目中输入 /gf-workflow。"
+          "text": "在项目中输入 /rgf-workflow。"
         },
         {
           "name": "选择模式",
@@ -44,7 +44,7 @@
     },
     {
       "name": "接入 Jev 类型化决策层",
-      "description": "为 gf 显式启用 Jev 适配器，并通过类型化、只读响应辅助工程判断。",
+      "description": "为 rgf 显式启用 Jev 适配器，并通过类型化、只读响应辅助工程判断。",
       "url": "https://byx-darwin.github.io/gitflow-cli/jev/",
       "steps": [
         {
@@ -57,7 +57,7 @@
         },
         {
           "name": "显式调用 Jev",
-          "text": "设置 GF_DECISION_PROVIDER=jev，然后运行 gf decide batch --input decision.json。"
+          "text": "设置 GF_DECISION_PROVIDER=jev，然后运行 rgf decide batch --input decision.json。"
         }
       ]
     }

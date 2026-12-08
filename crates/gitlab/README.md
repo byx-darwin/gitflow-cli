@@ -4,7 +4,7 @@
 [![Documentation](https://docs.rs/gitflow-gitlab/badge.svg)](https://docs.rs/gitflow-gitlab)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-GitLab platform implementation for [gf](https://github.com/byx-darwin/gitflow-cli) — Issue, MR, Release, and Review providers via `glab` CLI.
+GitLab platform implementation for [rgf](https://github.com/byx-darwin/gitflow-cli) — Issue, MR, Release, and Review providers via `glab` CLI.
 
 ## Overview
 
@@ -47,8 +47,8 @@ glab auth login
 ### Creating a GitLab Provider
 
 ```rust
-use gf_gitlab::GitLabProvider;
-use gf_core::IssueProvider;
+use rgf_gitlab::GitLabProvider;
+use rgf_core::IssueProvider;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -67,8 +67,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ### Working with Issues
 
 ```rust
-use gf_gitlab::GitLabProvider;
-use gf_core::{IssueProvider, IssueState};
+use rgf_gitlab::GitLabProvider;
+use rgf_core::{IssueProvider, IssueState};
 
 let provider = GitLabProvider::new()?;
 
@@ -91,8 +91,8 @@ provider.update_issue_state(
 ### Working with Merge Requests
 
 ```rust
-use gf_gitlab::GitLabProvider;
-use gf_core::PrProvider;
+use rgf_gitlab::GitLabProvider;
+use rgf_core::PrProvider;
 
 let provider = GitLabProvider::new()?;
 
@@ -112,8 +112,8 @@ provider.merge_pr("owner/repo", mr.number).await?;
 ### Working with Pipelines
 
 ```rust
-use gf_gitlab::GitLabProvider;
-use gf_core::{PipelineProvider, PipelineStatus};
+use rgf_gitlab::GitLabProvider;
+use rgf_core::{PipelineProvider, PipelineStatus};
 
 let provider = GitLabProvider::new()?;
 
@@ -144,11 +144,11 @@ println!("Pipeline status: {:?}", pipeline.status);
 
 ## Error Handling
 
-All operations return `Result<T, gf_core::Error>`:
+All operations return `Result<T, rgf_core::Error>`:
 
 ```rust
-use gf_gitlab::GitLabProvider;
-use gf_core::Error;
+use rgf_gitlab::GitLabProvider;
+use rgf_core::Error;
 
 let provider = GitLabProvider::new()?;
 match provider.list_issues("owner/repo", "open").await {
@@ -166,13 +166,13 @@ match provider.list_issues("owner/repo", "open").await {
 
 ## Ecosystem
 
-This crate is part of the gf workspace:
+This crate is part of the rgf workspace:
 
 - [gitflow-core](https://crates.io/crates/gitflow-core) — Core types and traits
 - [gitflow-github](https://crates.io/crates/gitflow-github) — GitHub platform implementation
 - **gitflow-gitlab** (this crate) — GitLab platform implementation
 - [gitflow-gitcode](https://crates.io/crates/gitflow-gitcode) — GitCode platform implementation
-- [gf](https://crates.io/crates/gf) — CLI application
+- [rgf](https://crates.io/crates/gitflow-cli) — CLI application
 
 ## Documentation
 

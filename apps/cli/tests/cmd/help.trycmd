@@ -1,4 +1,4 @@
-$ gf --help
-gf CLI tool
+$ rgf --help
+rgf CLI tool
 
-Usage: gf [OPTIONS] <COMMAND>
+Usage: rgf [OPTIONS] <COMMAND>

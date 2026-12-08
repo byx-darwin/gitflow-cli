@@ -20,7 +20,7 @@ use crate::{
 
 /// `gh pr` 请求的 JSON 字段列表。
 const PR_FIELDS: &str = "number,title,body,state,isDraft,author,baseRefName,headRefName,createdAt,\
-                         updatedAt,mergedAt,milestone,url";
+                         updatedAt,mergedAt,milestone,url,isCrossRepository,headRefOid";
 
 /// `gh repo view --json defaultBranchRef` 的响应类型。
 #[derive(Debug, Deserialize)]
@@ -99,7 +99,7 @@ impl<R: CommandRunner> GitHubPrProvider<R> {
     ///
     /// 抽成普通（非 `async_trait` 装箱）的关联函数，避开泛型 `AsyncFn` 闭包
     /// 在 `async_trait` 装箱 Future 内部触发的 HRTB `Send` 检查缺陷。
-    async fn list_impl(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
+    async fn list_impl(&self, args: ListPrArgs, merged_only: bool) -> Result<Paged<PrData>> {
         let cap = args.limit.unwrap_or(DEFAULT_LIST_LIMIT);
         let state = args.state.map(|state| match state {
             State::Open => "open",
@@ -115,7 +115,7 @@ impl<R: CommandRunner> GitHubPrProvider<R> {
             let limit_str = limit.to_string();
             let mut cmd_args: Vec<&str> = vec!["pr", "list", "--repo", repo, "--json", PR_FIELDS];
 
-            if let Some(state) = state {
+            if let Some(state) = if merged_only { Some("merged") } else { state } {
                 cmd_args.push("--state");
                 cmd_args.push(state);
             }
@@ -206,11 +206,17 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitHubPrProvider<R> {
         })?;
 
         // Fetch full PR details via view
-        self.view(pr_number).await
+        Self::with_runner(repo, self.runner.clone())
+            .view(pr_number)
+            .await
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
-        self.list_impl(args).await
+        self.list_impl(args, false).await
+    }
+
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list_impl(ListPrArgs::default(), true).await
     }
 
     async fn view(&self, number: u64) -> Result<PrData> {
@@ -575,14 +581,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitHubPrProvider<R> {
             .runner
             .run(
                 "gh",
-                &[
-                    "repo",
-                    "view",
-                    "--repo",
-                    &self.repo,
-                    "--json",
-                    "defaultBranchRef",
-                ],
+                &["repo", "view", &self.repo, "--json", "defaultBranchRef"],
             )
             .await
             .map_err(|e| CoreError::Platform(format!("Failed to spawn gh: {e}")))?;
@@ -978,6 +977,32 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn cross_repository_create_and_readback_share_destination() {
+        let runner = SequencedMockCommandRunner::from_results(&[
+            (true, "https://github.com/other/target/pull/1"),
+            (
+                true,
+                r#"{"number":1,"title":"Result","state":"OPEN","isDraft":false,"author":{"login":"user","id":"1"},"baseRefName":"main","headRefName":"topic","url":"https://github.com/other/target/pull/1"}"#,
+            ),
+        ]);
+        let provider = GitHubPrProvider::with_runner("local/repo", runner.clone());
+        let mut args = sample_create_args();
+        args.repo = Some("other/target".into());
+        assert_eq!(
+            provider.create(args).await.unwrap().url,
+            "https://github.com/other/target/pull/1"
+        );
+        let calls = runner.recorded_calls();
+        assert_eq!(calls.len(), 2);
+        for (_, args) in calls {
+            assert!(
+                args.windows(2)
+                    .any(|pair| pair == ["--repo", "other/target"])
+            );
+        }
+    }
+
     #[test]
     fn test_should_format_github_body_with_closing_issues() {
         use gitflow_core::pr::format_closing_body;
@@ -1310,7 +1335,6 @@ mod tests {
             vec![
                 "repo",
                 "view",
-                "--repo",
                 "octocat/hello-world",
                 "--json",
                 "defaultBranchRef",

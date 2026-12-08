@@ -28,7 +28,7 @@ enum Command {
     /// Sign all release archives in a directory.
     Sign {
         /// Hex-encoded private key (or path to file containing it).
-        #[arg(long)]
+        #[arg(long, env = "RELEASE_SIGNING_PRIVATE_KEY", hide_env_values = true)]
         key: String,
         /// Directory containing archives to sign.
         #[arg(long)]
@@ -49,7 +49,7 @@ fn main() -> miette::Result<()> {
 
 /// Generate an Ed25519 keypair, returning `(private_hex, public_hex)`.
 fn generate_keypair() -> (String, String) {
-    let mut csprng = rand_core::OsRng;
+    let mut csprng = getrandom::rand_core::UnwrapErr(getrandom::SysRng);
     let signing_key = ed25519_dalek::SigningKey::generate(&mut csprng);
     let verifying_key = signing_key.verifying_key();
 
@@ -159,8 +159,7 @@ fn sign_archives(private_key_hex: &str, input_dir: &str) -> miette::Result<()> {
         private_key_hex.to_string()
     };
 
-    let private_bytes =
-        hex::decode(&key_hex).map_err(|e| miette::miette!("私钥 hex 解码失败: {e}"))?;
+    let private_bytes = hex::decode(&key_hex).map_err(|_| miette::miette!("私钥 hex 解码失败"))?;
     let private_key_array: [u8; 32] = private_bytes
         .try_into()
         .map_err(|_| miette::miette!("私钥长度必须是 32 字节"))?;
@@ -379,7 +378,7 @@ mod tests {
             let file = std::fs::File::create(&archive_path).expect("create zip");
             let mut writer = zip::ZipWriter::new(file);
             writer
-                .start_file("gf", zip::write::SimpleFileOptions::default())
+                .start_file("rgf", zip::write::SimpleFileOptions::default())
                 .expect("start file");
             writer.write_all(b"binary payload").expect("write payload");
             writer.finish().expect("finish zip");

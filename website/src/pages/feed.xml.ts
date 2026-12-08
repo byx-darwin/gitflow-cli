@@ -40,9 +40,9 @@ export const GET: APIRoute = () => {
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>gf 博客</title>
+    <title>rgf 博客</title>
     <link>${SITE_URL}/blog/</link>
-    <description>gf 的工程实践、设计取舍与评估记录。</description>
+    <description>rgf 的工程实践、设计取舍与评估记录。</description>
     <language>zh-CN</language>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
 ${items}

@@ -1,9 +1,9 @@
-//! Shared domain types for gf.
+//! Shared domain types for rgf.
 //!
 //! These are pure data structures used across platform implementations
 //! for representing users, states, labels, comments, and merge results.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// Deserialize a `u64` that may be a number or string in JSON.
@@ -146,7 +146,7 @@ pub struct CommentData {
     /// When the comment was created (UTC). `None` when the platform API omits
     /// it — never fabricated as the current time.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
 }
 
 /// The result of a merge operation on a Pull Request.
@@ -171,7 +171,7 @@ pub struct MergeResult {
 /// A lightweight reference to a milestone attached to an Issue or PR.
 ///
 /// Deliberately does not embed the full `MilestoneData` (due date, progress
-/// counters) — that would duplicate data already served by `gf milestone
+/// counters) — that would duplicate data already served by `rgf milestone
 /// list`/`view` and cost an extra API call on every issue/PR fetch.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

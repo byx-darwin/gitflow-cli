@@ -9,12 +9,12 @@
 //! 进行反序列化，然后转换为核心类型 [`PrData`]。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, fetch_capped,
     pr::{CreatePrArgs, ListPrArgs, PrData, PrProvider},
     types::{CommentData, MergeResult, MergeStrategy, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -161,7 +161,7 @@ impl<R: CommandRunner> GitLabMrProvider<R> {
     ///
     /// 抽成普通（非 `async_trait` 装箱）的关联函数，避开泛型 `AsyncFn` 闭包
     /// 在 `async_trait` 装箱 Future 内部触发的 HRTB `Send` 检查缺陷。
-    async fn list_impl(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
+    async fn list_impl(&self, args: ListPrArgs, merged_only: bool) -> Result<Paged<PrData>> {
         let cap = args.limit.unwrap_or(DEFAULT_LIST_LIMIT);
         let repo_target = &self.repo_target;
         let runner = &self.runner;
@@ -182,7 +182,9 @@ impl<R: CommandRunner> GitLabMrProvider<R> {
                     vec!["mr", "list", "--repo", repo_target, "--output", "json"];
 
                 // glab 用 --closed 表示已关闭、--all 表示全部；默认（不加旗标）为 open。
-                if let Some(state) = &state {
+                if merged_only {
+                    cmd_args.push("--merged");
+                } else if let Some(state) = &state {
                     match state {
                         State::Closed => cmd_args.push("--closed"),
                         State::All => cmd_args.push("--all"),
@@ -276,16 +278,19 @@ struct MrApiResponse {
     author: Option<ApiUser>,
     #[serde(default)]
     source_branch: String,
+    source_project_id: Option<u64>,
+    target_project_id: Option<u64>,
+    sha: Option<String>,
     #[serde(default)]
     target_branch: String,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
     #[serde(default)]
-    updated_at: Option<DateTime<Utc>>,
+    updated_at: Option<Timestamp>,
     /// GitLab 独有：`state` 为 `merged` 时有值。`state` 本身不足以区分
     /// "已合并"与"关闭未合并"，故一并取回。
     #[serde(default)]
-    merged_at: Option<DateTime<Utc>>,
+    merged_at: Option<Timestamp>,
     #[serde(default)]
     web_url: Option<String>,
     #[serde(default)]
@@ -316,6 +321,11 @@ impl From<MrApiResponse> for PrData {
             author,
             base_branch: api.target_branch,
             head_branch: api.source_branch,
+            cross_repository: api
+                .source_project_id
+                .zip(api.target_project_id)
+                .map(|(head, base)| head != base),
+            head_sha: api.sha,
             created_at: api.created_at,
             updated_at: api.updated_at,
             merged_at: api.merged_at,
@@ -334,7 +344,7 @@ struct CommentApiResponse {
     #[serde(default)]
     author: Option<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
 }
 
 impl From<CommentApiResponse> for CommentData {
@@ -429,11 +439,21 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitLabMrProvider<R> {
         })?;
 
         // Fetch full MR details via view
-        self.view(mr_iid).await
+        Self::with_runner_and_repo_target(
+            args.repo.as_deref().unwrap_or(&self.repo),
+            repo,
+            self.runner.clone(),
+        )
+        .view(mr_iid)
+        .await
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
-        self.list_impl(args).await
+        self.list_impl(args, false).await
+    }
+
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list_impl(ListPrArgs::default(), true).await
     }
 
     async fn view(&self, number: u64) -> Result<PrData> {
@@ -699,14 +719,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitLabMrProvider<R> {
             .runner
             .run(
                 "glab",
-                &[
-                    "repo",
-                    "view",
-                    "--repo",
-                    &self.repo_target,
-                    "--output",
-                    "json",
-                ],
+                &["repo", "view", &self.repo_target, "--output", "json"],
             )
             .await
             .map_err(|e| CoreError::Platform(format!("Failed to spawn glab: {e}")))?;
@@ -907,11 +920,11 @@ mod tests {
         assert_eq!(pr.author.login, "unknown");
         assert!(
             pr.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             pr.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -928,7 +941,7 @@ mod tests {
         let comment: CommentData = api.into();
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -979,6 +992,35 @@ mod tests {
             repo: None,
             closes_issues: vec![],
             milestone: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn cross_repository_create_and_readback_share_destination() {
+        let runner = SequencedMockCommandRunner::from_results(&[
+            (
+                true,
+                "https://gitlab.example/other/target/-/merge_requests/1",
+            ),
+            (
+                true,
+                r#"{"iid":1,"title":"Result","state":"opened","web_url":"https://gitlab.example/other/target/-/merge_requests/1"}"#,
+            ),
+        ]);
+        let provider = GitLabMrProvider::with_runner("local/repo", runner.clone());
+        let mut args = sample_create_args();
+        args.repo = Some("other/target".into());
+        assert_eq!(
+            provider.create(args).await.unwrap().url,
+            "https://gitlab.example/other/target/-/merge_requests/1"
+        );
+        let calls = runner.recorded_calls();
+        assert_eq!(calls.len(), 2);
+        for (_, args) in calls {
+            assert!(
+                args.windows(2)
+                    .any(|pair| pair == ["--repo", "other/target"])
+            );
         }
     }
 
@@ -1554,7 +1596,6 @@ mod tests {
             vec![
                 "repo",
                 "view",
-                "--repo",
                 "https://gitlab.example.com/group/project.git",
                 "--output",
                 "json",

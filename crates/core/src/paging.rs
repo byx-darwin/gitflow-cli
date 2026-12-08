@@ -233,7 +233,7 @@ mod tests {
         }
 
         fn recorded(&self) -> Vec<(u32, u32)> {
-            self.calls.lock().map(|c| c.clone()).unwrap_or_default()
+            self.calls.lock().map_or_else(|_| Vec::new(), |c| c.clone())
         }
     }
 
@@ -299,7 +299,7 @@ mod tests {
     #[tokio::test]
     async fn test_should_return_empty_without_truncation_when_source_empty() {
         let (paged, _) = run_single_shot(0, 10).await;
-        assert!(paged.items.is_empty());
+        assert_eq!(paged.items, [] as [usize; 0]);
         assert!(!paged.truncated);
     }
 
@@ -378,7 +378,7 @@ mod tests {
     #[tokio::test]
     async fn test_should_return_empty_and_truncated_when_cap_is_zero() {
         let (paged, _) = run_single_shot(5, 0).await;
-        assert!(paged.items.is_empty());
+        assert_eq!(paged.items, [] as [usize; 0]);
         assert!(paged.truncated, "cap=0 但源里有数据，必须诚实报告截断");
     }
 

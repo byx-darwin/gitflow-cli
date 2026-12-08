@@ -1037,7 +1037,7 @@ mod tests {
 
         let comment_data: CommentData = api_response.into();
         // Should fall back to UNIX_EPOCH
-        assert_eq!(comment_data.created_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(comment_data.created_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     // --- GitHubIssueApiResponse conversion tests ---
@@ -1086,8 +1086,8 @@ mod tests {
 
         let issue: IssueData = api_response.into();
 
-        assert_eq!(issue.created_at, Some(chrono::DateTime::UNIX_EPOCH));
-        assert_eq!(issue.updated_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(issue.created_at, Some(jiff::Timestamp::UNIX_EPOCH));
+        assert_eq!(issue.updated_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     // --- add_labels / remove_label: unit tests for provider ---
@@ -1344,7 +1344,9 @@ mod tests {
         assert_eq!(issue.labels[0].description, None);
         assert_eq!(issue.url, "https://github.com/o/r/issues/107");
         assert_eq!(
-            issue.updated_at.map(|dt| dt.to_rfc3339()),
+            issue
+                .updated_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-08-03T09:31:29+00:00".to_string())
         );
         assert_eq!(
@@ -1696,13 +1698,13 @@ mod tests {
     fn test_should_return_empty_when_no_label_not_found_in_stderr() {
         let stderr = b"gh: Not logged in. Please run `gh auth login`";
         let missing = extract_missing_labels_from_error(stderr);
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     #[test]
     fn test_should_return_empty_for_empty_stderr() {
         let missing = extract_missing_labels_from_error(b"");
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     #[test]
@@ -2124,7 +2126,7 @@ mod contract_tests {
         assert_eq!(issues.len(), 1);
         let issue = &issues[0];
         assert_eq!(issue.number, 42);
-        assert!(!issue.title.is_empty());
+        assert_ne!(issue.title, "");
         assert_eq!(issue.state, gitflow_core::types::State::Open);
         assert_eq!(issue.author.login, "test-user");
     }
@@ -2157,7 +2159,7 @@ mod contract_tests {
         // human-authored issue: id present, extra `name` field ignored
         assert_eq!(issues[1].number, 117);
         assert_eq!(issues[1].author.login, "byx-darwin");
-        assert!(!issues[1].author.id.is_empty());
+        assert_ne!(issues[1].author.id, "");
     }
 
     /// 契约测试：验证 gh v2.97 `issue view` 对 bot-authored issue 的输出可反序列化。

@@ -1,12 +1,12 @@
 # Issue requirement-quality precheck (#387)
 
-`gf issue precheck` is a read-only advisory step for `gf-issue-review`. The
+`rgf issue precheck` is a read-only advisory step for `rgf-issue-review`. The
 existing four-dimension human review and confirmation before commenting remain
 authoritative.
 
 ## Input and use
 
-Fetch an Issue with `gf issue view <number> --output json`, then manually select
+Fetch an Issue with `rgf issue view <number> --output json`, then manually select
 and redact only the fields needed for this precheck. Do not pass the raw Issue
 response. The input file has this exact shape:
 
@@ -20,7 +20,7 @@ response. The input file has this exact shape:
 }
 ```
 
-Run `gf issue precheck --input <file> --live --output json`. The provider is
+Run `rgf issue precheck --input <file> --live --output json`. The provider is
 contacted only if the binary has the `gitflow-jev` feature, the command has
 `--live`, `GF_DECISION_PROVIDER=jev`, and a TypeSafe key is available through
 `TYPESAFE_API_KEY` or the macOS `ai.typesafe.api-key` Keychain item. An

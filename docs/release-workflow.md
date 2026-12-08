@@ -101,7 +101,7 @@ cargo publish --all-features
 ### Published Crates
 
 The following crates are published to crates.io:
-- `gf` — Main CLI application
+- `rgf` — Main CLI application
 - `gitflow-core` — Core library
 - `gitflow-github` — GitHub platform support
 - `gitflow-gitlab` — GitLab platform support
@@ -113,16 +113,16 @@ Internal test crates (`e2e-core`, `e2e-github`) are **not** published.
 
 ```bash
 # Search for the crate
-cargo search gf
+cargo search rgf
 
 # Check specific version
-cargo search gf --limit 1
+cargo search rgf --limit 1
 
 # View on crates.io
-open https://crates.io/crates/gf
+open https://crates.io/crates/gitflow-cli
 
 # View documentation
-open https://docs.rs/gf/0.8.0
+open https://docs.rs/gitflow-cli/0.8.0
 ```
 
 ### Troubleshooting
@@ -201,9 +201,9 @@ Going forward:
 
 ### SBOM (CycloneDX)
 
-`make sbom` generates a CycloneDX 1.5 JSON SBOM for the `gf` binary at `target/sbom/gf.cdx.json` via `cargo-cyclonedx` (`cargo install cargo-cyclonedx --locked`, or `make install-tools`).
+`make sbom` generates a CycloneDX 1.5 JSON SBOM for the `rgf` binary at `target/sbom/rgf.cdx.json` via `cargo-cyclonedx` (`cargo install cargo-cyclonedx --locked`, or `make install-tools`).
 
-The release CI workflow (`.github/workflows/release.yml`) generates this SBOM automatically and uploads it as a release asset (`gf-sbom.cdx.json`) alongside the platform archives, so every GitHub Release carries a machine-readable bill of materials.
+The release CI workflow (`.github/workflows/release.yml`) generates this SBOM automatically and uploads it as a release asset (`rgf-sbom.cdx.json`) alongside the platform archives, so every GitHub Release carries a machine-readable bill of materials.
 
 ## CI/CD Integration
 
@@ -258,7 +258,7 @@ cargo-release automatically handles dependency order:
 2. `gitflow-github` (depends on core)
 3. `gitflow-gitlab` (depends on core)
 4. `gitflow-gitcode` (depends on core)
-5. `gf` (depends on all)
+5. `rgf` (depends on all)
 
 ### License Compliance
 
@@ -272,7 +272,7 @@ Ensure:
 After publishing:
 - docs.rs will auto-generate documentation
 - May take 10-30 minutes to appear
-- Check: https://docs.rs/gf/
+- Check: https://docs.rs/gitflow-cli/
 
 ## 事故复盘:`v{{version}}` 模板未替换
 

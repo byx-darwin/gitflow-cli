@@ -9,12 +9,12 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 853.69)">
 <title>gitflow_architecture_review</title>
 <polygon fill="white" stroke="none" points="-28.8,28.8 -28.8,-853.69 2829.55,-853.69 2829.55,28.8 -28.8,28.8"/>
-<text xml:space="preserve" text-anchor="middle" x="1400.38" y="-807.59" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (gf) Architecture Risk Map</text>
+<text xml:space="preserve" text-anchor="middle" x="1400.38" y="-807.59" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (rgf) Architecture Risk Map</text>
 <text xml:space="preserve" text-anchor="middle" x="1400.38" y="-792.59" font-family="Helvetica,sans-Serif" font-size="14.00">risk&#45;quality&#45;reviewer + graphviz</text>
 <g id="clust1" class="cluster">
 <title>cluster_cli</title>
 <polygon fill="#dae8fc" stroke="#dae8fc" points="8,-232.64 8,-778.89 461,-778.89 461,-232.64 8,-232.64"/>
-<text xml:space="preserve" text-anchor="middle" x="234.5" y="-761.59" font-family="Helvetica,sans-Serif" font-size="14.00">apps/cli (gf binary)</text>
+<text xml:space="preserve" text-anchor="middle" x="234.5" y="-761.59" font-family="Helvetica,sans-Serif" font-size="14.00">apps/cli (rgf binary)</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_ecosystem</title>
@@ -244,7 +244,7 @@
 <polyline fill="none" stroke="black" points="877.25,-612.98 881.25,-612.98 881.25,-608.98 877.25,-608.98"/>
 <polyline fill="none" stroke="black" points="877.25,-588.98 881.25,-588.98 881.25,-584.98 877.25,-584.98"/>
 <text xml:space="preserve" text-anchor="middle" x="913" y="-600.73" font-family="Helvetica,sans-Serif" font-size="10.00">26+ AI Skills</text>
-<text xml:space="preserve" text-anchor="middle" x="913" y="-589.48" font-family="Helvetica,sans-Serif" font-size="10.00">(gf&#45;*)</text>
+<text xml:space="preserve" text-anchor="middle" x="913" y="-589.48" font-family="Helvetica,sans-Serif" font-size="10.00">(rgf&#45;*)</text>
 </g>
 <!-- skills&#45;&gt;commands -->
 <g id="edge20" class="edge">

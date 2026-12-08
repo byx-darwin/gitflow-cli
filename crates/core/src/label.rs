@@ -5,10 +5,19 @@
 //! cross-platform implementations (GitHub, GitLab, `GitCode`, etc.).
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::{Timestamp, civil::Date, tz::Offset};
 use serde::{Deserialize, Serialize};
 
 use crate::{Result, paging::Paged, types::State};
+
+/// Parse a milestone deadline as a timestamp or a date at midnight UTC.
+#[must_use]
+pub fn parse_milestone_due_date(value: &str) -> Option<Timestamp> {
+    value.parse().ok().or_else(|| {
+        let date = Date::strptime("%Y-%m-%d", value).ok()?;
+        Offset::UTC.to_timestamp(date.at(0, 0, 0, 0)).ok()
+    })
+}
 
 /// A standalone label resource definition.
 ///
@@ -57,7 +66,7 @@ pub struct MilestoneData {
     pub state: State,
     /// The optional due date (UTC).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub due_on: Option<DateTime<Utc>>,
+    pub due_on: Option<Timestamp>,
     /// The number of closed issues under this milestone.
     pub closed_issues: u64,
     /// The number of open issues under this milestone.
@@ -72,7 +81,7 @@ pub struct CreateMilestoneArgs {
     /// The milestone description (Markdown).
     pub description: Option<String>,
     /// The optional due date (UTC).
-    pub due_on: Option<DateTime<Utc>>,
+    pub due_on: Option<Timestamp>,
 }
 
 /// Platform abstraction for label management.

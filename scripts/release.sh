@@ -130,22 +130,21 @@ validate_no_template_residue() {
     return 0
 }
 
-# Classify `gh pr checks` output into passed|failed|pending.
-# gh exits 8 while any check is pending or failed, so callers must tolerate a
-# non-zero exit from the command itself (see execute_release); this function
-# only parses the captured text. `grep -c` with zero matches prints "0" and
-# exits 1, so `|| true` keeps the count as "0" without set -e aborting.
+# Accept only the machine-readable bucket values emitted by gh pr checks.
 ci_checks_state() {
-    local checks_output="$1"
-    local pending_count failed_count
-    pending_count=$(printf '%s\n' "$checks_output" | grep -c "pending" || true)
-    failed_count=$(printf '%s\n' "$checks_output" | grep -c "fail" || true)
-    if [ "$failed_count" -gt 0 ]; then
-        echo "failed"
-    elif [ "$pending_count" -eq 0 ]; then
-        echo "passed"
-    else
-        echo "pending"
+    local bucket seen_pass=false pending=false
+    while IFS= read -r bucket; do
+        case "$bucket" in
+            pass) seen_pass=true ;;
+            skipping) ;;
+            pending) pending=true ;;
+            fail|cancel) echo failed; return ;;
+            *) echo unknown; return ;;
+        esac
+    done <<< "$1"
+    if $pending; then echo pending
+    elif $seen_pass; then echo passed
+    else echo unknown
     fi
 }
 
@@ -221,12 +220,13 @@ run_self_test() {
     expect_pass "changelog: merge msg with {{version}} excluded" validate_no_template_residue "$tmp"
     rm -f "$tmp"
 
-    # ci_checks_state: `gh pr checks` output (NAME<TAB>STATE<TAB>...) → passed|failed|pending
-    expect_pass "ci state: all pass → passed" test "$(ci_checks_state $'lint\tpass\t0\nbuild\tpass\t0')" = "passed"
-    expect_pass "ci state: some pending → pending" test "$(ci_checks_state $'lint\tpass\t0\nbuild\tpending\t0')" = "pending"
-    expect_pass "ci state: failed + pending → failed" test "$(ci_checks_state $'lint\tfail\t0\nbuild\tpending\t0')" = "failed"
-    expect_fail "ci state: failed not misread as passed" test "$(ci_checks_state $'lint\tfail\t0')" = "passed"
-    expect_fail "ci state: pending not misread as passed" test "$(ci_checks_state $'build\tpending\t0')" = "passed"
+    expect_pass "green checks" test "$(ci_checks_state $'pass\nskipping')" = passed
+    expect_pass "running check" test "$(ci_checks_state $'pass\npending')" = pending
+    expect_pass "failed check" test "$(ci_checks_state $'pending\nfail')" = failed
+    expect_pass "cancelled check" test "$(ci_checks_state cancel)" = failed
+    expect_pass "empty checks" test "$(ci_checks_state '')" = unknown
+    expect_pass "API failure" test "$(ci_checks_state 'HTTP 503')" = unknown
+    expect_pass "only skipped checks" test "$(ci_checks_state skipping)" = unknown
 
     # cd_run_state: gh run list status<TAB>conclusion → pending|passed|failed:<conclusion>
     expect_pass "cd state: in_progress → pending" test "$(cd_run_state $'in_progress\t')" = "pending"
@@ -303,7 +303,7 @@ verify_cd_release() {
     local assets
     assets=$(gh release view "$tag" --json assets --jq '.assets | length' 2>/dev/null || echo 0)
     if [ "${assets:-0}" -eq 0 ]; then
-        log_error "Release $tag has 0 assets — nothing for users to download or for \`gf update\` to install."
+        log_error "Release $tag has 0 assets — nothing for users to download or for \`rgf update\` to install."
         return 1
     fi
     log_success "Release $tag published with $assets asset(s)"
@@ -788,16 +788,16 @@ Ready for release! 🚀" 2>&1)
     local waited=0
 
     while true; do
-        # gh pr checks exits 8 while any check is pending/failed; tolerate that
-        # here so set -euo pipefail does not abort the loop before checks settle.
-        local checks_output
-        checks_output=$(gh pr checks "$pr_number" 2>&1 || true)
-        local state
+        local checks_output state rc=0
+        checks_output=$(gh pr checks "$pr_number" --json bucket --jq '.[].bucket') || rc=$?
         state=$(ci_checks_state "$checks_output")
+        if [ "$rc" -ne 0 ] && [ "$rc" -ne 8 ] && [ "$state" != "failed" ]; then
+            state=unknown
+        fi
 
         if [ "$state" = "failed" ]; then
             log_error "CI checks failed!"
-            echo "$checks_output" | grep "fail"
+            echo "$checks_output"
             log_error "Fix CI issues and retry"
             log_info "PR: $pr_url"
             exit 1
@@ -847,12 +847,13 @@ Ready for release! 🚀" 2>&1)
         # Stage skills for crates.io package
         make stage-skills-for-publish
         # Publish using cargo release
-        cargo release publish --execute --no-confirm --registry crates-io --allow-dirty || {
-            log_error "Failed to publish to crates.io"
-            log_warn "You can retry manually: make stage-skills-for-publish && cargo release publish --execute --no-confirm --registry crates-io --allow-dirty"
-        }
-        # Clean up staged skills
+        local publish_rc=0
+        cargo release publish --execute --no-confirm --registry crates-io --allow-dirty || publish_rc=$?
         make clean-staged-skills
+        if [ "$publish_rc" -ne 0 ]; then
+            log_error "Failed to publish to crates.io"
+            return "$publish_rc"
+        fi
         log_success "Published to crates.io"
     else
         log_warn "Skipping crates.io publish"
@@ -884,10 +885,10 @@ post_release() {
     echo -e "${GREEN}=== Release Complete ===${NC}"
     echo ""
     echo "Tag:            v${RELEASE_VERSION}"
-    echo "Release URL:    https://github.com/byx-darwin/gf/releases/tag/v${RELEASE_VERSION}"
+    echo "Release URL:    https://github.com/byx-darwin/gitflow-cli/releases/tag/v${RELEASE_VERSION}"
     echo ""
     echo "Next steps:"
-    echo "  • 验证安装: brew upgrade gf && gf --version"
+    echo "  • 验证安装: brew upgrade rgf && rgf --version"
     echo "  • CD 记录: gh run list --workflow CD --branch v${RELEASE_VERSION}"
     echo ""
 }
@@ -921,7 +922,7 @@ print_rehearsal_report() {
 main() {
     echo ""
     echo -e "${CYAN}╔════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║   gf Release Workflow         ║${NC}"
+    echo -e "${CYAN}║   rgf Release Workflow         ║${NC}"
     echo -e "${CYAN}╚════════════════════════════════════════╝${NC}"
     echo ""
 

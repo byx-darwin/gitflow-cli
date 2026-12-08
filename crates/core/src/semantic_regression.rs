@@ -306,8 +306,7 @@ impl Contract {
                     "comparisonSummary",
                     case.comparison_summary
                         .as_deref()
-                        .map(redact)
-                        .unwrap_or_default(),
+                        .map_or_else(String::new, redact),
                 ),
             };
             state.insert(key.into(), json!(value));
@@ -624,7 +623,7 @@ mod tests {
             cases: vec![Case {
                 id: "one".into(),
                 contract_id: "help".into(),
-                command: "gf issue --help".into(),
+                command: "rgf issue --help".into(),
                 platform: "github".into(),
                 output_summary: "Usage and examples".into(),
                 comparison_summary: None,

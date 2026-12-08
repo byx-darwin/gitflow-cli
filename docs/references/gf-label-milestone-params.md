@@ -1,6 +1,6 @@
-# gf label / milestone 完整参考
+# rgf label / milestone 完整参考
 
-> 本文档为 `gf-label-milestone` skill 的外部化引用。
+> 本文档为 `rgf-label-milestone` skill 的外部化引用。
 
 ## Label 子命令
 
@@ -15,7 +15,7 @@
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `--name` | string | 是 | 标签名 |
+| `<name>` | string | 是 | 标签名 |
 | `--color` | string | 是 | 十六进制颜色（如 `d73a4a`） |
 | `--description` | string | 否 | 标签描述 |
 
@@ -24,9 +24,10 @@
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `<name>` | string | 是 | 要编辑的标签名 |
-| `--name` | string | 否 | 新标签名 |
 | `--color` | string | 否 | 新颜色 |
 | `--description` | string | 否 | 新描述 |
+
+标签名称是定位参数。重命名请使用平台提供的重命名入口。
 
 ### `label delete`
 

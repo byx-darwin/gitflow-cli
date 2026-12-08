@@ -5,7 +5,7 @@
 //! 需实现该 trait，使上层命令层可统一消费。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -44,19 +44,25 @@ pub struct PrData {
     /// 来源分支。
     #[serde(alias = "headRefName")]
     pub head_branch: String,
+    /// Provider-confirmed fork status. Missing identity prevents automatic cleanup.
+    #[serde(alias = "isCrossRepository", skip_serializing_if = "Option::is_none")]
+    pub cross_repository: Option<bool>,
+    /// Full source commit recorded by the platform.
+    #[serde(alias = "headRefOid", skip_serializing_if = "Option::is_none")]
+    pub head_sha: Option<String>,
     /// 创建时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<DateTime<Utc>>,
+    pub created_at: Option<Timestamp>,
     /// 最近更新时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// 合并时间（UTC）；未合并时为 `None`。
     ///
     /// 存在的必要：[`State`] 把 `MERGED` alias 进 `Closed`，仅凭 `state`
     /// **无法区分"已合并"与"关闭但未合并"**，而 Branch Finish 必须区分二者
     /// 才能安全删分支。`gh` 提供 `mergedAt`；GitLab/GitCode 若不返回则为 `None`，
     /// 调用方须把 `None` 当作"未知"而非"未合并"。
-    pub merged_at: Option<DateTime<Utc>>,
+    pub merged_at: Option<Timestamp>,
     /// The milestone this PR is attached to, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub milestone: Option<crate::types::MilestoneRef>,
@@ -123,6 +129,18 @@ pub trait PrProvider: std::fmt::Debug + Send + Sync {
     ///
     /// 当平台 API 调用失败或过滤条件非法时返回错误。
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>>;
+
+    /// List candidates for merged-only cleanup. Native adapters query merged state before paging.
+    ///
+    /// # Errors
+    /// Returns a provider error when listing fails.
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list(ListPrArgs {
+            state: Some(State::All),
+            limit: None,
+        })
+        .await
+    }
 
     /// 查看指定编号的 PR 详情。
     ///

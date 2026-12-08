@@ -1,4 +1,4 @@
-//! Integration tests for the `gf completions` subcommand.
+//! Integration tests for the `rgf completions` subcommand.
 //!
 //! These tests exercise the compiled binary via `assert_cmd` to verify
 //! end-to-end behaviour of the completion generator, install, and
@@ -17,57 +17,57 @@
 use assert_cmd::Command;
 use predicates::prelude::*;
 
-/// `gf completions bash` emits a bash completion script to stdout.
+/// `rgf completions bash` emits a bash completion script to stdout.
 #[test]
 fn test_should_generate_bash_completion_to_stdout() {
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "bash"]);
     cmd.assert()
         .success()
         .stdout(predicate::str::contains("complete -F"));
 }
 
-/// `gf completions zsh` emits a zsh completion script to stdout.
+/// `rgf completions zsh` emits a zsh completion script to stdout.
 #[test]
 fn test_should_generate_zsh_completion_to_stdout() {
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "zsh"]);
     cmd.assert()
         .success()
         .stdout(predicate::str::contains("#compdef"));
 }
 
-/// `gf completions fish` emits a fish completion script to stdout.
+/// `rgf completions fish` emits a fish completion script to stdout.
 #[test]
 fn test_should_generate_fish_completion_to_stdout() {
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "fish"]);
     cmd.assert()
         .success()
         .stdout(predicate::str::contains("complete -c"));
 }
 
-/// `gf completions` (no args) should fail — shell is required without flags.
+/// `rgf completions` (no args) should fail — shell is required without flags.
 #[test]
 fn test_should_require_shell_without_flags() {
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.arg("completions");
     cmd.assert()
         .failure()
         .stderr(predicate::str::contains("required"));
 }
 
-/// `gf completions --install --uninstall` should fail — flags are mutually exclusive.
+/// `rgf completions --install --uninstall` should fail — flags are mutually exclusive.
 #[test]
 fn test_should_reject_install_and_uninstall_together() {
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--install", "--uninstall"]);
     cmd.assert()
         .failure()
         .stderr(predicate::str::contains("cannot be used with"));
 }
 
-/// `gf completions --install <shell>` writes the completion file to the
+/// `rgf completions --install <shell>` writes the completion file to the
 /// expected location and emits the success message.
 #[cfg(unix)]
 #[test]
@@ -75,7 +75,7 @@ fn test_should_install_completion_for_explicit_shell() {
     let tmp_home = tempfile::tempdir().expect("tempdir should succeed");
     let tmp_home_path = tmp_home.path();
 
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--install", "bash"])
         .env("HOME", tmp_home_path);
 
@@ -83,7 +83,7 @@ fn test_should_install_completion_for_explicit_shell() {
         .success()
         .stdout(predicate::str::contains("Completion installed for bash"));
 
-    let installed = tmp_home_path.join(".local/share/bash-completion/completions/gf.bash");
+    let installed = tmp_home_path.join(".local/share/bash-completion/completions/rgf.bash");
     assert!(
         installed.exists(),
         "completion file should exist at {installed:?}"
@@ -96,7 +96,7 @@ fn test_should_install_completion_for_explicit_shell() {
     );
 }
 
-/// `gf completions --uninstall <shell>` removes a previously installed
+/// `rgf completions --uninstall <shell>` removes a previously installed
 /// completion file.
 #[cfg(unix)]
 #[test]
@@ -107,14 +107,14 @@ fn test_should_uninstall_existing_completion() {
     // Install first.
     let completion_dir = tmp_home_path.join(".local/share/bash-completion/completions");
     std::fs::create_dir_all(&completion_dir).expect("create_dir_all should succeed");
-    let file_path = completion_dir.join("gf.bash");
+    let file_path = completion_dir.join("rgf.bash");
     std::fs::write(&file_path, "# fake completion").expect("write should succeed");
     assert!(
         file_path.exists(),
         "fixture file should exist before uninstall"
     );
 
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--uninstall", "bash"])
         .env("HOME", tmp_home_path);
 
@@ -128,14 +128,14 @@ fn test_should_uninstall_existing_completion() {
     );
 }
 
-/// `gf completions --uninstall` fails with a clear error when no file is
+/// `rgf completions --uninstall` fails with a clear error when no file is
 /// installed.
 #[test]
 fn test_should_fail_uninstall_when_file_missing() {
     let tmp_home = tempfile::tempdir().expect("tempdir should succeed");
     let tmp_home_path = tmp_home.path();
 
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--uninstall", "bash"])
         .env("HOME", tmp_home_path);
 
@@ -144,14 +144,14 @@ fn test_should_fail_uninstall_when_file_missing() {
         .stderr(predicate::str::contains("nothing to uninstall"));
 }
 
-/// `gf completions --install` auto-detects the shell from `$SHELL`.
+/// `rgf completions --install` auto-detects the shell from `$SHELL`.
 #[cfg(unix)]
 #[test]
 fn test_should_auto_detect_shell_from_env() {
     let tmp_home = tempfile::tempdir().expect("tempdir should succeed");
     let tmp_home_path = tmp_home.path();
 
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--install"])
         .env("HOME", tmp_home_path)
         .env("SHELL", "/usr/bin/fish");
@@ -160,7 +160,7 @@ fn test_should_auto_detect_shell_from_env() {
         .success()
         .stdout(predicate::str::contains("Completion installed for fish"));
 
-    let installed = tmp_home_path.join(".config/fish/completions/gf.fish");
+    let installed = tmp_home_path.join(".config/fish/completions/rgf.fish");
     assert!(
         installed.exists(),
         "fish completion file should be created at {installed:?}"
@@ -173,7 +173,7 @@ fn test_should_auto_detect_shell_from_env() {
 fn test_should_reject_unsupported_shell_from_env() {
     let tmp_home = tempfile::tempdir().expect("tempdir should succeed");
 
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--install"])
         .env("HOME", tmp_home.path())
         .env("SHELL", "/bin/tcsh");
@@ -188,7 +188,7 @@ fn test_should_reject_unsupported_shell_from_env() {
 fn test_should_fail_when_shell_env_is_missing() {
     let tmp_home = tempfile::tempdir().expect("tempdir should succeed");
 
-    let mut cmd = Command::cargo_bin("gf").expect("binary should build");
+    let mut cmd = Command::cargo_bin("rgf").expect("binary should build");
     cmd.args(["completions", "--install"])
         .env("HOME", tmp_home.path())
         .env_remove("SHELL");

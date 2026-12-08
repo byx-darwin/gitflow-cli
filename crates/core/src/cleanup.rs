@@ -1,13 +1,13 @@
 //! PR cleanup domain types and service.
 //!
-//! Provides argument and result types for the `gf pr cleanup` command,
+//! Provides argument and result types for the `rgf pr cleanup` command,
 //! plus the [`CleanupService`] that coordinates branch and worktree cleanup.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{pr::PrData, types::State};
 
-/// Arguments for the `gf pr cleanup` command.
+/// Arguments for the `rgf pr cleanup` command.
 ///
 /// Supports cleanup by PR numbers, by status (`--merged`/`--closed`),
 /// or a combination. The `numbers` field is mutually exclusive with
@@ -36,7 +36,7 @@ pub struct CleanupArgs {
     pub dry_run: bool,
     /// Skip the confirmation prompt for `--merged` / `--closed` cleanups.
     ///
-    /// Has no effect on the explicit-PR-numbers path (`gf pr cleanup 172 173`),
+    /// Has no effect on the explicit-PR-numbers path (`rgf pr cleanup 172 173`),
     /// which never prompts: the user already enumerated exactly what to delete.
     pub yes: bool,
 }
@@ -102,30 +102,22 @@ pub struct CleanupResult {
 
 /// Select the PRs that `--merged` is allowed to clean up.
 ///
-/// [`State`] collapses `MERGED` into `Closed`, so `state == Closed` cannot tell a
-/// merged PR from one closed **without** merging; filtering on it made `--merged`
-/// delete branches still holding unmerged work. `merged_at` is the real signal, but
-/// a `None` is ambiguous — platforms that never populate the field also report
-/// `None` for genuinely merged PRs. So the field is trusted only once at least one
-/// row carries it, otherwise this falls back to the previous looser behaviour
-/// instead of silently matching nothing.
+/// Only a recorded merge qualifies a closed pull request for automatic cleanup.
 #[must_use]
 pub fn select_merge_candidates(prs: &[PrData]) -> Vec<&PrData> {
-    if prs.iter().any(|pr| pr.merged_at.is_some()) {
-        prs.iter().filter(|pr| pr.merged_at.is_some()).collect()
-    } else {
-        prs.iter().filter(|pr| pr.state == State::Closed).collect()
-    }
+    prs.iter()
+        .filter(|pr| pr.state == State::Closed && pr.merged_at.is_some())
+        .collect()
 }
 
 /// Check if a branch name matches common protected branch patterns.
 ///
-/// Protected branches include: `main`, `master`, `develop`, and `release/*`.
+/// Protected branches include: `main`, `master`, `dev`, `develop`, and `release/*`.
 ///
 /// This is a local check — Phase 2 may add remote branch protection queries.
 #[must_use]
 pub fn is_protected_branch(branch: &str) -> bool {
-    matches!(branch, "main" | "master" | "develop") || branch.starts_with("release/")
+    matches!(branch, "main" | "master" | "dev" | "develop") || branch.starts_with("release/")
 }
 
 /// Perform safety checks before cleaning up a PR.
@@ -166,6 +158,18 @@ pub fn check_safety(pr: &PrData, current_branch: &str, force: bool) -> crate::Re
     Ok(())
 }
 
+fn cleanup_head(pr: &PrData) -> crate::Result<&str> {
+    if pr.cross_repository != Some(false) {
+        return Err(crate::CoreError::App(
+            "Cannot clean up a fork or unverified source repository".into(),
+        ));
+    }
+    pr.head_sha
+        .as_deref()
+        .filter(|sha| matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| crate::CoreError::App("Missing verified PR head commit".into()))
+}
+
 /// Service for coordinating PR cleanup operations.
 ///
 /// Orchestrates safety checks, git operations, and worktree handling.
@@ -186,6 +190,18 @@ impl CleanupService {
         pr_number: u64,
         args: &CleanupArgs,
     ) -> crate::Result<CleanupResult> {
+        let result = Self::cleanup_tracked(provider, pr_number, args).await?;
+        if let Some(message) = &result.error {
+            return Err(crate::CoreError::App(message.clone()));
+        }
+        Ok(result)
+    }
+
+    async fn cleanup_tracked(
+        provider: &dyn crate::pr::PrProvider,
+        pr_number: u64,
+        args: &CleanupArgs,
+    ) -> crate::Result<CleanupResult> {
         // 1. Fetch PR data
         let pr = provider.view(pr_number).await?;
 
@@ -194,50 +210,61 @@ impl CleanupService {
 
         // 3. Safety checks
         check_safety(&pr, &current_branch, args.force)?;
-
-        // 4. Delete remote branch (if requested and not dry-run)
-        let mut remote_deleted = false;
-        if args.remote && !args.dry_run {
-            if let Err(e) = crate::git_ops::delete_remote_branch(&pr.head_branch).await {
-                // Log error but continue (branch might not exist)
-                tracing::warn!("Failed to delete remote branch: {}", e);
-            } else {
-                remote_deleted = true;
-            }
+        if args.merged && pr.merged_at.is_none() {
+            return Err(crate::CoreError::App(format!(
+                "PR #{pr_number} has no verified merge"
+            )));
         }
 
-        // 5. Delete local branch (if requested and not dry-run)
-        let mut local_deleted = false;
-        if args.local && !args.dry_run {
-            crate::git_ops::delete_local_branch(&pr.head_branch, args.force).await?;
-            local_deleted = true;
-        }
+        let sha = cleanup_head(&pr)?;
+        let local_exists =
+            args.local && crate::git_ops::matching_local_branch(&pr.head_branch, sha).await?;
 
-        // 6. Handle worktree
-        let mut worktree_exited = false;
-        let mut worktree_removed = false;
-
-        if crate::git_ops::is_in_worktree().await? && !args.dry_run {
-            crate::git_ops::exit_worktree().await?;
-            worktree_exited = true;
-
-            if let Some(ref worktree_path) = args.worktree {
-                crate::git_ops::remove_worktree(worktree_path).await?;
-                worktree_removed = true;
-            }
-        }
-
-        Ok(CleanupResult {
+        let remote_exists =
+            args.remote && crate::git_ops::matching_remote_branch(&pr.head_branch, sha).await?;
+        let mut result = CleanupResult {
             pr_number: pr.number,
-            pr_title: pr.title,
-            branch: pr.head_branch,
-            remote_deleted,
-            local_deleted,
-            worktree_exited,
-            worktree_removed,
+            pr_title: pr.title.clone(),
+            branch: pr.head_branch.clone(),
+            worktree_exited: false,
+            local_deleted: false,
+            remote_deleted: false,
+            worktree_removed: false,
             dry_run: args.dry_run,
             error: None,
-        })
+        };
+        let operations: crate::Result<()> = async {
+            if let Some(path) = &args.worktree {
+                // A retry can find the local branch and worktree already removed
+                // after the server rejected the final remote deletion.
+                let missing_after_cleanup = args.local && !local_exists
+                    && matches!(tokio::fs::symlink_metadata(path).await, Err(e) if e.kind() == std::io::ErrorKind::NotFound);
+                if !missing_after_cleanup {
+                let path = crate::git_ops::checked_worktree(path, &pr.head_branch).await?;
+                if !args.dry_run {
+                    crate::git_ops::remove_worktree(&path).await?;
+                    result.worktree_removed = true;
+                }
+                }
+            }
+            if local_exists && !args.dry_run {
+                crate::git_ops::delete_local_at(
+                    &pr.head_branch,
+                    sha,
+                    args.force || pr.merged_at.is_some(),
+                )
+                .await?;
+                result.local_deleted = true;
+            }
+            if remote_exists && !args.dry_run {
+                crate::git_ops::delete_remote_at(&pr.head_branch, sha).await?;
+                result.remote_deleted = true;
+            }
+            Ok(())
+        }
+        .await;
+        result.error = operations.err().map(|e| e.to_string());
+        Ok(result)
     }
 
     /// Clean up multiple PRs by number.
@@ -255,7 +282,7 @@ impl CleanupService {
         let mut results = Vec::new();
 
         for &pr_number in &args.numbers {
-            match Self::cleanup_single_pr(provider, pr_number, args).await {
+            match Self::cleanup_tracked(provider, pr_number, args).await {
                 Ok(result) => results.push(result),
                 Err(e) => {
                     // Capture error in result instead of failing the whole batch
@@ -307,12 +334,16 @@ impl CleanupService {
         provider: &dyn crate::pr::PrProvider,
         require_merged: bool,
     ) -> crate::Result<CleanupPlan> {
-        let paged = provider
-            .list(crate::pr::ListPrArgs {
-                state: Some(State::Closed),
-                limit: None,
-            })
-            .await?;
+        let paged = if require_merged {
+            provider.list_merged().await?
+        } else {
+            provider
+                .list(crate::pr::ListPrArgs {
+                    state: Some(State::Closed),
+                    limit: None,
+                })
+                .await?
+        };
 
         let targets: Vec<PrData> = if require_merged {
             select_merge_candidates(&paged.items)
@@ -351,7 +382,7 @@ impl CleanupService {
             let mut pr_args = args.clone();
             pr_args.numbers = vec![pr.number];
 
-            match Self::cleanup_single_pr(provider, pr.number, &pr_args).await {
+            match Self::cleanup_tracked(provider, pr.number, &pr_args).await {
                 Ok(result) => results.push(result),
                 Err(e) => {
                     results.push(CleanupResult {
@@ -504,6 +535,7 @@ mod tests {
     #[test]
     fn test_should_identify_develop_as_protected() {
         assert!(is_protected_branch("develop"));
+        assert!(is_protected_branch("dev"));
     }
 
     #[test]
@@ -531,10 +563,12 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
-            created_at: Some(chrono::Utc::now()),
-            updated_at: Some(chrono::Utc::now()),
-            merged_at: Some(chrono::Utc::now()),
+            created_at: Some(jiff::Timestamp::now()),
+            updated_at: Some(jiff::Timestamp::now()),
+            merged_at: Some(jiff::Timestamp::now()),
             url: "https://github.com/test/repo/pull/172".to_string(),
             milestone: None,
         };
@@ -555,10 +589,12 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "main".to_string(),
-            created_at: Some(chrono::Utc::now()),
+            created_at: Some(jiff::Timestamp::now()),
             merged_at: None,
-            updated_at: Some(chrono::Utc::now()),
+            updated_at: Some(jiff::Timestamp::now()),
             url: "https://github.com/test/repo/pull/172".to_string(),
             milestone: None,
         };
@@ -581,10 +617,12 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
             merged_at: None,
-            created_at: Some(chrono::Utc::now()),
-            updated_at: Some(chrono::Utc::now()),
+            created_at: Some(jiff::Timestamp::now()),
+            updated_at: Some(jiff::Timestamp::now()),
             url: "https://github.com/test/repo/pull/172".to_string(),
             milestone: None,
         };
@@ -608,9 +646,11 @@ mod tests {
             },
             base_branch: "main".to_string(),
             merged_at: None,
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
-            created_at: Some(chrono::Utc::now()),
-            updated_at: Some(chrono::Utc::now()),
+            created_at: Some(jiff::Timestamp::now()),
+            updated_at: Some(jiff::Timestamp::now()),
             url: "https://github.com/test/repo/pull/172".to_string(),
             milestone: None,
         };
@@ -634,9 +674,11 @@ mod tests {
             },
             merged_at: None,
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: "feature/x".to_string(),
-            created_at: Some(chrono::Utc::now()),
-            updated_at: Some(chrono::Utc::now()),
+            created_at: Some(jiff::Timestamp::now()),
+            updated_at: Some(jiff::Timestamp::now()),
             url: "https://github.com/test/repo/pull/172".to_string(),
             milestone: None,
         };
@@ -656,17 +698,30 @@ mod tests {
                 id: "1".to_string(),
             },
             base_branch: "main".to_string(),
+            cross_repository: None,
+            head_sha: None,
             head_branch: format!("feature/{number}"),
-            created_at: Some(chrono::Utc::now()),
-            updated_at: Some(chrono::Utc::now()),
+            created_at: Some(jiff::Timestamp::now()),
+            updated_at: Some(jiff::Timestamp::now()),
             merged_at: if merged {
-                Some(chrono::Utc::now())
+                Some(jiff::Timestamp::now())
             } else {
                 None
             },
             url: format!("https://github.com/test/repo/pull/{number}"),
             milestone: None,
         }
+    }
+
+    #[test]
+    fn require_same_repository_and_full_commit_for_cleanup() {
+        let mut pr = pr_fixture(1, State::Closed, true);
+        assert!(cleanup_head(&pr).is_err());
+        pr.head_sha = Some("a".repeat(40));
+        pr.cross_repository = Some(true);
+        assert!(cleanup_head(&pr).is_err());
+        pr.cross_repository = Some(false);
+        assert!(cleanup_head(&pr).is_ok());
     }
 
     fn picked(prs: &[&PrData]) -> Vec<u64> {
@@ -685,14 +740,12 @@ mod tests {
     }
 
     #[test]
-    fn test_should_fall_back_to_closed_state_when_merged_at_never_reported() {
-        // A platform that omits merged_at yields None even for merged PRs, so
-        // trusting None here would silently clean nothing.
+    fn test_should_require_positive_merge_evidence() {
         let prs = vec![
             pr_fixture(300, State::Closed, false),
             pr_fixture(301, State::Closed, false),
         ];
-        assert_eq!(picked(&select_merge_candidates(&prs)), vec![300, 301]);
+        assert!(select_merge_candidates(&prs).is_empty());
     }
 
     #[test]

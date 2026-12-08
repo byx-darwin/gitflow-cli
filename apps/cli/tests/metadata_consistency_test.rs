@@ -97,7 +97,10 @@ fn test_should_not_contain_template_placeholders() {
 #[test]
 fn test_should_have_valid_geo_files() {
     let llms = read("website/public/llms.txt");
-    assert!(llms.starts_with("# gf"), "llms.txt must start with '# gf'");
+    assert!(
+        llms.starts_with("# rgf"),
+        "llms.txt must start with '# rgf'"
+    );
     assert!(
         llms.contains(CANONICAL_POSITIONING),
         "llms.txt must quote canonical positioning"
@@ -153,8 +156,8 @@ fn test_should_have_compat_matrix_doc_version_matching_pkg() {
     let md = read("docs/compatibility-matrix.md");
     let pkg_version = env!("CARGO_PKG_VERSION");
     assert!(
-        md.contains(&format!("gf v{pkg_version}")),
-        "compatibility-matrix.md 头部必须跟随 crate 版本（期望 `gf v{pkg_version}`）——请用 `make \
+        md.contains(&format!("rgf v{pkg_version}")),
+        "compatibility-matrix.md 头部必须跟随 crate 版本（期望 `rgf v{pkg_version}`）——请用 `make \
          compatibility-matrix` 重新生成"
     );
 }
@@ -165,8 +168,8 @@ fn test_should_have_binstall_metadata_matching_release_layout() {
     let doc: toml::Value = cli.parse().expect("apps/cli/Cargo.toml must be valid TOML");
     let binstall = &doc["package"]["metadata"]["binstall"];
 
-    // Asset filename is `gf-{target}.tgz` — the binary name, not the crate
-    // name (`gitflow-cli`). Matches `.github/workflows/release.yml` `BINARY_NAME: gf`.
+    // Asset filename is `rgf-{target}.tgz` — the binary name, not the crate
+    // name (`gitflow-cli`). Matches `.github/workflows/release.yml` `BINARY_NAME: rgf`.
     let pkg_url = binstall["pkg-url"]
         .as_str()
         .expect("binstall pkg-url missing");
@@ -175,7 +178,7 @@ fn test_should_have_binstall_metadata_matching_release_layout() {
         "binstall pkg-url must reference the `{{ bin }}` asset name"
     );
 
-    // Binary lives at the archive root (`gf` / `gf.exe`), no subdirectory.
+    // Binary lives at the archive root (`rgf` / `rgf.exe`), no subdirectory.
     let bin_dir = binstall["bin-dir"]
         .as_str()
         .expect("binstall bin-dir missing");

@@ -7,12 +7,12 @@
 //! 与 `gh` 不同，统一经 `PrApiResponse` 映射为 core 的 [`PrData`]。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
     pr::{CreatePrArgs, ListPrArgs, PrData, PrProvider},
     types::{CommentData, MergeResult, MergeStrategy, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -103,6 +103,23 @@ struct PrUserApi {
 struct PrBranchApi {
     #[serde(default, rename = "ref")]
     branch_ref: String,
+    sha: Option<String>,
+    repo: Option<PrRepoApi>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct PrRepoApi {
+    full_name: Option<String>,
+}
+
+impl PrBranchApi {
+    fn repository_name(&self) -> Option<&str> {
+        self.repo
+            .as_ref()?
+            .full_name
+            .as_deref()
+            .filter(|name| !name.is_empty())
+    }
 }
 
 /// gitcode CLI 评论响应类型，兼容两种已观测形态：
@@ -134,15 +151,10 @@ impl From<PrCommentApiResponse> for CommentData {
                 id: u.id.unwrap_or_default(),
             },
         );
-        let created_at = api.created_at.as_deref().and_then(|s| {
-            DateTime::parse_from_rfc3339(s)
-                .map(|dt| dt.with_timezone(&Utc))
-                .or_else(|_| {
-                    chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-                        .map(|ndt| ndt.and_utc())
-                })
-                .ok()
-        });
+        let created_at = api
+            .created_at
+            .as_deref()
+            .and_then(crate::parse_comment_timestamp);
         Self {
             id: api.id,
             body: api.body,
@@ -156,10 +168,7 @@ impl From<PrApiResponse> for PrData {
     fn from(api: PrApiResponse) -> Self {
         // A missing timestamp stays None — never filled in as "now", which
         // would misreport an unknown creation/update/merge time (#380).
-        let parse_time = |s: Option<String>| {
-            s.and_then(|v| DateTime::parse_from_rfc3339(&v).ok())
-                .map(|dt| dt.with_timezone(&Utc))
-        };
+        let parse_time = |s: Option<String>| s.and_then(|v| v.parse::<Timestamp>().ok());
         Self {
             number: api.number,
             title: api.title,
@@ -179,6 +188,13 @@ impl From<PrApiResponse> for PrData {
                     id: u.id.unwrap_or_default(),
                 },
             ),
+            cross_repository: api
+                .head
+                .as_ref()
+                .and_then(PrBranchApi::repository_name)
+                .zip(api.base.as_ref().and_then(PrBranchApi::repository_name))
+                .map(|(head, base)| head != base),
+            head_sha: api.head.as_ref().and_then(|h| h.sha.clone()),
             base_branch: api.base.map_or_else(String::new, |b| b.branch_ref),
             head_branch: api.head.map_or_else(String::new, |h| h.branch_ref),
             created_at: parse_time(api.created_at),
@@ -254,7 +270,7 @@ impl<R: CommandRunner> GitCodePrProvider<R> {
     ///
     /// 抽成普通（非 `async_trait` 装箱）的关联函数，避开泛型 `AsyncFn` 闭包
     /// 在 `async_trait` 装箱 Future 内部触发的 HRTB `Send` 检查缺陷。
-    async fn list_impl(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
+    async fn list_impl(&self, args: ListPrArgs, merged_only: bool) -> Result<Paged<PrData>> {
         let binary = crate::gitcode_binary();
         let binary = &binary;
         let cap = args.limit.unwrap_or(DEFAULT_LIST_LIMIT);
@@ -276,7 +292,9 @@ impl<R: CommandRunner> GitCodePrProvider<R> {
                 let per_page_str = per_page.to_string();
                 let mut cmd_args: Vec<&str> = vec!["pr", "list", "--repo", repo, "--json"];
 
-                if let Some(state) = &state {
+                if merged_only {
+                    cmd_args.extend(["--state", "merged"]);
+                } else if let Some(state) = &state {
                     cmd_args.push("--state");
                     cmd_args.push(match state {
                         State::Open => "open",
@@ -413,7 +431,11 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
     }
 
     async fn list(&self, args: ListPrArgs) -> Result<Paged<PrData>> {
-        self.list_impl(args).await
+        self.list_impl(args, false).await
+    }
+
+    async fn list_merged(&self) -> Result<Paged<PrData>> {
+        self.list_impl(ListPrArgs::default(), true).await
     }
 
     async fn view(&self, number: u64) -> Result<PrData> {
@@ -745,7 +767,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
 
     /// 获取指定 PR 的统一差异格式（unified diff）文本。
     ///
-    /// 调用 `gc mr diff <number> -R <repo>` 获取平台原生的 diff 输出，
+    /// 调用 `gitcode pr diff <number> -R <repo>` 获取平台原生的 diff 输出，
     /// 可直接用于 `git apply`。
     ///
     /// # Errors
@@ -754,13 +776,13 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
     async fn diff(&self, number: u64) -> Result<String> {
         let binary = crate::gitcode_binary();
         let number_str = number.to_string();
-        debug!(repo = %self.repo, number, "spawning `gc mr diff`");
+        debug!(repo = %self.repo, number, "spawning `gitcode pr diff`");
 
         let output = self
             .runner
-            .run(&binary, &["mr", "diff", &number_str, "-R", &self.repo])
+            .run(&binary, &["pr", "diff", &number_str, "-R", &self.repo])
             .await
-            .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode mr diff: {e}")))?;
+            .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode pr diff: {e}")))?;
 
         if !output.status.success() {
             return Err(parse_gitcode_error(&output.stderr).into());
@@ -771,7 +793,7 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
 
     /// 获取指定 PR 的 patch 格式文本（含邮件头信息）。
     ///
-    /// 调用 `gc mr patch <number> -R <repo>` 获取包含 commit 元数据的
+    /// 调用 GitCode PR patch API 获取包含 commit 元数据的
     /// patch 格式输出，可用于 `git am`。
     ///
     /// # Errors
@@ -779,14 +801,24 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
     /// 当 PR 不存在或 `gitcode` CLI 调用失败时返回错误。
     async fn patch(&self, number: u64) -> Result<String> {
         let binary = crate::gitcode_binary();
-        let number_str = number.to_string();
-        debug!(repo = %self.repo, number, "spawning `gc mr patch`");
+        let endpoint = format!("repos/{}/pulls/{number}/patch", self.repo);
+        debug!(repo = %self.repo, number, "fetching the GitCode PR patch");
 
         let output = self
             .runner
-            .run(&binary, &["mr", "patch", &number_str, "-R", &self.repo])
+            .run(
+                &binary,
+                &[
+                    "api",
+                    &endpoint,
+                    "-H",
+                    "Accept: application/vnd.github.v3.patch",
+                ],
+            )
             .await
-            .map_err(|e| CoreError::Platform(format!("Failed to spawn gitcode mr patch: {e}")))?;
+            .map_err(|e| {
+                CoreError::Platform(format!("Failed to spawn gitcode api for PR patch: {e}"))
+            })?;
 
         if !output.status.success() {
             return Err(parse_gitcode_error(&output.stderr).into());
@@ -795,18 +827,40 @@ impl<R: CommandRunner + Clone + 'static> PrProvider for GitCodePrProvider<R> {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
-    /// 查询仓库配置的默认分支。
-    ///
-    /// GitCode CLI 无对应查询能力（先例：`merge --auto`），直接返回
-    /// [`CoreError::Platform`]，不发起任何 CLI 调用。
+    /// 查询目标仓库配置的默认分支。
     ///
     /// # Errors
     ///
-    /// 恒定返回错误：GitCode 平台不支持此查询。
+    /// 当仓库元数据无法读取或没有有效的默认分支时返回错误。
     async fn default_branch(&self) -> Result<String> {
-        Err(CoreError::Platform(
-            "GitCode CLI 不支持查询仓库默认分支。请显式传入 --base，或改用 GitHub/GitLab。".into(),
-        ))
+        #[derive(Deserialize)]
+        struct RepositoryMetadata {
+            default_branch: Option<String>,
+        }
+
+        let output = self
+            .runner
+            .run(
+                &crate::gitcode_binary(),
+                &["repo", "view", &self.repo, "--json"],
+            )
+            .await
+            .map_err(|e| CoreError::Platform(format!("Failed to read GitCode repository: {e}")))?;
+        if !output.status.success() {
+            return Err(parse_gitcode_error(&output.stderr).into());
+        }
+
+        let metadata: RepositoryMetadata =
+            serde_json::from_slice(&output.stdout).map_err(CoreError::Serialization)?;
+        metadata
+            .default_branch
+            .filter(|branch| !branch.trim().is_empty())
+            .ok_or_else(|| {
+                CoreError::Platform(format!(
+                    "GitCode repository {} has no default branch",
+                    self.repo
+                ))
+            })
     }
 }
 
@@ -885,7 +939,8 @@ mod tests {
             "https://gitcode.com/byx-darwin/go-beniofit/merge_requests/52"
         );
         assert_eq!(
-            pr.created_at.map(|dt| dt.to_rfc3339()),
+            pr.created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-07-30T04:40:46+00:00".to_string())
         );
     }
@@ -914,11 +969,11 @@ mod tests {
         assert_eq!(pr.author.login, "dev");
         assert!(
             pr.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             pr.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -979,7 +1034,7 @@ mod tests {
         let comment = CommentData::from(api);
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1518,20 +1573,24 @@ mod tests {
     // --- diff() tests ---
 
     #[tokio::test]
-    async fn test_should_fetch_mr_diff() {
+    async fn test_should_fetch_pr_diff() {
         use gitflow_core::pr::PrProvider;
 
         let diff_output = "diff --git a/src/main.rs b/src/main.rs\nindex 1234567..abcdefg \
                            100644\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n";
         let runner = MockCommandRunner::success(diff_output);
-        let provider = GitCodePrProvider::with_runner("owner/repo", runner);
+        let provider = GitCodePrProvider::with_runner("owner/repo", runner.clone());
 
         let result = provider.diff(42).await.expect("diff should succeed");
         assert_eq!(result, diff_output);
+        assert_eq!(
+            runner.recorded_calls()[0].1,
+            ["pr", "diff", "42", "-R", "owner/repo"]
+        );
     }
 
     #[tokio::test]
-    async fn test_should_return_error_when_mr_diff_fails() {
+    async fn test_should_return_error_when_pr_diff_fails() {
         use gitflow_core::pr::PrProvider;
 
         let runner = MockCommandRunner::failure("404 not found", 256);
@@ -1547,20 +1606,29 @@ mod tests {
     // --- patch() tests ---
 
     #[tokio::test]
-    async fn test_should_fetch_mr_patch() {
+    async fn test_should_fetch_pr_patch() {
         use gitflow_core::pr::PrProvider;
 
         let patch_output =
             "From abc123\nSubject: [PATCH] Update file\n\ndiff --git a/src/main.rs b/src/main.rs\n";
         let runner = MockCommandRunner::success(patch_output);
-        let provider = GitCodePrProvider::with_runner("owner/repo", runner);
+        let provider = GitCodePrProvider::with_runner("owner/repo", runner.clone());
 
         let result = provider.patch(42).await.expect("patch should succeed");
         assert_eq!(result, patch_output);
+        assert_eq!(
+            runner.recorded_calls()[0].1,
+            [
+                "api",
+                "repos/owner/repo/pulls/42/patch",
+                "-H",
+                "Accept: application/vnd.github.v3.patch"
+            ]
+        );
     }
 
     #[tokio::test]
-    async fn test_should_return_error_when_mr_patch_fails() {
+    async fn test_should_return_error_when_pr_patch_fails() {
         use gitflow_core::pr::PrProvider;
 
         let runner = MockCommandRunner::failure("404 not found", 256);
@@ -1805,7 +1873,9 @@ mod tests {
         let comment: CommentData = api.into();
         assert_eq!(comment.author.login, "alice");
         assert_eq!(
-            comment.created_at.map(|dt| dt.to_rfc3339()),
+            comment
+                .created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-07-07T10:40:20+00:00".to_string())
         );
     }
@@ -1813,16 +1883,22 @@ mod tests {
     // --- default_branch() tests ---
 
     #[tokio::test]
-    async fn test_should_error_without_cli_call_for_default_branch() {
-        use crate::runner::RecordingMockRunner;
-
-        let runner = RecordingMockRunner::success("should not be called");
+    async fn test_should_read_default_branch_from_repository_metadata() {
+        let runner = MockCommandRunner::success(r#"{"default_branch":"dev"}"#);
         let provider = GitCodePrProvider::with_runner("group/project", runner.clone());
 
-        let result = provider.default_branch().await;
+        assert_eq!(provider.default_branch().await.unwrap(), "dev");
+        assert_eq!(
+            runner.recorded_calls()[0].1,
+            ["repo", "view", "group/project", "--json"]
+        );
+    }
 
-        assert!(result.is_err());
-        assert!(runner.calls().is_empty());
+    #[tokio::test]
+    async fn test_should_reject_unset_default_branch() {
+        let runner = MockCommandRunner::success(r#"{"default_branch":null}"#);
+        let provider = GitCodePrProvider::with_runner("group/project", runner);
+        assert!(provider.default_branch().await.is_err());
     }
 }
 

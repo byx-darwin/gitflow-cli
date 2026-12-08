@@ -1,10 +1,10 @@
 # Optional workflow recommendation (#383)
 
-`gf workflow recommend` displays the current deterministic mode rule together with optional typed Jev advice. It is read-only and runs before `gf workflow create`; it never creates a contract, changes a mode, approves an action, or skips a gate.
+`rgf workflow recommend` displays the current deterministic mode rule together with optional typed Jev advice. It is read-only and runs before `rgf workflow create`; it never creates a contract, changes a mode, approves an action, or skips a gate.
 
 ```sh
-gf workflow recommend --input tests/fixtures/workflow/recommend-input.json
-gf workflow recommend --input tests/fixtures/workflow/recommend-input.json --response tests/fixtures/workflow/recommend-response.json
+rgf workflow recommend --input tests/fixtures/workflow/recommend-input.json
+rgf workflow recommend --input tests/fixtures/workflow/recommend-input.json --response tests/fixtures/workflow/recommend-response.json
 ```
 
 The input JSON contains a reviewed `title` (at most 160 bytes), `summary` (at most 512 bytes), `labels` (at most 16 safe identifiers), and optional `userMode` (`fast`, `standard`, `full`). The command rejects obvious credentials and HTTP(S) links before any provider request. Keep only task facts in the summary: no raw logs, source files, environment variables, account identifiers, or private URLs. Input and response files are bounded and path checked.
@@ -15,4 +15,4 @@ The output separates `ruleMode`, `suggestedMode`, and `effectiveMode`. `effectiv
 
 The deterministic rule follows issue labels first (`good first issue`/`good-first-issue`/`kind/typo` → fast; `kind/feature`/`type:feature` → full), then title (`feat`/breaking → full; small docs/chore/typo → fast), otherwise standard. Suggested skills are derived locally. Jev cannot select tools, authorize writes, or alter execution strategy.
 
-For repeatable semantic evaluation, feed the fixed request schema into `gf decide eval` with labeled synthetic or reviewed historical tasks. Score mode accuracy and risk false negatives separately; record rule conflicts, abstentions (`needs_review`/`unavailable`), latency, and input/output cost. The sample response is synthetic wire-format data, not evidence of production accuracy. Calibrate mode and risk thresholds per question with `gf decide calibrate` only after enough labeled examples are available.
+For repeatable semantic evaluation, feed the fixed request schema into `rgf decide eval` with labeled synthetic or reviewed historical tasks. Score mode accuracy and risk false negatives separately; record rule conflicts, abstentions (`needs_review`/`unavailable`), latency, and input/output cost. The sample response is synthetic wire-format data, not evidence of production accuracy. Calibrate mode and risk thresholds per question with `rgf decide calibrate` only after enough labeled examples are available.

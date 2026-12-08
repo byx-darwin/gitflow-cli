@@ -58,8 +58,8 @@ const structuredData = [
 ---
 
 <Base
-  title="Jev 决策层 | gf"
-  description="了解 gf 如何将 TypeSafe Jev 作为可选、只读、类型化的 AI 决策层接入工程工作流，并保留确定性门禁与人工授权。"
+  title="Jev 决策层 | rgf"
+  description="了解 rgf 如何将 TypeSafe Jev 作为可选、只读、类型化的 AI 决策层接入工程工作流，并保留确定性门禁与人工授权。"
   socialImage="assets/jev-decision-flow.webp"
   faqScope="jev"
   structuredData={structuredData}
@@ -70,7 +70,7 @@ const structuredData = [
         <span class="hero-kicker">Optional typed decisions</span>
         <h1 class="hero-title">AI 可以判断，<br /><span class="accent">不能越权。</span></h1>
         <p class="hero-sub">
-          gf 用 Jev 处理语义不确定性，用确定性规则控制真实操作。
+          rgf 用 Jev 处理语义不确定性，用确定性规则控制真实操作。
         </p>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="#setup">接入 Jev</a>
@@ -86,7 +86,7 @@ const structuredData = [
           loading="eager"
           fetchpriority="high"
         />
-        <figcaption>Jev 提供语义信号，gf 保留授权边界。</figcaption>
+        <figcaption>Jev 提供语义信号，rgf 保留授权边界。</figcaption>
       </figure>
     </section>
 
@@ -155,11 +155,11 @@ const structuredData = [
         <article class="setup-item reveal" style="transition-delay:140ms">
           <h3>显式调用</h3>
           <p>设置 provider 后，通过标准输入或 <code>--input</code> 传入请求。</p>
-          <CopyCommand command="GF_DECISION_PROVIDER=jev gf decide batch --input decision.json" />
+          <CopyCommand command="GF_DECISION_PROVIDER=jev rgf decide batch --input decision.json" />
         </article>
       </div>
       <p class="section-lede" style="margin-top:24px">
-        <code>TYPESAFE_API_KEY</code> 优先于 Keychain；两者都与 <code>gf auth</code> 的 Git 平台凭据相互独立。不要把密钥字面量放进命令参数、请求文件、仓库或聊天记录。
+        <code>TYPESAFE_API_KEY</code> 优先于 Keychain；两者都与 <code>rgf auth</code> 的 Git 平台凭据相互独立。不要把密钥字面量放进命令参数、请求文件、仓库或聊天记录。
       </p>
     </section>
 
@@ -183,11 +183,11 @@ const structuredData = [
           阅读离线评估文档 →
         </a>
       </div>
-      <pre class="offline-code reveal" aria-label="Jev 离线评估命令"><code>gf decide eval \
+      <pre class="offline-code reveal" aria-label="Jev 离线评估命令"><code>rgf decide eval \
   --fixtures tests/fixtures/decision/mixed-v1.json \
   --responses .cache/decision/saved.json
 
-gf decide calibrate \
+rgf decide calibrate \
   --report .cache/decision/report.json \
   --question kind \
   --target-accuracy 0.99</code></pre>

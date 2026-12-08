@@ -12,7 +12,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "validate-skill-permissions.py"
 
 class SkillPermissionTests(unittest.TestCase):
     def run_validator(
-        self, body: str, grants: str, skill_name: str = "gf-example"
+        self, body: str, grants: str, skill_name: str = "rgf-example"
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             skill = Path(temporary) / skill_name
@@ -31,7 +31,7 @@ class SkillPermissionTests(unittest.TestCase):
     def test_should_reject_write_grant_for_read_only_skill(self) -> None:
         result = self.run_validator("Read-only analysis.", "allowed-tools: Read, Write\n")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("gf-example", result.stdout)
+        self.assertIn("rgf-example", result.stdout)
 
     def test_should_reject_edit_grant_for_never_modify_skill(self) -> None:
         result = self.run_validator("Never modifies files.", "allowed-tools: [Read, Edit]\n")
@@ -57,7 +57,7 @@ class SkillPermissionTests(unittest.TestCase):
         result = self.run_validator(
             "Read-only security audit.",
             "allowed-tools: Read, Grep, Glob\n",
-            "gf-security-check",
+            "rgf-security-check",
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("disallowed-tools", result.stdout)
@@ -66,7 +66,7 @@ class SkillPermissionTests(unittest.TestCase):
         result = self.run_validator(
             "Read-only security audit.",
             "allowed-tools: Read, Bash\ndisallowed-tools: Write, Edit\n",
-            "gf-security-check",
+            "rgf-security-check",
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("Bash", result.stdout)
@@ -75,7 +75,7 @@ class SkillPermissionTests(unittest.TestCase):
         result = self.run_validator(
             "Audit security findings.",
             "allowed-tools: Read, Grep, Glob\ndisallowed-tools: Write, Edit\n",
-            "gf-security-check",
+            "rgf-security-check",
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("read-only", result.stdout)

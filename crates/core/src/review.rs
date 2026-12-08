@@ -5,7 +5,7 @@
 //! `GitCode` 等平台实现都需实现该 trait，使上层命令层可统一消费。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::{Result, types::UserSummary};
@@ -48,7 +48,7 @@ pub struct ReviewData {
     pub author: UserSummary,
     /// 提交时间（UTC）。API 未返回该字段时为 `None`——绝不用当前时间伪造。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub submitted_at: Option<DateTime<Utc>>,
+    pub submitted_at: Option<Timestamp>,
 }
 
 /// Review 评论数据。
@@ -73,7 +73,7 @@ pub struct ReviewCommentData {
     /// 评论作者。
     pub author: UserSummary,
     /// 创建时间（UTC）。
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// Review 操作的平台抽象。

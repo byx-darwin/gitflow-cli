@@ -7,7 +7,7 @@ SKILLS_DIR ?= $(HOME)/.claude/skills
 #
 # is_project_skill <name>：当 skills/<name> 现存、或曾存在于 git 历史中时为真。
 # 归属以 git 历史为准而非名称前缀 —— ~/.claude/skills 是混装目录，其中既有
-# 以 gf- 开头却不属于本仓库的第三方 skill，也可能有不以 gf- 开头的本项目 skill。
+# 以 rgf- 开头却不属于本仓库的第三方 skill，也可能有不以 rgf- 开头的本项目 skill。
 # 浅克隆下历史可能不完整，此时判定为「非本项目」而跳过，失败方向是漏删而非误删。
 SKILL_FNS = is_project_skill() { [ -d "skills/$$1" ] || [ -n "$$(git log --all --oneline -- "skills/$$1/*" 2>/dev/null | head -1)" ]; }; \
             is_retired_skill() { [ ! -d "skills/$$1" ] && is_project_skill "$$1"; };
@@ -18,17 +18,17 @@ help: ## Show this help
 
 build: ## Compile the project
 	@cargo build
-	@echo "✓ Debug build complete: target/debug/gf"
+	@echo "✓ Debug build complete: target/debug/rgf"
 
 build-release: ## Compile the project (release mode, optimized)
 	@cargo build --release
-	@echo "✓ Release build complete: target/release/gf"
+	@echo "✓ Release build complete: target/release/rgf"
 
-local-install: ## Install gf to ~/.cargo/bin (release build)
-	@echo "Installing gf to ~/.cargo/bin..."
+local-install: ## Install rgf to ~/.cargo/bin (release build)
+	@echo "Installing rgf to ~/.cargo/bin..."
 	@cargo install --path apps/cli --force --locked
 	@echo "✓ Installed successfully"
-	@gf --version
+	@rgf --version
 
 stage-skills-for-publish: ## Copy workspace skills/ into apps/cli/skills/ for crates.io packaging
 	@echo "Staging skills for crates.io publish..."
@@ -62,12 +62,12 @@ audit: ## Run security audit (deps + supply chain)
 	@cargo audit
 	@cargo vet check
 
-sbom: ## Generate CycloneDX SBOM for the gf binary (target/sbom/gf.cdx.json)
+sbom: ## Generate CycloneDX SBOM for the rgf binary (target/sbom/rgf.cdx.json)
 	@mkdir -p target/sbom
 	@cargo cyclonedx --format json --describe binaries --spec-version 1.5
-	@mv apps/cli/gf_bin.cdx.json target/sbom/gf.cdx.json
+	@mv apps/cli/rgf_bin.cdx.json target/sbom/rgf.cdx.json
 	@rm -f crates/release-signer/release-signer_bin.cdx.json
-	@echo "SBOM written to target/sbom/gf.cdx.json"
+	@echo "SBOM written to target/sbom/rgf.cdx.json"
 
 install-tools: ## Install development toolchain
 	@pip install pre-commit 2>/dev/null || echo "Install pre-commit manually"
@@ -221,8 +221,8 @@ check-skills-drift: ## Report drift between skills/ and ~/.claude/skills, read-o
 	else echo "运行 'make install-skills' 同步"; fi; \
 	exit $$DRIFT
 
-check-smell-skill: ## Verify gf-smell skill meets Issue #327 acceptance criteria
-	@S=skills/gf-smell/SKILL.md; R=skills/gf-smell/references; FAIL=0; \
+check-smell-skill: ## Verify rgf-smell skill meets Issue #327 acceptance criteria
+	@S=skills/rgf-smell/SKILL.md; R=skills/rgf-smell/references; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \
 	if grep -nEi 'clippy|cargo|gocyclo|staticcheck|eslint|ruff|radon|pmd|checkstyle|Cargo\.toml|go\.mod|package\.json|pyproject\.toml|pom\.xml' "$$S"; then \
 		echo "✗ AC#1 SKILL.md 正文含单一语言的工具名或文件名"; FAIL=1; \
@@ -238,7 +238,7 @@ check-smell-skill: ## Verify gf-smell skill meets Issue #327 acceptance criteria
 			grep -qF "$$H" "$$R/$$L.md" || { echo "✗ 契约 $$L.md 缺少 $$H"; FAIL=1; }; \
 		done; \
 	done; \
-	grep -qF 'gf-quality/references/detector.md' "$$S" \
+	grep -qF 'rgf-quality/references/detector.md' "$$S" \
 		&& echo "✓ AC#3 复用既有语言探测" \
 		|| { echo "✗ AC#3 未引用 detector.md"; FAIL=1; }; \
 	EVID=0; \
@@ -310,14 +310,14 @@ check-smell-skill: ## Verify gf-smell skill meets Issue #327 acceptance criteria
 	if [ $$FAIL -ne 0 ]; then echo "FAILED"; exit 1; fi; \
 	echo "ALL CHECKS PASSED"
 
-check-refactor-skill: ## Verify gf-refactor skill meets Issue #332 acceptance criteria
-	@S=skills/gf-refactor/SKILL.md; R=skills/gf-refactor/references; FAIL=0; \
+check-refactor-skill: ## Verify rgf-refactor skill meets Issue #332 acceptance criteria
+	@S=skills/rgf-refactor/SKILL.md; R=skills/rgf-refactor/references; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \
 	if grep -nE 'cargo|rustc|go build|go test|golang|npm run|npm test|node_modules|pytest|python3|mvn |gradle|Cargo\.toml|go\.mod|package\.json|pyproject\.toml|pom\.xml|make check|make test|make build|make fmt|make clippy' "$$S"; then \
 		echo "✗ AC#1 SKILL.md 正文含单一语言的构建命令或惯用法"; FAIL=1; \
 	else echo "✓ AC#1 正文无语言专属标识"; fi; \
 	if [ -f "$$R/rust.md" ]; then echo "✓ AC#2 references/rust.md 存在"; else echo "✗ AC#2 缺少 $$R/rust.md"; FAIL=1; fi; \
-	grep -qF 'gf-quality/references/detector.md' "$$S" \
+	grep -qF 'rgf-quality/references/detector.md' "$$S" \
 		&& echo "✓ AC#3 复用既有语言探测" \
 		|| { echo "✗ AC#3 未引用 detector.md"; FAIL=1; }; \
 	grep -qF '一次只做一个手法' "$$S" \
@@ -335,9 +335,9 @@ check-refactor-skill: ## Verify gf-refactor skill meets Issue #332 acceptance cr
 	VOCAB=0; \
 	for K in Measured Observed Inferred 证据强度 严重度; do \
 		grep -qF "$$K" "$$S" || { echo "✗ AC#8 缺少词汇 $$K"; VOCAB=1; FAIL=1; }; \
-		grep -qF "$$K" skills/gf-smell/SKILL.md || { echo "✗ AC#8 gf-smell 中未找到对照词汇 $$K"; VOCAB=1; FAIL=1; }; \
+		grep -qF "$$K" skills/rgf-smell/SKILL.md || { echo "✗ AC#8 rgf-smell 中未找到对照词汇 $$K"; VOCAB=1; FAIL=1; }; \
 	done; \
-	[ $$VOCAB -eq 0 ] && echo "✓ AC#8 与 gf-smell 共享严重度与证据强度词汇"; \
+	[ $$VOCAB -eq 0 ] && echo "✓ AC#8 与 rgf-smell 共享严重度与证据强度词汇"; \
 	grep -qF '语义变更一律降级为建议' "$$S" \
 		&& echo "✓ AC#9 含语义变更降级原则" \
 		|| { echo "✗ AC#9 缺少「语义变更一律降级为建议」原则"; FAIL=1; }; \
@@ -360,9 +360,9 @@ check-refactor-skill: ## Verify gf-refactor skill meets Issue #332 acceptance cr
 	if [ $$FAIL -ne 0 ]; then echo "FAILED"; exit 1; fi; \
 	echo "ALL CHECKS PASSED"
 
-check-architecture-diagram-skill: ## Verify gf-architecture-diagram skill meets Issue #331 acceptance criteria
-	@S=skills/gf-architecture-diagram/SKILL.md; R=skills/gf-architecture-diagram/references; \
-	E=skills/gf-architecture-diagram/examples; SC=skills/gf-architecture-diagram/scripts/review_svg.py; FAIL=0; \
+check-architecture-diagram-skill: ## Verify rgf-architecture-diagram skill meets Issue #331 acceptance criteria
+	@S=skills/rgf-architecture-diagram/SKILL.md; R=skills/rgf-architecture-diagram/references; \
+	E=skills/rgf-architecture-diagram/examples; SC=skills/rgf-architecture-diagram/scripts/review_svg.py; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \
 	if grep -nEi '\bCargo\.toml\b|\bgo\.mod\b|\bgo\.work\b|\bpackage\.json\b|\bpyproject\.toml\b|\bsetup\.py\b|\bpom\.xml\b|\bbuild\.gradle\b|\bGemfile\b|\bcargo\b|\bnpm\b|\byarn\b|\bpnpm\b|\bpip\b|\bpoetry\b|\bmaven\b|\bgradle\b|\bbundler\b' "$$S"; then \
 		echo "✗ AC#1 SKILL.md 正文含单一语言的清单文件名或包管理器名"; FAIL=1; \
@@ -374,7 +374,7 @@ check-architecture-diagram-skill: ## Verify gf-architecture-diagram skill meets 
 			grep -qF "$$H" "$$R/rust.md" || { echo "✗ 契约 rust.md 缺少 $$H"; FAIL=1; }; \
 		done; \
 	fi; \
-	grep -qF 'gf-quality/references/detector.md' "$$S" \
+	grep -qF 'rgf-quality/references/detector.md' "$$S" \
 		&& echo "✓ AC#3 复用既有语言探测" \
 		|| { echo "✗ AC#3 未引用 detector.md"; FAIL=1; }; \
 	if [ -f "$$R/rust.md" ]; then \
@@ -406,14 +406,14 @@ check-architecture-diagram-skill: ## Verify gf-architecture-diagram skill meets 
 		&& grep -qF 'second, independent' "$$S" \
 		&& grep -qF 'normalize each node and edge collection as a set' "$$S" \
 		&& [ "$$(grep -cF 'cargo metadata --no-deps --format-version=1' "$$R/rust.md")" -ge 2 ] \
-		&& grep -qF 'gf-arch-metadata-stage1.json' "$$R/rust.md" \
-		&& grep -qF 'gf-arch-metadata-stage5.json' "$$R/rust.md" \
+		&& grep -qF 'rgf-arch-metadata-stage1.json' "$$R/rust.md" \
+		&& grep -qF 'rgf-arch-metadata-stage5.json' "$$R/rust.md" \
 		&& echo "✓ AC#9 比较两次独立提取的节点和边集合" \
 		|| { echo "✗ AC#9 未比较两次独立提取结果"; FAIL=1; }; \
 	if [ -f "$$SC" ]; then \
-		GOOD=$$(mktemp /tmp/gf-arch-good.XXXXXX.svg); \
-		BAD=$$(mktemp /tmp/gf-arch-bad.XXXXXX.svg); \
-		OVERFLOW_ONLY=$$(mktemp /tmp/gf-arch-overflow-only.XXXXXX.svg); \
+		GOOD=$$(mktemp /tmp/rgf-arch-good.XXXXXX.svg); \
+		BAD=$$(mktemp /tmp/rgf-arch-bad.XXXXXX.svg); \
+		OVERFLOW_ONLY=$$(mktemp /tmp/rgf-arch-overflow-only.XXXXXX.svg); \
 		printf '%s\n' \
 			'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">' \
 			'<g class="node"><title>a</title><polygon points="10,10 90,10 90,50 10,50"/><text x="50" y="30" font-size="10">a</text></g>' \
@@ -442,9 +442,9 @@ check-architecture-diagram-skill: ## Verify gf-architecture-diagram skill meets 
 	if [ $$FAIL -ne 0 ]; then echo "FAILED"; exit 1; fi; \
 	echo "ALL CHECKS PASSED"
 
-check-walkthrough-skill: ## Verify gf-walkthrough skill meets Issue #329 acceptance criteria
-	@S=skills/gf-walkthrough/SKILL.md; \
-	T=docs/superpowers/templates/walkthrough-report-template.md; FAIL=0; \
+check-walkthrough-skill: ## Verify rgf-walkthrough skill meets Issue #329 acceptance criteria
+	@S=skills/rgf-walkthrough/SKILL.md; \
+	T=skills/rgf-walkthrough/references/report-template.md; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \
 	if grep -nEi 'cargo|go\.mod|package\.json|pyproject\.toml|pom\.xml|pytest|eslint|mvn|clippy' "$$S"; then \
 		echo "✗ #1 SKILL.md 正文含单一语言的工具名或文件名"; FAIL=1; \
@@ -467,7 +467,7 @@ check-walkthrough-skill: ## Verify gf-walkthrough skill meets Issue #329 accepta
 	elif echo "$$A" | grep -qE 'Edit'; then echo "✗ #9 allowed-tools 含 Edit"; FAIL=1; \
 	elif ! echo "$$A" | grep -qE 'Write'; then echo "✗ #9 allowed-tools 缺 Write（落盘所需）"; FAIL=1; \
 	else echo "✓ #9 工具集含 Write 不含 Edit"; fi; \
-	grep -qF 'gf-quality/references/detector.md' "$$S" \
+	grep -qF 'rgf-quality/references/detector.md' "$$S" \
 		&& echo "✓ #10 复用既有语言探测" \
 		|| { echo "✗ #10 未引用 detector.md"; FAIL=1; }; \
 	W=`perl -0 -ne 's/^---\n.*?^---\n//ms; s/\x60\x60\x60.*?\x60\x60\x60//gs; s/\x60[^\x60]+\x60//g; print scalar(()=/\p{L}+/g)' "$$S"`; \
@@ -501,8 +501,8 @@ check-walkthrough-skill: ## Verify gf-walkthrough skill meets Issue #329 accepta
 	[ $$FAIL -eq 0 ] && echo "全部硬约束通过" || echo "存在未通过项"; \
 	exit $$FAIL
 
-check-quality-review-evidence-skill: ## Verify gf-quality/gf-pr-review evidence grading meets Issue #333 acceptance criteria
-	@QS=skills/gf-quality/SKILL.md; PS=skills/gf-pr-review/SKILL.md; WS=skills/gf-walkthrough/SKILL.md; FAIL=0; \
+check-quality-review-evidence-skill: ## Verify rgf-quality/rgf-pr-review evidence grading meets Issue #333 acceptance criteria
+	@QS=skills/rgf-quality/SKILL.md; PS=skills/rgf-pr-review/SKILL.md; WS=skills/rgf-walkthrough/SKILL.md; FAIL=0; \
 	if [ ! -f "$$QS" ]; then echo "✗ missing $$QS"; exit 1; fi; \
 	if [ ! -f "$$PS" ]; then echo "✗ missing $$PS"; exit 1; fi; \
 	for F in "$$QS" "$$PS"; do \
@@ -514,25 +514,25 @@ check-quality-review-evidence-skill: ## Verify gf-quality/gf-pr-review evidence 
 	done; \
 	HEADER=0; \
 	for H in '失败用例' '最后修改 commit' '是否 base 祖先'; do \
-		grep -qF "$$H" "$$QS" || { echo "✗ #3 gf-quality 缺少失败测试列「$$H」"; HEADER=1; FAIL=1; }; \
+		grep -qF "$$H" "$$QS" || { echo "✗ #3 rgf-quality 缺少失败测试列「$$H」"; HEADER=1; FAIL=1; }; \
 	done; \
-	[ $$HEADER -eq 0 ] && echo "✓ #3 gf-quality 失败测试三列齐备"; \
+	[ $$HEADER -eq 0 ] && echo "✓ #3 rgf-quality 失败测试三列齐备"; \
 	grep -qF 'unrelated' "$$QS" \
-		&& echo "✓ #4 gf-quality 禁用词规则已声明" \
-		|| { echo "✗ #4 gf-quality 未声明禁止写 unrelated"; FAIL=1; }; \
+		&& echo "✓ #4 rgf-quality 禁用词规则已声明" \
+		|| { echo "✗ #4 rgf-quality 未声明禁止写 unrelated"; FAIL=1; }; \
 	for F in "$$QS" "$$PS"; do \
-		grep -qF 'gf-walkthrough' "$$F" \
-			&& echo "✓ #5 $$F 声明复用 gf-walkthrough 词汇" \
+		grep -qF 'rgf-walkthrough' "$$F" \
+			&& echo "✓ #5 $$F 声明复用 rgf-walkthrough 词汇" \
 			|| { echo "✗ #5 $$F 未声明复用词汇（术语可能与 #329 不一致）"; FAIL=1; }; \
 	done; \
 	for T in Measured Inferred Unverified; do \
 		QLINE=`grep -m1 "| \\\`$$T\\\`" "$$QS" | tr -d '[:space:]'`; \
 		WLINE=`grep -m1 "| \\\`$$T\\\`" "$$WS" | tr -d '[:space:]'`; \
-		if [ "$$QLINE" != "$$WLINE" ]; then echo "✗ #5 gf-quality 的 $$T 行与 gf-walkthrough 不逐字一致"; FAIL=1; fi; \
+		if [ "$$QLINE" != "$$WLINE" ]; then echo "✗ #5 rgf-quality 的 $$T 行与 rgf-walkthrough 不逐字一致"; FAIL=1; fi; \
 	done; \
 	grep -qE 'Evidence Tier|证据等级' "$$PS" \
-		&& echo "✓ #1 gf-pr-review 逐维度声明证据等级" \
-		|| { echo "✗ #1 gf-pr-review 未在维度评估中声明证据等级"; FAIL=1; }; \
+		&& echo "✓ #1 rgf-pr-review 逐维度声明证据等级" \
+		|| { echo "✗ #1 rgf-pr-review 未在维度评估中声明证据等级"; FAIL=1; }; \
 	[ $$FAIL -eq 0 ] && echo "全部硬约束通过" || echo "存在未通过项"; \
 	exit $$FAIL
 
@@ -540,10 +540,10 @@ check-quality-review-evidence-skill: ## Verify gf-quality/gf-pr-review evidence 
 # 必须 Given/When/Then）、§4.2（Trigger Keywords）、§7（Responsibility 三段式）、
 # §10（Success Criteria）对本 skill 不可兼得——#330 的六条验收标准各自都要在正文落字
 # 面量。仓库现状佐证该硬限已失效：28 个 skill 中 24 个超过 500，中位数 645；唯一段落
-# 齐备又达标的 gf-walkthrough（499）是靠省掉 Given/When/Then 换来的。600 仍远低于中位
-# 数，且低于同期新增的 gf-workflow-batch（712）。
-check-decompose-skill: ## Verify gf-issue-decompose skill meets Issue #330 acceptance criteria
-	@S=skills/gf-issue-decompose/SKILL.md; R=skills/gf-issue-decompose/references; FAIL=0; \
+# 齐备又达标的 rgf-walkthrough（499）是靠省掉 Given/When/Then 换来的。600 仍远低于中位
+# 数，且低于同期新增的 rgf-workflow-batch（712）。
+check-decompose-skill: ## Verify rgf-issue-decompose skill meets Issue #330 acceptance criteria
+	@S=skills/rgf-issue-decompose/SKILL.md; R=skills/rgf-issue-decompose/references; FAIL=0; \
 	if [ ! -f "$$S" ]; then echo "✗ missing $$S"; exit 1; fi; \
 	for f in vertical-slice falsifiable-criteria dependency-edges; do \
 		[ -f "$$R/$$f.md" ] || { echo "✗ missing $$R/$$f.md"; FAIL=1; }; \
@@ -616,8 +616,8 @@ check-decompose-skill: ## Verify gf-issue-decompose skill meets Issue #330 accep
 	if [ "$$W" -le 600 ]; then echo "✓ conventions: word count $$W <= 600 (see rationale above target)"; \
 	else echo "✗ conventions: word count $$W exceeds 600"; FAIL=1; fi; \
 	X=0; \
-	for P in gf-issue gf-issue-create gf-issue-review gf-issue-triage; do \
-		grep -qF 'gf-issue-decompose' "skills/$$P/SKILL.md" || { echo "✗ conventions: $$P does not back-reference gf-issue-decompose"; X=1; FAIL=1; }; \
+	for P in rgf-issue rgf-issue-create rgf-issue-review rgf-issue-triage; do \
+		grep -qF 'rgf-issue-decompose' "skills/$$P/SKILL.md" || { echo "✗ conventions: $$P does not back-reference rgf-issue-decompose"; X=1; FAIL=1; }; \
 	done; \
 	[ $$X -eq 0 ] && echo "✓ conventions: Issue-cluster cross-references are bidirectional"; \
 	if [ $$FAIL -ne 0 ]; then echo "FAILED"; exit 1; fi; \
@@ -677,11 +677,11 @@ package: ## Build and package current platform binary into dist/
 	@mkdir -p dist
 	@cargo build --release
 	@TARGET=$$(rustc -vV | sed -n 's|host: ||p'); \
-	BIN=target/release/gf; \
+	BIN=target/release/rgf; \
 	if [ "$$(uname)" = "Darwin" ] || [ "$$(uname)" = "Linux" ]; then \
-		tar -czvf dist/gf-$${TARGET}.tar.gz -C target/release gf; \
+		tar -czvf dist/rgf-$${TARGET}.tar.gz -C target/release rgf; \
 	else \
-		echo "Windows: use 7z to package target\\release\\gf.exe"; \
+		echo "Windows: use 7z to package target\\release\\rgf.exe"; \
 	fi
 	@echo "Packaged to dist/"
 

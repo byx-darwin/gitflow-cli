@@ -84,14 +84,11 @@ pub fn analyze(value: &Value) -> JsonShape {
                             ks
                         };
                         arr.first().is_some_and(|first| {
-                            let first_keys: Vec<_> = first
-                                .as_object()
-                                .map(|o| {
-                                    let mut ks: Vec<_> = o.keys().collect();
-                                    ks.sort_unstable();
-                                    ks
-                                })
-                                .unwrap_or_default();
+                            let first_keys: Vec<_> = first.as_object().map_or_else(Vec::new, |o| {
+                                let mut ks: Vec<_> = o.keys().collect();
+                                ks.sort_unstable();
+                                ks
+                            });
                             keys == first_keys
                         })
                     })

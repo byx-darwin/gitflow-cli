@@ -6,12 +6,12 @@
 //! 通过 [`IssueApiResponse`] 做字段映射后转换为 core 类型。
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, DEFAULT_LIST_LIMIT, FetchStrategy, Paged, Result, Session, fetch_capped,
     issue::{CreateIssueArgs, EditIssueArgs, IssueData, IssueProvider, ListIssueArgs},
     types::{CommentData, Label, State, UserSummary},
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -45,11 +45,11 @@ struct IssueApiResponse {
 /// 真实形状（2026-09-21 对 `byx-darwin/NexaTrade` issue #1 的实测捕获，
 /// `gitcode issue view --json`）：
 /// ```json
-/// {"id": null, "number": 866493, "title": "gf-357-test-milestone",
+/// {"id": null, "number": 866493, "title": "rgf-357-test-milestone",
 ///  "description": "", "state": "active", "due_on": "2026-10-21"}
 /// ```
 /// 只映射 `number`/`title`：与 `gitflow_core::types::MilestoneRef` 的契约一致，
-/// `id`/`description`/`state`/`due_on` 由 `gf milestone view` 单独提供。
+/// `id`/`description`/`state`/`due_on` 由 `rgf milestone view` 单独提供。
 #[derive(Debug, Clone, Deserialize)]
 struct MilestoneRefApi {
     number: u64,
@@ -111,16 +111,8 @@ impl From<IssueApiResponse> for IssueData {
                 .into_iter()
                 .map(UserSummary::from)
                 .collect(),
-            created_at: api.created_at.and_then(|s| {
-                DateTime::parse_from_rfc3339(&s)
-                    .ok()
-                    .map(|d| d.with_timezone(&Utc))
-            }),
-            updated_at: api.updated_at.and_then(|s| {
-                DateTime::parse_from_rfc3339(&s)
-                    .ok()
-                    .map(|d| d.with_timezone(&Utc))
-            }),
+            created_at: api.created_at.and_then(|s| s.parse::<Timestamp>().ok()),
+            updated_at: api.updated_at.and_then(|s| s.parse::<Timestamp>().ok()),
             url: api.html_url,
             milestone: api.milestone.map(Into::into),
         }
@@ -172,15 +164,10 @@ impl From<CommentApiResponse> for CommentData {
             },
             UserSummary::from,
         );
-        let created_at = api.created_at.as_deref().and_then(|s| {
-            DateTime::parse_from_rfc3339(s)
-                .map(|dt| dt.with_timezone(&Utc))
-                .or_else(|_| {
-                    chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-                        .map(|ndt| ndt.and_utc())
-                })
-                .ok()
-        });
+        let created_at = api
+            .created_at
+            .as_deref()
+            .and_then(crate::parse_comment_timestamp);
         Self {
             id: api.id,
             body: api.body,
@@ -890,11 +877,11 @@ mod tests {
         let issue: IssueData = api.into();
         assert!(
             issue.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
         assert!(
             issue.updated_at.is_none(),
-            "missing updated_at must stay None, not fall back to Utc::now()"
+            "missing updated_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -911,7 +898,7 @@ mod tests {
         let comment = CommentData::from(api);
         assert!(
             comment.created_at.is_none(),
-            "missing created_at must stay None, not fall back to Utc::now()"
+            "missing created_at must stay None, not fall back to Timestamp::now()"
         );
     }
 
@@ -1136,7 +1123,9 @@ mod tests {
         assert_eq!(issue.title, "Real title");
         assert_eq!(issue.body.as_deref(), Some("real body"));
         assert_eq!(
-            issue.created_at.map(|dt| dt.to_rfc3339()),
+            issue
+                .created_at
+                .map(|dt| dt.display_with_offset(jiff::tz::Offset::UTC).to_string()),
             Some("2026-01-01T00:00:00+00:00".to_string())
         );
         assert_eq!(
@@ -1396,7 +1385,7 @@ mod tests {
         // this module reads (`id`/`description`/`state`/`due_on` ignored).
         let json = br#"{
             "number": "1",
-            "title": "gf-357 milestone test issue",
+            "title": "rgf-357 milestone test issue",
             "body": "temp test issue for milestone shape investigation",
             "state": "open",
             "html_url": "https://gitcode.com/byx-darwin/NexaTrade/issues/1",
@@ -1406,7 +1395,7 @@ mod tests {
             "milestone": {
                 "id": null,
                 "number": 866493,
-                "title": "gf-357-test-milestone",
+                "title": "rgf-357-test-milestone",
                 "description": "",
                 "state": "active",
                 "due_on": "2026-10-21"
@@ -1420,7 +1409,7 @@ mod tests {
             issue.milestone,
             Some(gitflow_core::types::MilestoneRef {
                 number: 866_493,
-                title: "gf-357-test-milestone".into()
+                title: "rgf-357-test-milestone".into()
             })
         );
     }
@@ -1622,7 +1611,7 @@ mod tests {
     fn test_should_return_empty_when_no_label_not_found_in_gc_stderr() {
         let stderr = b"gitcode: Not logged in";
         let missing = extract_missing_labels_from_error(stderr);
-        assert!(missing.is_empty());
+        assert_eq!(missing, [] as [std::string::String; 0]);
     }
 
     // --- add_labels: auto-create missing labels ---
@@ -1711,7 +1700,10 @@ mod tests {
             .await
             .expect("empty labels is a no-op");
 
-        assert!(runner.calls().is_empty());
+        assert_eq!(
+            runner.calls(),
+            [] as [std::vec::Vec<std::string::String>; 0]
+        );
     }
 
     #[tokio::test]
@@ -1966,7 +1958,7 @@ mod contract_tests {
         assert_eq!(issues.len(), 1);
         let issue = &issues[0];
         assert_eq!(issue.number, 15);
-        assert!(!issue.title.is_empty());
+        assert_ne!(issue.title, "");
         assert_eq!(issue.state, gitflow_core::types::State::Open);
     }
 }

@@ -521,7 +521,7 @@ mod tests {
             .await
             .expect("empty stdout yields empty token");
 
-        assert!(token.is_empty());
+        assert_eq!(token, "");
     }
 
     // --- Success-path tests using an injected MockCommandRunner ---

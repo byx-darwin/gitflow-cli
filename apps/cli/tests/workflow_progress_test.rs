@@ -38,7 +38,7 @@ fn test_should_save_unavailable_telemetry_without_changing_contract() {
         .to_string(),
     )
     .unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_gf"))
+    let output = Command::new(env!("CARGO_BIN_EXE_rgf"))
         .args([
             "workflow",
             "progress",
@@ -69,7 +69,7 @@ fn test_should_save_unavailable_telemetry_without_changing_contract() {
     .unwrap();
     assert_eq!(saved["assessments"].as_array().unwrap().len(), 1);
     fs::write(root.join(".cache/malformed-response.json"), "{invalid").unwrap();
-    let fallback = Command::new(env!("CARGO_BIN_EXE_gf"))
+    let fallback = Command::new(env!("CARGO_BIN_EXE_rgf"))
         .args([
             "workflow",
             "progress",

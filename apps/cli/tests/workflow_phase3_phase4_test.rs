@@ -1,5 +1,5 @@
 //! Structure verification tests for Phase 3 (execution) and Phase 4 (post-delivery)
-//! of the gf-workflow SKILL.md.
+//! of the rgf-workflow SKILL.md.
 
 mod common;
 
@@ -48,8 +48,8 @@ fn test_should_contain_phase4_heading() {
 fn test_should_contain_pipeline_analyzer_reference() {
     let content = common::load_skill_md();
     assert!(
-        content.contains("gf-pipeline-analyzer"),
-        "SKILL.md must reference 'gf-pipeline-analyzer' skill in Phase 4"
+        content.contains("rgf-pipeline-analyzer"),
+        "SKILL.md must reference 'rgf-pipeline-analyzer' skill in Phase 4"
     );
 }
 
@@ -57,8 +57,8 @@ fn test_should_contain_pipeline_analyzer_reference() {
 fn test_should_contain_issue_triage_reference() {
     let content = common::load_skill_md();
     assert!(
-        content.contains("gf-issue-triage"),
-        "SKILL.md must reference 'gf-issue-triage' skill in Phase 4"
+        content.contains("rgf-issue-triage"),
+        "SKILL.md must reference 'rgf-issue-triage' skill in Phase 4"
     );
 }
 
@@ -66,8 +66,8 @@ fn test_should_contain_issue_triage_reference() {
 fn test_should_contain_gitflow_review_reference() {
     let content = common::load_skill_md();
     assert!(
-        content.contains("gf-review"),
-        "SKILL.md must reference 'gf-review' skill in Phase 4"
+        content.contains("rgf-review"),
+        "SKILL.md must reference 'rgf-review' skill in Phase 4"
     );
 }
 

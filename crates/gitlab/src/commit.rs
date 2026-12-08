@@ -10,12 +10,12 @@
 //! - `projects/:id/repository/commits/:sha/comments` — 评论
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use gitflow_core::{
     CoreError, Result,
     commit::{CommitDetail, CommitProvider},
     types::UserSummary,
 };
+use jiff::Timestamp;
 use serde::Deserialize;
 use tracing::debug;
 
@@ -140,7 +140,7 @@ struct CommentApiResponse {
     #[serde(default)]
     author: Option<ApiUser>,
     #[serde(default)]
-    created_at: Option<DateTime<Utc>>,
+    created_at: Option<Timestamp>,
 }
 
 /// GitLab API 返回的用户信息。

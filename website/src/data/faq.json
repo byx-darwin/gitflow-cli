@@ -1,39 +1,39 @@
 {
   "faqs": [
     {
-      "question": "gf 和 gh 有什么区别？",
-      "answer": "gh 只服务 GitHub 单一平台；gf 用统一命令面封装 GitHub / GitLab / GitCode 三平台，并叠加面向 AI Agent 的 Skills 工作流。"
+      "question": "rgf 和 gh 有什么区别？",
+      "answer": "gh 只服务 GitHub 单一平台；rgf 用统一命令面封装 GitHub / GitLab / GitCode 三平台，并叠加面向 AI Agent 的 Skills 工作流。"
     },
     {
       "question": "如何给 AI 编程加工程纪律？",
-      "answer": "安装 Skills 后，用 gf-workflow 四阶段编排（需求澄清 → 计划 → 执行 → 交付检查），每阶段有质量门禁。"
+      "answer": "安装 Skills 后，用 rgf-workflow 四阶段编排（需求澄清 → 计划 → 执行 → 交付检查），每阶段有质量门禁。"
     },
     {
       "question": "支持哪些 AI Agent 平台？",
       "answer": "Claude Code / Codex / OpenCode / Gemini CLI / Copilot CLI / Qoder / Pi。"
     },
     {
-      "question": "什么是 gf-workflow？",
-      "answer": "gf-workflow 是一个四阶段工作流编排技能，提供从需求澄清到代码发布的完整工程循环。"
+      "question": "什么是 rgf-workflow？",
+      "answer": "rgf-workflow 是一个四阶段工作流编排技能，提供从需求澄清到代码发布的完整工程循环。"
     },
     {
-      "question": "如何安装 gf？",
-      "answer": "Homebrew: brew tap byx-darwin/tap && brew install gf。Cargo: cargo install gitflow-cli。"
+      "question": "如何安装 rgf？",
+      "answer": "Homebrew: brew tap byx-darwin/tap && brew install rgf。Cargo: cargo install gitflow-cli。"
     },
     {
       "scope": "jev",
       "question": "Jev 是什么？",
-      "answer": "Jev 是 gf 可选的 TypeSafe AI 决策适配器。它把语义判断约束为 Noul、Choice、Score 和 Batch 等类型化结果，供工程工作流读取和校验。"
+      "answer": "Jev 是 rgf 可选的 TypeSafe AI 决策适配器。它把语义判断约束为 Noul、Choice、Score 和 Batch 等类型化结果，供工程工作流读取和校验。"
     },
     {
       "scope": "jev",
       "question": "Jev 会直接修改 Issue、PR 或代码吗？",
-      "answer": "不会。Jev 在 gf 中只提供只读建议，不授予写权限，也不能绕过确定性规则、合同门禁或人工确认。"
+      "answer": "不会。Jev 在 rgf 中只提供只读建议，不授予写权限，也不能绕过确定性规则、合同门禁或人工确认。"
     },
     {
       "scope": "jev",
-      "question": "如何在 gf 中启用 Jev？",
-      "answer": "已安装用户运行 cargo install gitflow-cli --features gitflow-jev --force，仓库开发者也可在源码构建时启用 gitflow-jev feature。随后通过环境或密钥管理器注入 TYPESAFE_API_KEY，并在调用时显式设置 GF_DECISION_PROVIDER=jev。macOS Keychain 仅在环境变量缺失时作为后备；TypeSafe 凭据与 gf auth 凭据相互独立。"
+      "question": "如何在 rgf 中启用 Jev？",
+      "answer": "已安装用户运行 cargo install gitflow-cli --features gitflow-jev --force，仓库开发者也可在源码构建时启用 gitflow-jev feature。随后通过环境或密钥管理器注入 TYPESAFE_API_KEY，并在调用时显式设置 GF_DECISION_PROVIDER=jev。macOS Keychain 仅在环境变量缺失时作为后备；TypeSafe 凭据与 rgf auth 凭据相互独立。"
     },
     {
       "scope": "jev",

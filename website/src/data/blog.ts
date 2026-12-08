@@ -18,36 +18,36 @@ export interface BlogPostMetadata {
   tags: string[];
 }
 
-/** Canonical metadata for every article shown by the gf blog. */
+/** Canonical metadata for every article shown by the rgf blog. */
 export const BLOG_POSTS: BlogPostMetadata[] = [
   {
     title: "为什么 AI 工程工作流需要类型化决策",
-    headline: "为什么 AI 工程工作流需要类型化决策：gf 接入 Jev 的设计与实践",
+    headline: "为什么 AI 工程工作流需要类型化决策：rgf 接入 Jev 的设计与实践",
     path: "/blog/jev-typed-decisions/",
     description:
-      "从自由文本建议到 Noul、Choice、Score、Batch 类型化判断，解释 gf 如何安全接入 Jev，并用真实 Issue 试点评估能力边界。",
+      "从自由文本建议到 Noul、Choice、Score、Batch 类型化判断，解释 rgf 如何安全接入 Jev，并用真实 Issue 试点评估能力边界。",
     datePublished: "2026-09-23",
     dateModified: "2026-09-23",
     image: "/assets/jev-decision-flow.webp",
     tags: ["Jev", "工程实践"],
   },
   {
-    title: "用 gf 开发 gf：一次真实的 dogfooding 案例",
-    headline: "用 gf 开发 gf：一次真实的 dogfooding 案例",
+    title: "用 rgf 开发 rgf：一次真实的 dogfooding 案例",
+    headline: "用 rgf 开发 rgf：一次真实的 dogfooding 案例",
     path: "/dogfooding/",
     description:
-      "从 30 个历史执行合同出发，复盘 gf 的四阶段工作流、契约测试与质量门禁，并按当前功能更新说明。",
+      "从 30 个历史执行合同出发，复盘 rgf 的四阶段工作流、契约测试与质量门禁，并按当前功能更新说明。",
     datePublished: "2026-09-02",
     dateModified: "2026-09-24",
     image: "/demo.svg",
     tags: ["Dogfooding"],
   },
   {
-    title: "架构设计：gf 工作区布局与设计理念",
-    headline: "架构设计：gf 工作区布局与设计理念",
+    title: "架构设计：rgf 工作区布局与设计理念",
+    headline: "架构设计：rgf 工作区布局与设计理念",
     path: "/architecture/",
     description:
-      "拆解 gf 的 Cargo 工作区、核心 crate、平台适配器和单向依赖边界，说明代码应当放在哪里以及为什么。",
+      "拆解 rgf 的 Cargo 工作区、核心 crate、平台适配器和单向依赖边界，说明代码应当放在哪里以及为什么。",
     datePublished: "2026-08-09",
     dateModified: "2026-09-24",
     image: "/og-image.svg",
@@ -58,7 +58,7 @@ export const BLOG_POSTS: BlogPostMetadata[] = [
     headline: "发布工作流：make release 完全指南",
     path: "/release-workflow/",
     description:
-      "从发布前检查、版本推断到预览和推送，完整说明 gf 的可重复发布流程与安全边界。",
+      "从发布前检查、版本推断到预览和推送，完整说明 rgf 的可重复发布流程与安全边界。",
     datePublished: "2026-08-09",
     dateModified: "2026-09-24",
     image: "/og-image.svg",
@@ -76,8 +76,8 @@ export const BLOG_POSTS: BlogPostMetadata[] = [
     tags: ["AI 工作流", "概念解析"],
   },
   {
-    title: "gf-workflow：四阶段 AI 工程编排",
-    headline: "gf-workflow：四阶段 AI 编程工程工作流编排",
+    title: "rgf-workflow：四阶段 AI 工程编排",
+    headline: "rgf-workflow：四阶段 AI 编程工程工作流编排",
     path: "/workflow/",
     description:
       "详解需求澄清、计划制定、执行和交付检查四阶段，以及模式选择、契约恢复和质量门禁。",
@@ -87,11 +87,11 @@ export const BLOG_POSTS: BlogPostMetadata[] = [
     tags: ["工作流", "Agent"],
   },
   {
-    title: "gf vs gh / glab：如何选择？",
-    headline: "gf vs gh / glab：跨平台 CLI 如何选择？",
+    title: "rgf vs gh / glab：如何选择？",
+    headline: "rgf vs gh / glab：跨平台 CLI 如何选择？",
     path: "/compare/",
     description:
-      "从平台支持、命令面、Agent 集成、工程门禁和迁移成本比较 gf、gh 与 glab 的适用场景。",
+      "从平台支持、命令面、Agent 集成、工程门禁和迁移成本比较 rgf、gh 与 glab 的适用场景。",
     datePublished: "2026-08-09",
     dateModified: "2026-09-23",
     image: "/og-image.svg",
@@ -99,21 +99,21 @@ export const BLOG_POSTS: BlogPostMetadata[] = [
   },
   {
     title: "支持政策与升级指引",
-    headline: "gf 支持政策与升级指引",
+    headline: "rgf 支持政策与升级指引",
     path: "/support/",
     description:
-      "汇总 gf 的版本支持周期、问题反馈渠道、兼容性入口和升级注意事项。",
+      "汇总 rgf 的版本支持周期、问题反馈渠道、兼容性入口和升级注意事项。",
     datePublished: "2026-08-04",
     dateModified: "2026-09-24",
     image: "/og-image.svg",
     tags: ["支持政策"],
   },
   {
-    title: "5 分钟快速上手 gf",
-    headline: "5 分钟快速上手 gf",
+    title: "5 分钟快速上手 rgf",
+    headline: "5 分钟快速上手 rgf",
     path: "/quickstart/",
     description:
-      "从安装 CLI 与 Skills 到启动四阶段工作流，用最短路径完成 gf 的首次配置和验证。",
+      "从安装 CLI 与 Skills 到启动四阶段工作流，用最短路径完成 rgf 的首次配置和验证。",
     datePublished: "2026-08-01",
     dateModified: "2026-09-23",
     image: "/og-image.svg",
@@ -121,21 +121,21 @@ export const BLOG_POSTS: BlogPostMetadata[] = [
   },
   {
     title: "Git 平台 CLI 兼容性矩阵",
-    headline: "gf 的 GitHub、GitLab 与 GitCode CLI 兼容性矩阵",
+    headline: "rgf 的 GitHub、GitLab 与 GitCode CLI 兼容性矩阵",
     path: "/compatibility/",
     description:
-      "查看 gf 对 gh、glab 和 gitcode 的最低版本、已验证版本与功能覆盖范围。",
+      "查看 rgf 对 gh、glab 和 gitcode 的最低版本、已验证版本与功能覆盖范围。",
     datePublished: "2026-08-01",
     dateModified: "2026-09-24",
     image: "/og-image.svg",
     tags: ["兼容性", "跨平台"],
   },
   {
-    title: "gf 更新日志",
-    headline: "gf 更新日志与版本演进记录",
+    title: "rgf 更新日志",
+    headline: "rgf 更新日志与版本演进记录",
     path: "/changelog/",
     description:
-      "按版本回顾 gf 的功能变化、兼容性改进、问题修复和工程能力演进。",
+      "按版本回顾 rgf 的功能变化、兼容性改进、问题修复和工程能力演进。",
     datePublished: "2026-08-01",
     dateModified: "2026-09-24",
     image: "/og-image.svg",

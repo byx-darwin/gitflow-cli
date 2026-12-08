@@ -1,6 +1,6 @@
 # Workflow Phase 1-4 详细描述
 
-> 由 `gf-workflow` skill 引用，包含四阶段完整执行细节。
+> 由 `rgf-workflow` skill 引用，包含四阶段完整执行细节。
 
 ## Phase 1: 需求澄清
 
@@ -10,13 +10,13 @@
 
 **完整模式**：读取所有 open issues
 ```bash
-gf issue list --state open --limit 100 --output json
+rgf issue list --state open --limit 100 --output json
 ```
 按类型分组显示：feature/enhancement、bug、question/discussion
 
 **快速模式**：只读取 bug 类型 issues
 ```bash
-gf issue list --state open --label bug --limit 50 --output json
+rgf issue list --state open --label bug --limit 50 --output json
 ```
 按优先级排序显示
 
@@ -36,10 +36,10 @@ gf issue list --state open --label bug --limit 50 --output json
 
 ### 步骤 1.3：创建 Issue
 
-调用 `gf-issue-create` skill 创建 Issue：
+调用 `rgf-issue-create` skill 创建 Issue：
 
 ```
-使用 gf-issue-create 技能，根据讨论产出创建 Issue。
+使用 rgf-issue-create 技能，根据讨论产出创建 Issue。
 ```
 
 关键产出：
@@ -48,10 +48,10 @@ gf issue list --state open --label bug --limit 50 --output json
 
 ### 步骤 1.4：生成需求文档
 
-**完整模式**：调用 `gf-issue-review` 进行需求分析，生成需求文档
+**完整模式**：调用 `rgf-issue-review` 进行需求分析，生成需求文档
 
 ```
-使用 gf-issue-review 技能，对 Issue #N 进行需求分析。
+使用 rgf-issue-review 技能，对 Issue #N 进行需求分析。
 ```
 
 产出：需求分析报告（Markdown 格式）
@@ -102,7 +102,7 @@ cat > /tmp/phase-report.md << 'REPORT'
 ✅ 已通过阶段闸门，可进入 Phase 2: 计划制定
 REPORT
 
-gf issue comment <number> --body-file /tmp/phase-report.md
+rgf issue comment <number> --body-file /tmp/phase-report.md
 rm -f /tmp/phase-report.md
 ```
 
@@ -117,7 +117,7 @@ rm -f /tmp/phase-report.md
 **校验方法**：
 ```bash
 # 确认 Issue 存在且可访问
-gf issue view <number>
+rgf issue view <number>
 ```
 
 **违规处理**：
@@ -164,7 +164,7 @@ Phase 1 合规检查:
 
 ```bash
 # 确定 worktree 路径和工作分支名
-WORKTREE_DIR="../gf-<issue-number>"
+WORKTREE_DIR="../rgf-<issue-number>"
 BRANCH_NAME="fix/issue-<issue-number>"  # 或 feat/issue-<number>
 
 # 创建 worktree 和分支
@@ -209,9 +209,9 @@ git branch --show-current
   - [ ] git commit -m "feat: ... (#N)"
 
 ### Task N+1: 质量关卡（完整计划闭环）
-- [ ] 调用 gf-quality 技能，运行 6 项质量检查
+- [ ] 调用 rgf-quality 技能，运行 6 项质量检查
   ```
-  使用 gf-quality 技能，对当前分支运行 6 项质量检查。
+  使用 rgf-quality 技能，对当前分支运行 6 项质量检查。
   ```
   检查项（语言自动检测，非 Rust 项目自动适配）：
   - Build 检查
@@ -224,7 +224,7 @@ git branch --show-current
 - [ ] 如有失败项，按报告修复建议修复后重新运行
 
 ### Task N+2: 交付
-- [ ] 创建 PR：gf pr create
+- [ ] 创建 PR：rgf pr create
   - PR 描述必须包含 "## Issues Fixed" 章节，列出所有要关闭的 Issue
   - 使用 `Closes #N` 或 `Fixes #N` 格式
   - 示例：
@@ -233,8 +233,8 @@ git branch --show-current
     - Closes #11
     - Closes #12
     ```
-- [ ] PR 审查：gf pr-review
-- [ ] 合并 PR：gf pr merge
+- [ ] PR 审查：rgf pr-review
+- [ ] 合并 PR：rgf pr merge
 
 ### Task N+3: 收尾
 - [ ] 同步 Issue 状态为 done
@@ -243,9 +243,9 @@ git branch --show-current
   ```bash
   # 检查 PR 描述中 "Closes #N" 对应的所有 Issue 是否已关闭
   # 如果 GitHub auto-close 未生效，手动关闭
-  gf issue view <number>
+  rgf issue view <number>
   # 如果仍然 OPEN
-  gf issue close <number> --yes
+  rgf issue close <number> --yes
   ```
 - [ ] 验证：所有验收标准已满足
 - [ ] **清理 worktree 和分支**
@@ -258,7 +258,7 @@ git branch --show-current
   git pull origin main
 
   # 删除 worktree
-  git worktree remove ../gf-<issue-number>
+  git worktree remove ../rgf-<issue-number>
 
   # 删除本地分支
   git branch -d fix/issue-<number>
@@ -337,26 +337,26 @@ Phase 2 合规检查:
 
 ### 步骤 4.1：流水线分析
 
-调用 `gf-pipeline-analyzer` 分析 CI/CD 流水线健康状况。
+调用 `rgf-pipeline-analyzer` 分析 CI/CD 流水线健康状况。
 
 ```
-使用 gf-pipeline-analyzer 技能，分析当前仓库的 CI/CD 流水线健康状况。
+使用 rgf-pipeline-analyzer 技能，分析当前仓库的 CI/CD 流水线健康状况。
 ```
 
 ### 步骤 4.2：Issue 分类
 
-调用 `gf-issue-triage` 对相关 issues 进行分类和优先级排序。
+调用 `rgf-issue-triage` 对相关 issues 进行分类和优先级排序。
 
 ```
-使用 gf-issue-triage 技能，对当前仓库的 open issues 进行分类和优先级排序。
+使用 rgf-issue-triage 技能，对当前仓库的 open issues 进行分类和优先级排序。
 ```
 
 ### 步骤 4.3：代码审查
 
-调用 `gf-review` 对整体变更进行代码审查。
+调用 `rgf-review` 对整体变更进行代码审查。
 
 ```
-使用 gf-review 技能，对本次交付的整体变更进行代码审查。
+使用 rgf-review 技能，对本次交付的整体变更进行代码审查。
 ```
 
 ### Phase 4 产出
@@ -390,7 +390,7 @@ Phase 4 合规检查:
 回退时，在 Issue 上记录回退原因：
 
 ```bash
-gf issue comment <number> --body "## 阶段回退
+rgf issue comment <number> --body "## 阶段回退
 
 **从 Phase <X> 回退到 Phase <Y>**
 

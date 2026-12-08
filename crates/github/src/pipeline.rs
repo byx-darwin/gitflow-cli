@@ -5,7 +5,9 @@
 use async_trait::async_trait;
 use gitflow_core::{
     CoreError, Result,
-    pipeline::{JobData, PipelineProvider, PipelineReport, PipelineStatus, PipelineStatusEnum},
+    pipeline::{
+        JobData, PipelineId, PipelineProvider, PipelineReport, PipelineStatus, PipelineStatusEnum,
+    },
 };
 use serde::Deserialize;
 use tracing::debug;
@@ -57,7 +59,7 @@ impl GhRun {
         let updated_at = parse_api_datetime(&self.updated_at);
 
         PipelineStatus {
-            id: self.database_id,
+            id: PipelineId::Numeric(self.database_id),
             ref_name: self.head_branch,
             status: gh_status_to_enum(&self.status, self.conclusion.as_deref()),
             conclusion: self.conclusion,
@@ -92,16 +94,10 @@ struct GhJob {
 
 impl GhJob {
     fn into_job_data(self) -> JobData {
-        let parse_ts = |s: Option<&str>| {
-            s.and_then(|v| {
-                chrono::DateTime::parse_from_rfc3339(v)
-                    .ok()
-                    .map(|dt| dt.with_timezone(&chrono::Utc))
-            })
-        };
+        let parse_ts = |s: Option<&str>| s.and_then(|v| v.parse::<jiff::Timestamp>().ok());
 
         JobData {
-            id: self.database_id,
+            id: PipelineId::Numeric(self.database_id),
             name: self.name,
             status: self.status,
             conclusion: self.conclusion,
@@ -194,7 +190,7 @@ impl<R: CommandRunner + 'static> GitHubPipelineProvider<R> {
                 continue;
             }
 
-            let label = match self.jobs(run.database_id).await {
+            let label = match self.jobs(&PipelineId::Numeric(run.database_id)).await {
                 Ok(jobs) => jobs
                     .iter()
                     .find(|job| {
@@ -264,12 +260,10 @@ fn aggregate_report_metrics(runs: &[&ReportRun]) -> (u64, f64, u64) {
         }
 
         if let (Ok(created), Ok(updated)) = (
-            chrono::DateTime::parse_from_rfc3339(&run.created_at),
-            chrono::DateTime::parse_from_rfc3339(&run.updated_at),
+            run.created_at.parse::<jiff::Timestamp>(),
+            run.updated_at.parse::<jiff::Timestamp>(),
         ) {
-            let duration = (updated.with_timezone(&chrono::Utc)
-                - created.with_timezone(&chrono::Utc))
-            .num_seconds();
+            let duration = (updated - created).as_secs();
             if duration > 0 {
                 #[allow(
                     clippy::cast_precision_loss,
@@ -320,8 +314,8 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitHubPipelineProvider<R> 
         Ok(runs.into_iter().map(GhRun::into_status).collect())
     }
 
-    async fn logs(&self, pipeline_id: u64) -> Result<String> {
-        debug!(repo = %self.repo, pipeline_id, "spawning `gh run view --log`");
+    async fn logs(&self, pipeline_id: &PipelineId) -> Result<String> {
+        debug!(repo = %self.repo, %pipeline_id, "spawning `gh run view --log`");
 
         let run_id = pipeline_id.to_string();
         let output = self
@@ -341,8 +335,8 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitHubPipelineProvider<R> 
             .map_err(|e| CoreError::Platform(format!("Failed to decode log output as UTF-8: {e}")))
     }
 
-    async fn jobs(&self, pipeline_id: u64) -> Result<Vec<JobData>> {
-        debug!(repo = %self.repo, pipeline_id, "spawning `gh run view --json jobs`");
+    async fn jobs(&self, pipeline_id: &PipelineId) -> Result<Vec<JobData>> {
+        debug!(repo = %self.repo, %pipeline_id, "spawning `gh run view --json jobs`");
 
         let run_id = pipeline_id.to_string();
         let output = self
@@ -403,12 +397,15 @@ impl<R: CommandRunner + 'static> PipelineProvider for GitHubPipelineProvider<R> 
 
         // Filter to the requested time window. Unparsable timestamps are kept
         // (conservative: never drop runs because of a date format surprise).
-        let cutoff = chrono::Utc::now() - chrono::Duration::days(i64::from(days));
+        let cutoff = jiff::Timestamp::now()
+            .checked_sub(jiff::SignedDuration::from_secs(i64::from(days) * 86_400))
+            .unwrap_or(jiff::Timestamp::MIN);
         let runs: Vec<ReportRun> = all_runs
             .into_iter()
             .filter(|run| {
-                chrono::DateTime::parse_from_rfc3339(&run.created_at)
-                    .map_or(true, |dt| dt.with_timezone(&chrono::Utc) >= cutoff)
+                run.created_at
+                    .parse::<jiff::Timestamp>()
+                    .map_or(true, |dt| dt >= cutoff)
             })
             .collect();
 
@@ -566,7 +563,7 @@ mod tests {
         };
 
         let status = run.into_status();
-        assert_eq!(status.id, 42);
+        assert_eq!(status.id, PipelineId::Numeric(42));
         assert_eq!(status.ref_name, "main");
         assert_eq!(status.status, PipelineStatusEnum::Success);
         assert_eq!(status.conclusion.as_deref(), Some("success"));
@@ -601,8 +598,8 @@ mod tests {
         };
 
         let status = run.into_status();
-        assert_eq!(status.created_at, Some(chrono::DateTime::UNIX_EPOCH));
-        assert_eq!(status.updated_at, Some(chrono::DateTime::UNIX_EPOCH));
+        assert_eq!(status.created_at, Some(jiff::Timestamp::UNIX_EPOCH));
+        assert_eq!(status.updated_at, Some(jiff::Timestamp::UNIX_EPOCH));
     }
 
     #[test]
@@ -745,7 +742,7 @@ mod tests {
         };
 
         let data = job.into_job_data();
-        assert_eq!(data.id, 100);
+        assert_eq!(data.id, PipelineId::Numeric(100));
         assert_eq!(data.name, "test");
         assert_eq!(data.status, "completed");
         assert_eq!(data.conclusion.as_deref(), Some("success"));
@@ -884,8 +881,12 @@ mod tests {
         // 4 runs in the report window: 2 success, 1 failure, 1 still in-progress
         // (GitHub only sets `conclusion` once a run is `completed`, so an
         // in-progress run serializes with `"conclusion": null`).
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[
@@ -926,8 +927,12 @@ mod tests {
         // Trusting `conclusion.is_some()` alone (the pre-fix behavior) would
         // misclassify this still-running run as terminal, and even as a
         // failure, inflating the denominator and corrupting `success_rate`.
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let json = format!(
             r#"[
@@ -953,15 +958,19 @@ mod tests {
         // `conclusion`, and must not appear in top_failures either.
         assert_eq!(report.total_runs, 1);
         assert!((report.success_rate - 1.0).abs() < f64::EPSILON);
-        assert!(report.top_failures.is_empty());
+        assert_eq!(report.top_failures, [] as [std::string::String; 0]);
     }
 
     #[tokio::test]
     async fn test_should_not_attribute_failure_to_a_still_in_progress_job() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let run_list_json = format!(
             r#"[{{"databaseId": 40, "status": "completed", "conclusion": "failure", "createdAt": "{}", "updatedAt": "{}"}}]"#,
@@ -1051,7 +1060,7 @@ mod tests {
         let runner = MockCommandRunner::failure(r#"{"message": "Not found"}"#, 256);
         let provider = GitHubPipelineProvider::with_runner("owner/repo", runner);
 
-        let result = provider.logs(42).await;
+        let result = provider.logs(&PipelineId::Numeric(42)).await;
 
         assert!(result.is_err());
         assert!(matches!(
@@ -1065,7 +1074,7 @@ mod tests {
         let runner = MockCommandRunner::failure(r#"{"message": "Not found"}"#, 256);
         let provider = GitHubPipelineProvider::with_runner("owner/repo", runner);
 
-        let result = provider.jobs(42).await;
+        let result = provider.jobs(&PipelineId::Numeric(42)).await;
 
         assert!(result.is_err());
         assert!(matches!(
@@ -1079,7 +1088,7 @@ mod tests {
         let runner = MockCommandRunner::success("invalid json");
         let provider = GitHubPipelineProvider::with_runner("owner/repo", runner);
 
-        let result = provider.jobs(42).await;
+        let result = provider.jobs(&PipelineId::Numeric(42)).await;
 
         assert!(result.is_err());
         assert!(matches!(
@@ -1122,8 +1131,12 @@ mod tests {
     async fn test_should_attribute_top_failures_to_job_names_not_generic_conclusion() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         // Two failed runs (databaseId 10 and 11) plus one success run.
         let run_list_json = format!(
@@ -1187,8 +1200,12 @@ mod tests {
     async fn test_should_fall_back_to_generic_conclusion_when_jobs_fetch_fails() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         let run_list_json = format!(
             r#"[{{"databaseId": 20, "status": "completed", "conclusion": "failure", "createdAt": "{}", "updatedAt": "{}"}}]"#,
@@ -1218,8 +1235,12 @@ mod tests {
     async fn test_should_not_call_jobs_api_for_non_failure_runs() {
         use crate::runner::SequencedMockCommandRunner;
 
-        let now = chrono::Utc::now();
-        let ts = |offset_secs: i64| (now - chrono::Duration::seconds(offset_secs)).to_rfc3339();
+        let now = jiff::Timestamp::now();
+        let ts = |offset_secs: i64| {
+            (now - jiff::SignedDuration::from_secs(offset_secs))
+                .display_with_offset(jiff::tz::Offset::UTC)
+                .to_string()
+        };
 
         // success / cancelled / skipped / neutral runs must never trigger a
         // `jobs` API call — only one response (the run list) is queued, so
@@ -1250,6 +1271,6 @@ mod tests {
             .await
             .expect("report should succeed");
 
-        assert!(report.top_failures.is_empty());
+        assert_eq!(report.top_failures, [] as [std::string::String; 0]);
     }
 }

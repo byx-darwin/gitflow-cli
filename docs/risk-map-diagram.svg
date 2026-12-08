@@ -9,7 +9,7 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 239.35)">
 <title>gitflow_risk_map</title>
 <polygon fill="white" stroke="none" points="-21.6,21.6 -21.6,-239.35 998.6,-239.35 998.6,21.6 -21.6,21.6"/>
-<text xml:space="preserve" text-anchor="middle" x="488.5" y="-200.45" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (gf) Risk Map</text>
+<text xml:space="preserve" text-anchor="middle" x="488.5" y="-200.45" font-family="Helvetica,sans-Serif" font-size="14.00">gitflow&#45;cli (rgf) Risk Map</text>
 <text xml:space="preserve" text-anchor="middle" x="488.5" y="-185.45" font-family="Helvetica,sans-Serif" font-size="14.00">7 identified risks with severity</text>
 <g id="clust1" class="cluster">
 <title>cluster_arch</title>

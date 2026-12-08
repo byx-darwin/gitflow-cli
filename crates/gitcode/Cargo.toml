@@ -5,7 +5,7 @@ authors.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "gf 的 GitCode 适配器，基于 gitcode CLI 提供 Issue/MR/Release/Review 等能力。GitCode adapter for gf via gitcode CLI."
+description = "rgf 的 GitCode 适配器，基于 gitcode CLI 提供 Issue/MR/Release/Review 等能力。GitCode adapter for rgf via gitcode CLI."
 repository.workspace = true
 homepage.workspace = true
 documentation = "https://docs.rs/gitflow-gitcode"
@@ -17,13 +17,14 @@ categories = ["command-line-utilities", "development-tools"]
 gitflow-core.workspace = true
 gitflow-cli-adapter-utils.workspace = true
 async-trait.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
 which.workspace = true
+zip = { version = "9.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 tokio.workspace = true

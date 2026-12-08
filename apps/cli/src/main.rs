@@ -1,4 +1,4 @@
-//! gf CLI entrypoint.
+//! rgf CLI entrypoint.
 //!
 //! Provides a subcommand-based CLI with:
 //! - TTY-aware tracing (human-readable for terminals, JSON for pipes)
@@ -57,18 +57,28 @@ mod errors;
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use commands::{
-    auth::AuthCommand,
-    commit::CommitCommand,
-    completions::CompletionsArgs,
-    decide::DecideCommand,
-    issue::IssueCommand,
-    label::{LabelCommand, MilestoneCommand},
-    pipeline::PipelineCommand,
-    pr::PrCommand,
-    regression_semantic::RegressionCommand,
-    release::ReleaseCommand,
-    review::ReviewCommand,
-    workflow::WorkflowCommand,
+    decision::{
+        decide::{self, DecideCommand},
+        regression_semantic::{self, RegressionCommand},
+    },
+    delivery::{
+        pipeline::{self, PipelineCommand},
+        release::{self, ReleaseCommand},
+    },
+    environment::{
+        auth::{self, AuthCommand},
+        completions::{self, CompletionsArgs},
+        doctor, prerequisites, update,
+    },
+    repository::{
+        commit::{self, CommitCommand},
+        issue::{self, IssueCommand},
+        label::{self, LabelCommand, MilestoneCommand},
+        pr::{self, PrCommand},
+        review::{self, ReviewCommand},
+    },
+    skills,
+    workflow::{self, WorkflowCommand},
 };
 use is_terminal::IsTerminal;
 
@@ -99,7 +109,7 @@ fn main() -> std::process::ExitCode {
 
     // Completions are purely synchronous -- generate and exit
     if let Commands::Completions(ref args) = cli.command {
-        return commands::completions::generate::<Cli>(args);
+        return completions::generate::<Cli>(args);
     }
 
     // Build the async runtime
@@ -172,7 +182,7 @@ async fn async_main(cli: Cli, platform: &str, repo: &str, remote_url: &str) -> m
             | Commands::Update(_)
             | Commands::Doctor(_)
     ) {
-        commands::prerequisites::check(platform).map_err(|e| miette::miette!("{e}"))?;
+        prerequisites::check(platform).map_err(|e| miette::miette!("{e}"))?;
     }
 
     tokio::select! {
@@ -197,35 +207,25 @@ async fn router(
     output: OutputFormat,
 ) -> miette::Result<()> {
     match command {
-        Commands::Issue(cmd) => {
-            commands::issue::handle(cmd, platform, repo, remote_url, output).await
-        }
-        Commands::Pr(cmd) => commands::pr::handle(cmd, platform, repo, remote_url, output).await,
-        Commands::Release(cmd) => {
-            commands::release::handle(cmd, platform, repo, remote_url, output).await
-        }
-        Commands::Review(cmd) => commands::review::handle(cmd, platform, repo, output).await,
-        Commands::Auth(cmd) => commands::auth::handle(cmd, platform, repo, output).await,
-        Commands::Label(cmd) => {
-            commands::label::handle_label(cmd, platform, repo, remote_url, output).await
-        }
-        Commands::Milestone(cmd) => {
-            commands::label::handle_milestone(cmd, platform, repo, output).await
-        }
-        Commands::Commit(cmd) => commands::commit::handle(cmd, platform, repo, output).await,
-        Commands::Pipeline(cmd) => {
-            commands::pipeline::handle(cmd, platform, repo, remote_url, output).await
-        }
-        Commands::Workflow(cmd) => commands::workflow::handle(cmd).await,
-        Commands::Doctor(ref args) => commands::doctor::handle(args),
-        Commands::Skills(ref cmd) => commands::skills::handle(cmd, output).await,
-        Commands::Decide(cmd) => commands::decide::handle(cmd, output).await,
-        Commands::Regression(cmd) => commands::regression_semantic::handle(cmd).await,
+        Commands::Issue(cmd) => issue::handle(cmd, platform, repo, remote_url, output).await,
+        Commands::Pr(cmd) => pr::handle(cmd, platform, repo, remote_url, output).await,
+        Commands::Release(cmd) => release::handle(cmd, platform, repo, remote_url, output).await,
+        Commands::Review(cmd) => review::handle(cmd, platform, repo, output).await,
+        Commands::Auth(cmd) => auth::handle(cmd, platform, repo, output).await,
+        Commands::Label(cmd) => label::handle_label(cmd, platform, repo, remote_url, output).await,
+        Commands::Milestone(cmd) => label::handle_milestone(cmd, platform, repo, output).await,
+        Commands::Commit(cmd) => commit::handle(cmd, platform, repo, output).await,
+        Commands::Pipeline(cmd) => pipeline::handle(cmd, platform, repo, remote_url, output).await,
+        Commands::Workflow(cmd) => workflow::handle(cmd).await,
+        Commands::Doctor(ref args) => doctor::handle(args),
+        Commands::Skills(ref cmd) => skills::handle(cmd, output).await,
+        Commands::Decide(cmd) => decide::handle(cmd, output).await,
+        Commands::Regression(cmd) => regression_semantic::handle(cmd).await,
         Commands::Update(cmd) => {
             // `handle_update` uses `self_update` (reqwest::blocking), which creates its own
             // tokio runtime. Running it on the async runtime thread panics on nested runtime
             // drop, so dispatch it to a blocking worker thread.
-            tokio::task::spawn_blocking(move || commands::update::handle_update(&cmd))
+            tokio::task::spawn_blocking(move || update::handle_update(&cmd))
                 .await
                 .map_err(|e| miette::miette!("update task panicked: {e}"))?
         }
@@ -414,10 +414,10 @@ fn init_tracing() {
 ///
 /// 2. **tokio's built-in handling**: When the tokio runtime starts, it sets SIGPIPE to `SIG_IGN`
 ///    (ignore) via its internal signal handler. This means writes to a broken pipe return `EPIPE`
-///    errors instead of terminating the process. Since `gf` does not `.unwrap()` or `.expect()` on
+///    errors instead of terminating the process. Since `rgf` does not `.unwrap()` or `.expect()` on
 ///    stdout write results, no panic occurs.
 ///
-/// 3. **Verified behavior**: `gf --help | head -1` exits cleanly with code 0. No panic, no crash.
+/// 3. **Verified behavior**: `rgf --help | head -1` exits cleanly with code 0. No panic, no crash.
 ///
 /// If future code adds explicit `.expect()` on stdout writes, revisit
 /// this decision. For now, the empty implementation is correct.
@@ -462,9 +462,9 @@ pub enum OutputFormat {
     Auto,
 }
 
-/// gf command-line interface.
+/// rgf command-line interface.
 #[derive(Debug, Parser)]
-#[command(name = "gf", about = "gf CLI tool", author)]
+#[command(name = "rgf", about = "rgf CLI tool", author)]
 struct Cli {
     /// Override platform auto-detection.
     #[arg(long, global = true)]
@@ -532,14 +532,14 @@ enum Commands {
     Workflow(WorkflowCommand),
 
     /// Diagnose environments health (CLI, Agent, skills, config).
-    Doctor(commands::doctor::DoctorArgs),
+    Doctor(doctor::DoctorArgs),
 
     /// Skills management operations (install, list, uninstall, update).
     #[command(subcommand)]
-    Skills(commands::skills::SkillsCommand),
+    Skills(skills::SkillsCommand),
 
-    /// Update the gf binary to the latest GitHub release.
-    Update(commands::update::UpdateArgs),
+    /// Update the rgf binary to the latest GitHub release.
+    Update(update::UpdateArgs),
 
     /// Generate shell completion scripts.
     #[command(hide = true)]
@@ -553,21 +553,28 @@ mod tests {
     #[test]
     fn test_should_parse_skill_suggestion_without_provider() {
         let parsed =
-            Cli::try_parse_from(["gf", "skills", "suggest", "--query", "审查这个 PR"]).unwrap();
+            Cli::try_parse_from(["rgf", "skills", "suggest", "--query", "审查这个 PR"]).unwrap();
         assert!(matches!(
             parsed.command,
-            Commands::Skills(commands::skills::SkillsCommand::Suggest(_))
+            Commands::Skills(skills::SkillsCommand::Suggest(_))
         ));
         assert!(
-            Cli::try_parse_from(["gf", "skills", "suggest", "--stdin", "--query", "review PR"])
-                .is_err()
+            Cli::try_parse_from([
+                "rgf",
+                "skills",
+                "suggest",
+                "--stdin",
+                "--query",
+                "review PR"
+            ])
+            .is_err()
         );
     }
 
     #[test]
     fn test_should_parse_workflow_recommendation_without_live_provider() {
         let parsed =
-            Cli::try_parse_from(["gf", "workflow", "recommend", "--input", "task.json"]).unwrap();
+            Cli::try_parse_from(["rgf", "workflow", "recommend", "--input", "task.json"]).unwrap();
         assert!(matches!(
             parsed.command,
             Commands::Workflow(WorkflowCommand::Recommend {
@@ -578,7 +585,7 @@ mod tests {
         ));
         assert!(
             Cli::try_parse_from([
-                "gf",
+                "rgf",
                 "workflow",
                 "recommend",
                 "--input",
@@ -594,7 +601,7 @@ mod tests {
     #[test]
     fn test_should_parse_offline_decision_evaluation_commands() {
         let eval = Cli::try_parse_from([
-            "gf",
+            "rgf",
             "decide",
             "eval",
             "--fixtures",
@@ -608,7 +615,7 @@ mod tests {
             Commands::Decide(DecideCommand::Eval(_))
         ));
         let calibrate = Cli::try_parse_from([
-            "gf",
+            "rgf",
             "decide",
             "calibrate",
             "--report",
@@ -624,7 +631,7 @@ mod tests {
             Commands::Decide(DecideCommand::Calibrate(_))
         ));
         let compare = Cli::try_parse_from([
-            "gf",
+            "rgf",
             "decide",
             "compare",
             "--baseline",
@@ -703,13 +710,13 @@ mod tests {
 
     #[test]
     fn test_should_parse_update_command() {
-        let cli = Cli::try_parse_from(["gf", "update", "--check"]).expect("parse update");
+        let cli = Cli::try_parse_from(["rgf", "update", "--check"]).expect("parse update");
         assert!(matches!(cli.command, Commands::Update(ref a) if a.check));
     }
 
     #[test]
     fn test_update_does_not_need_platform() {
-        let cli = Cli::try_parse_from(["gf", "update"]).expect("parse update");
+        let cli = Cli::try_parse_from(["rgf", "update"]).expect("parse update");
         let platform_needed = !matches!(
             cli.command,
             Commands::Skills(_)

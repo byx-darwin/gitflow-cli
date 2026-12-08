@@ -1,13 +1,13 @@
 # Architecture
 
-This document describes the workspace layout of `gf` and the rationale behind it.
+This document describes the workspace layout of `rgf` and the rationale behind it.
 
 ## Workspace Layout
 
 ```
-gf/
+rgf/
 ├── apps/
-│   └── cli/                  # Binary crate — gf CLI entry point
+│   └── cli/                  # Binary crate — rgf CLI entry point
 ├── crates/
 │   ├── core/                 # Library crate — traits, domain types, core logic
 │   ├── github/               # Library crate — GitHub platform adapter (gh CLI)
@@ -27,7 +27,7 @@ gf/
 
 ### `apps/cli` — CLI Binary
 
-The `gf` command-line entry point. Responsibilities:
+The `rgf` command-line entry point. Responsibilities:
 
 - Parse CLI arguments via `clap` (14 subcommands: issue, pr, release, review, auth, label, milestone, commit, pipeline, workflow, doctor, skills, update, completions).
 - Detect platform from git remote URL (`resolve_platform`).
@@ -135,7 +135,7 @@ All platform operations shell out to external CLI tools. `prerequisites.rs` chec
 
 ### AI Skills & Hooks
 
-24+ AI agent skills (`gf-*` commands) extend the CLI by invoking `gf` subcommands via shell. Git hooks (`pre-commit`) integrate with the command pipeline.
+24+ AI agent skills (`rgf-*` commands) extend the CLI by invoking `rgf` subcommands via shell. Git hooks (`pre-commit`) integrate with the command pipeline.
 
 ## When to Add a New Crate vs a New Module
 
